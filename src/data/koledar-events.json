@@ -408,6 +408,17 @@
       "actual": "demokrati so osvojili večino v predstavniškem domu in senatu; nekateri izidi 7. 11. še niso znani"
     },
     {
+      "id": "eu-cpi-oct26",
+      "date": "2026-11-04",
+      "time": "11:00",
+      "title": "EU CPI Flash (okt 2026)",
+      "category": "Inflacija",
+      "region": "EU",
+      "importance": "LOW",
+      "previous": "3,8 % medletno (sep 2026)",
+      "actual": "4,0 % medletno"
+    },
+    {
       "id": "us-nfp-nov26",
       "date": "2026-11-06",
       "time": "14:30",
@@ -496,7 +507,8 @@
       "region": "EU",
       "importance": "LOW",
       "forecast": "3,8 % medletno; jedrna 2,6 %",
-      "forecastSource": "Nasdaq, Forex Factory"
+      "forecastSource": "Nasdaq, Forex Factory",
+      "previous": "4,0 % medletno (okt 2026); jedrna 2,6 %"
     },
     {
       "id": "us-ism-dec26",
@@ -529,7 +541,8 @@
       "title": "Seja FOMC - obrestne mere",
       "category": "Centralna banka",
       "region": "US",
-      "importance": "HIGH"
+      "importance": "HIGH",
+      "previous": "3,75 % do 4,00 %"
     },
     {
       "id": "us-cpi-dec26",
@@ -538,7 +551,8 @@
       "title": "US CPI (nov 2026)",
       "category": "Inflacija",
       "region": "US",
-      "importance": "HIGH"
+      "importance": "HIGH",
+      "previous": "+0,4 % mesečno (okt 2026); jedrna +0,3 %; medletne stopnje BLS ni objavil"
     },
     {
       "id": "ecb-dec26",

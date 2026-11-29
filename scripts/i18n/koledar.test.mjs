@@ -7,6 +7,11 @@ import { prevediKoledar, ostaloSlovensko } from '../../src/i18n/koledar.ts';
 
 const podatki = JSON.parse(readFileSync(new URL('../../src/data/koledar-events.json', import.meta.url), 'utf8'));
 
+test('29. 11. 2026: preizkus ostankov opazi slovenski "do" med števili', () => {
+  assert.equal(ostaloSlovensko('3.75% do 4.00%'), true);
+  assert.equal(ostaloSlovensko('3.75% to 4.00%'), false);
+});
+
 test('slovenščina ostane nespremenjena', () => {
   assert.equal(prevediKoledar('CPI 3,4 % medletno; jedrna 2,5 %', 'sl'), 'CPI 3,4 % medletno; jedrna 2,5 %');
   assert.equal(prevediKoledar(undefined, 'en'), undefined);
@@ -42,6 +47,9 @@ test('predloge, ki jih piše robot', () => {
     'prihodki 1,32 mrd USD': 'revenue $1.32bn',
     '2,08-2,12 USD, fiskalno Q2': '$2.08-2.12, fiscal Q2',
     '+80.000 do +83.000': '+80,000 to +83,000',
+    // 29. 11. 2026: razpon obrestne mere Feda (prejšnja vrednost FOMC iz paketa agenta) je v angleškem koledarju
+    // ostal "3.75% do 4.00%", ker je vzorec za "do" zahteval števko tik pred besedo, tu pa je znak za odstotek.
+    '3,75 % do 4,00 %': '3.75% to 4.00%',
     '3,4 % medletno (jul 2026, po reviziji BEA 30. 9.); jedrni 3,0 %': '3.4% y/y (Jul 2026, after the BEA revision of 30 Sep); core 3.0%',
     '4,2 % letno (maj)': '4.2% y/y (May)',
     '+0,2 % mesečno (junij)': '+0.2% m/m (June)',

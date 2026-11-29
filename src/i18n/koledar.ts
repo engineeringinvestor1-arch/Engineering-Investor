@@ -149,7 +149,8 @@ const VZORCI_EN: [RegExp, string | ((...m: string[]) => string)][] = [
   [beseda('junij'), 'June'],
   [beseda('julij'), 'July'],
   [new RegExp(`(?<![\\p{L}])(jan|feb|mar|apr|maj|jun|jul|avg|sep|okt|nov|dec)(?= \\d{4}|\\))`, 'giu'), (m) => MESECI_EN[m.toLowerCase()]],
-  [new RegExp(`(\\d) do (?=[+\\-−]?\\d)`, 'g'), '$1 to '],
+  // Razpon: "+80.000 do +83.000" in od 29. 11. 2026 tudi "3,75 % do 4,00 %" (znak za odstotek pred "do").
+  [new RegExp(`(\\d(?: %)?) do (?=[+\\-−]?\\d)`, 'g'), '$1 to '],
   // Zneski: "1,32 mrd USD" -> "$1.32bn", "541 mio USD" -> "$541m", "0,79 USD" -> "$0.79".
   [new RegExp(`(${STEVILO}) mrd USD`, 'g'), (_, n) => `${predznak(n)}bn`],
   [new RegExp(`(${STEVILO}) mio USD`, 'g'), (_, n) => `${predznak(n)}m`],
@@ -181,5 +182,6 @@ export function prevediKoledar(besedilo: string | undefined, lang: Lang): string
 // Za preizkus: ali je v besedilu po prevodu ostalo kaj slovenskega. Šumniki in nekaj pogostih besed
 // so dovolj, da ujamemo neprevedene stavke; imena podjetij jih nimajo.
 export function ostaloSlovensko(prevod: string): boolean {
-  return /[čšžČŠŽ]/.test(prevod) || /(?<![\p{L}])(je|za|pri|nad|ni|bil[ao]?|skupaj|delnica|napoved|mrd|mio|USD)(?![\p{L}])/iu.test(prevod);
+  // "do" samo med števili (29. 11. 2026: "3.75% do 4.00%"), da angleški "do" v besedilu ne sproži opozorila.
+  return /[čšžČŠŽ]/.test(prevod) || /(?<![\p{L}])(je|za|pri|nad|ni|bil[ao]?|skupaj|delnica|napoved|mrd|mio|USD)(?![\p{L}])/iu.test(prevod) || /\d%? do [+\-−]?\d/.test(prevod);
 }
