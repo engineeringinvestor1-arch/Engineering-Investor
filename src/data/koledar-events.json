@@ -494,7 +494,9 @@
       "title": "EU CPI Flash (nov 2026)",
       "category": "Inflacija",
       "region": "EU",
-      "importance": "LOW"
+      "importance": "LOW",
+      "forecast": "3,8 % medletno; jedrna 2,6 %",
+      "forecastSource": "Nasdaq, Forex Factory"
     },
     {
       "id": "us-ism-dec26",
@@ -517,8 +519,8 @@
       "region": "US",
       "importance": "HIGH",
       "previous": "+165 tisoč delovnih mest (okt 2026); brezposelnost 4,1 %",
-      "forecast": "+90.000 delovnih mest; brezposelnost 4,1 %",
-      "forecastSource": "Nasdaq"
+      "forecast": "+92.000 delovnih mest; brezposelnost 4,1 %",
+      "forecastSource": "Nasdaq, Forex Factory"
     },
     {
       "id": "fomc-dec26",
