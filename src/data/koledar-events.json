@@ -542,7 +542,9 @@
       "category": "Centralna banka",
       "region": "US",
       "importance": "HIGH",
-      "previous": "3,75 % do 4,00 %"
+      "previous": "3,75 % do 4,00 %",
+      "forecast": "4,00-4,25 %",
+      "forecastSource": "Nasdaq"
     },
     {
       "id": "us-cpi-dec26",
