@@ -532,7 +532,8 @@
       "importance": "HIGH",
       "previous": "+165 tisoč delovnih mest (okt 2026); brezposelnost 4,1 %",
       "forecast": "+92.000 delovnih mest; brezposelnost 4,1 %",
-      "forecastSource": "Nasdaq, Forex Factory"
+      "forecastSource": "Nasdaq, Forex Factory",
+      "actual": "−6000 delovnih mest"
     },
     {
       "id": "fomc-dec26",
@@ -554,7 +555,9 @@
       "category": "Inflacija",
       "region": "US",
       "importance": "HIGH",
-      "previous": "+0,4 % mesečno (okt 2026); jedrna +0,3 %; medletne stopnje BLS ni objavil"
+      "previous": "+0,4 % mesečno (okt 2026); jedrna +0,3 %; medletne stopnje BLS ni objavil",
+      "forecast": "0,0 % medletno; jedrna 0,2 %",
+      "forecastSource": "Nasdaq"
     },
     {
       "id": "ecb-dec26",
