@@ -12,6 +12,12 @@ test('29. 11. 2026: preizkus ostankov opazi slovenski "do" med števili', () => 
   assert.equal(ostaloSlovensko('3.75% to 4.00%'), false);
 });
 
+test('5. 12. 2026: preizkus ostankov opazi neprevedeno opombo o popravku', () => {
+  // Opomba "oktober popravljen na +144.000" ni imela šumnikov ne besed s seznama, zato je preizkus ni opazil.
+  assert.equal(ostaloSlovensko('−6,000 jobs; oktober popravljen na +144,000'), true);
+  assert.equal(ostaloSlovensko('−6,000 jobs; October revised to +144,000'), false);
+});
+
 test('slovenščina ostane nespremenjena', () => {
   assert.equal(prevediKoledar('CPI 3,4 % medletno; jedrna 2,5 %', 'sl'), 'CPI 3,4 % medletno; jedrna 2,5 %');
   assert.equal(prevediKoledar(undefined, 'en'), undefined);

@@ -508,7 +508,8 @@
       "importance": "LOW",
       "forecast": "3,8 % medletno; jedrna 2,6 %",
       "forecastSource": "Nasdaq, Forex Factory",
-      "previous": "4,0 % medletno (okt 2026); jedrna 2,6 %"
+      "previous": "4,0 % medletno (okt 2026); jedrna 2,6 %",
+      "actual": "3,7 % medletno, pod pričakovanji; jedrna 2,4 %"
     },
     {
       "id": "us-ism-dec26",
@@ -520,7 +521,8 @@
       "importance": "LOW",
       "previous": "indeks 55,5 (okt 2026)",
       "forecast": "indeks 55,2",
-      "forecastSource": "Nasdaq"
+      "forecastSource": "Nasdaq",
+      "actual": "indeks 55,4, nad pričakovanji; nova naročila 56,9; cene 70,2"
     },
     {
       "id": "us-nfp-dec26",
@@ -533,7 +535,7 @@
       "previous": "+165 tisoč delovnih mest (okt 2026); brezposelnost 4,1 %",
       "forecast": "+92.000 delovnih mest; brezposelnost 4,1 %",
       "forecastSource": "Nasdaq, Forex Factory",
-      "actual": "−6000 delovnih mest"
+      "actual": "−6.000 delovnih mest, pod pričakovanji; brezposelnost 4,0 %; oktober popravljen na +144.000"
     },
     {
       "id": "fomc-dec26",
@@ -556,8 +558,18 @@
       "region": "US",
       "importance": "HIGH",
       "previous": "+0,4 % mesečno (okt 2026); jedrna +0,3 %; medletne stopnje BLS ni objavil",
-      "forecast": "0,0 % medletno; jedrna 0,2 %",
+      "forecast": "3,7 % medletno; jedrna 2,9 %",
       "forecastSource": "Nasdaq"
+    },
+    {
+      "id": "us-retail-dec26",
+      "date": "2026-12-16",
+      "time": "14:30",
+      "title": "US maloprodaja (nov 2026)",
+      "category": "Poraba",
+      "region": "US",
+      "importance": "LOW",
+      "previous": "+0,2 % mesečno (okt 2026)"
     },
     {
       "id": "ecb-dec26",
@@ -566,7 +578,8 @@
       "title": "Seja ECB - obrestne mere",
       "category": "Centralna banka",
       "region": "EU",
-      "importance": "LOW"
+      "importance": "LOW",
+      "previous": "depozitna mera 2,50 %"
     },
     {
       "id": "us-skrajsano-dec26",

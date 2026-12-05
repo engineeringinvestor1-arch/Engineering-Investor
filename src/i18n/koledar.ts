@@ -83,6 +83,11 @@ const NATANCNO_EN: Record<string, string> = {
   '+0,4 % mesečno, nad pričakovanji; jedrna +0,3 %; medletnih stopenj BLS ne objavi, ker oktobra 2025 ni zbiral podatkov':
     '+0.4% m/m, above expectations; core +0.3%; the BLS does not publish year-on-year rates because it did not collect data in October 2025',
   '+0,3 % mesečno; jedrna +0,2 %': '+0.3% m/m; core +0.2%',
+  // Izidi tedna 30. 11. do 4. 12. 2026, preverjeni pri izdajatelju (ISM prek PR Newswire, BLS, Eurostat).
+  'indeks 55,4, nad pričakovanji; nova naročila 56,9; cene 70,2':
+    'index 55.4, above expectations; new orders 56.9; prices 70.2',
+  '−6.000 delovnih mest, pod pričakovanji; brezposelnost 4,0 %; oktober popravljen na +144.000':
+    '−6,000 jobs, below expectations; unemployment 4.0%; October revised to +144,000',
   // Anthropicov vstop na borzo (avtor 14. 11. 2026: "dodaj anthropic"); datum po Bloombergu in CNBC.
   'Anthropic: začetek trgovanja z delnicami (predvideno)': 'Anthropic: first day of trading (expected)',
   'cenovni razpon 70 do 78 USD na delnico; vrednost okoli 1,4 bilijona USD': 'price range $70 to $78 per share; valuation about $1.4 trillion',
@@ -183,5 +188,6 @@ export function prevediKoledar(besedilo: string | undefined, lang: Lang): string
 // so dovolj, da ujamemo neprevedene stavke; imena podjetij jih nimajo.
 export function ostaloSlovensko(prevod: string): boolean {
   // "do" samo med števili (29. 11. 2026: "3.75% do 4.00%"), da angleški "do" v besedilu ne sproži opozorila.
-  return /[čšžČŠŽ]/.test(prevod) || /(?<![\p{L}])(je|za|pri|nad|ni|bil[ao]?|skupaj|delnica|napoved|mrd|mio|USD)(?![\p{L}])/iu.test(prevod) || /\d%? do [+\-−]?\d/.test(prevod);
+  // "popravljen" (5. 12. 2026: "oktober popravljen na +144,000" je ostalo neprevedeno in neopaženo).
+  return /[čšžČŠŽ]/.test(prevod) || /(?<![\p{L}])(je|za|pri|nad|ni|bil[ao]?|skupaj|delnica|napoved|mrd|mio|USD|popravljen[aio]?)(?![\p{L}])/iu.test(prevod) || /\d%? do [+\-−]?\d/.test(prevod);
 }
