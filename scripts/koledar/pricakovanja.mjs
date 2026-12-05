@@ -77,12 +77,12 @@ export const ffLocal = (iso) => (Number.isFinite(Date.parse(iso)) ? zoneParts(Da
 const pct = (label) => (v) => `${fmt(v.value)} % ${label}`;
 export const PRAVILA = [
   { key: 'us-cpi', country: 'United States', ff: 'USD', parts: [
-    { nasdaq: ['CPI'], ffTitles: ['CPI y/y'], prev: 0, unit: '%', text: pct('medletno') },
-    { nasdaq: ['Core CPI'], ffTitles: ['Core CPI y/y'], prev: 1, unit: '%', text: (v) => `jedrna ${fmt(v.value)} %` },
+    { nasdaq: ['CPI'], ffTitles: ['CPI y/y'], prev: 0, mera: 'medletno', unit: '%', text: pct('medletno') },
+    { nasdaq: ['Core CPI'], ffTitles: ['Core CPI y/y'], prev: 1, mera: 'medletno', unit: '%', text: (v) => `jedrna ${fmt(v.value)} %` },
   ] },
   { key: 'us-pce', country: 'United States', ff: 'USD', parts: [
-    { nasdaq: ['PCE Price Index'], ffTitles: ['PCE Price Index y/y'], prev: 0, unit: '%', text: pct('medletno') },
-    { nasdaq: ['Core PCE Price Index'], ffTitles: ['Core PCE Price Index y/y'], prev: 1, unit: '%', text: (v) => `jedrni ${fmt(v.value)} %` },
+    { nasdaq: ['PCE Price Index'], ffTitles: ['PCE Price Index y/y'], prev: 0, mera: 'medletno', unit: '%', text: pct('medletno') },
+    { nasdaq: ['Core PCE Price Index'], ffTitles: ['Core PCE Price Index y/y'], prev: 1, mera: 'medletno', unit: '%', text: (v) => `jedrni ${fmt(v.value)} %` },
   ] },
   { key: 'us-nfp', country: 'United States', ff: 'USD', parts: [
     { nasdaq: ['Nonfarm Payrolls'], ffTitles: ['Non-Farm Employment Change'], unambiguous: true, unit: 'K',
@@ -90,7 +90,7 @@ export const PRAVILA = [
     { nasdaq: ['Unemployment Rate'], ffTitles: ['Unemployment Rate'], unambiguous: true, unit: '%', text: (v) => `brezposelnost ${fmt(v.value)} %` },
   ] },
   { key: 'us-retail', country: 'United States', ff: 'USD', parts: [
-    { nasdaq: ['Retail Sales'], ffTitles: ['Retail Sales m/m'], prev: 0, unit: '%', text: pct('mesečno') },
+    { nasdaq: ['Retail Sales'], ffTitles: ['Retail Sales m/m'], prev: 0, mera: 'mesečno', unit: '%', text: pct('mesečno') },
   ] },
   { key: 'us-gdp', country: 'United States', ff: 'USD', parts: [
     { nasdaq: ['GDP'], ffTitles: ['Advance GDP q/q'], unambiguous: true, unit: '%', text: (v) => `${fmt(v.value)} % (anualizirano)` },
@@ -106,8 +106,8 @@ export const PRAVILA = [
     { nasdaq: ['Deposit Facility Rate'], ffTitles: ['Deposit Facility Rate'], unambiguous: true, unit: '%', text: (v) => `depozitna mera ${fmt(v.value, 2)} %` },
   ] },
   { key: 'eu-cpi', country: 'Euro Zone', ff: 'EUR', parts: [
-    { nasdaq: ['CPI'], ffTitles: ['CPI Flash Estimate y/y'], prev: 0, unit: '%', text: pct('medletno') },
-    { nasdaq: ['Core CPI'], ffTitles: ['Core CPI Flash Estimate y/y'], prev: 1, unit: '%', text: (v) => `jedrna ${fmt(v.value)} %` },
+    { nasdaq: ['CPI'], ffTitles: ['CPI Flash Estimate y/y'], prev: 0, mera: 'medletno', unit: '%', text: pct('medletno') },
+    { nasdaq: ['Core CPI'], ffTitles: ['Core CPI Flash Estimate y/y'], prev: 1, mera: 'medletno', unit: '%', text: (v) => `jedrna ${fmt(v.value)} %` },
   ] },
 ];
 
@@ -141,11 +141,22 @@ export function ffValue(evt, rule, part, items) {
   return parseNumber(hits[0].forecast);
 }
 
+// Kaj meri naša prejšnja vrednost: "mesečno" ali "medletno" (null, kadar tega ne pove).
+export function previousMeasure(text) {
+  const t = String(text ?? '');
+  return /mesečno/.test(t) ? 'mesečno' : /medletno/.test(t) ? 'medletno' : null;
+}
+
 // Vrednost enega sestavnega dela ali razlog, zakaj je ni.
+// Prejšnja vrednost razloči vrstici z istim imenom samo, kadar meri isto kot pričakovanje. 5. 12. 2026 je
+// bila prejšnja vrednost CPI mesečna (BLS za oktober 2026 medletne ni objavil), robot pa je po njej izbral
+// mesečno vrstico Nasdaqa in pričakovanje 0,0 % zapisal kot medletno.
 export function partValue(evt, part, rows, ff) {
   const kandidati = rows.filter((r) => part.nasdaq.some((n) => sameName(n, r.eventName)));
   const sKonsenzom = kandidati.filter((r) => parseNumber(r.consensus));
-  const prejsnja = part.prev === undefined ? null : previousParts(evt.previous)[part.prev];
+  const meraPrejsnje = previousMeasure(evt.previous);
+  const istaMera = !part.mera || !meraPrejsnje || meraPrejsnje === part.mera;
+  const prejsnja = part.prev === undefined || !istaMera ? null : previousParts(evt.previous)[part.prev];
 
   let prepoznana = null;
   if (part.unambiguous && kandidati.length === 1) prepoznana = kandidati[0];

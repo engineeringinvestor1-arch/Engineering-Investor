@@ -52,6 +52,28 @@ test('CPI brez prejšnje vrednosti in brez drugega vira: ne ugiba med mesečno i
   assert.match(out.problem, /ni mogoče zanesljivo prepoznati/);
 });
 
+test('5. 12. 2026: mesečna prejšnja vrednost CPI ne izbere mesečne vrstice za medletno pričakovanje', () => {
+  // Za oktober 2026 BLS medletne stopnje ni objavil, zato je prejšnja vrednost CPI 10. 12. mesečna (+0,4 %).
+  // Robot je po njej izbral mesečno vrstico Nasdaqa (pričakovanje 0,0 %) in jo zapisal kot "0,0 % medletno".
+  const dec = { id: 'us-cpi-dec26', date: '2026-12-10', time: '14:30', previous: '+0,4 % mesečno (okt 2026); jedrna +0,3 %; medletne stopnje BLS ni objavil' };
+  const decRows = [
+    row('08:30', US, 'Core CPI', '0.2%', '0.3%'),
+    row('08:30', US, 'Core CPI', '2.9%', '2.6%'),
+    row('08:30', US, 'CPI', '0.0%', '0.4%'),
+    row('08:30', US, 'CPI', '3.7%', '3.7%'),
+  ];
+  // Samo Nasdaq: medletne vrstice ni mogoče zanesljivo prepoznati, zato nič (in nikakor ne "0,0 % medletno").
+  const samoNasdaq = forecastFor(dec, naslednjiDan(decRows));
+  assert.equal(samoNasdaq.text, undefined);
+  // Z Forex Factoryjem, ki ima izrecni imeni "CPI y/y" in "Core CPI y/y", je pričakovanje pravo.
+  const decFF = [
+    ff('CPI y/y', 'USD', '2026-12-10T08:30:00-05:00', '3.7%'),
+    ff('Core CPI y/y', 'USD', '2026-12-10T08:30:00-05:00', '2.9%'),
+  ];
+  const zFF = forecastFor(dec, { nasdaqResponses: [[], decRows], ffItems: decFF });
+  assert.equal(zFF.text, '3,7 % medletno; jedrna 2,9 %');
+});
+
 const nfpRows = [
   row('08:30', US, 'Average Hourly Earnings', '0.3%', '0.3%'),
   row('08:30', US, 'Nonfarm Payrolls', '89K', '133K'),
