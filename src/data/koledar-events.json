@@ -559,7 +559,8 @@
       "importance": "HIGH",
       "previous": "+0,4 % mesečno (okt 2026); jedrna +0,3 %; medletne stopnje BLS ni objavil",
       "forecast": "3,7 % medletno; jedrna 2,9 %",
-      "forecastSource": "Nasdaq"
+      "forecastSource": "Nasdaq",
+      "actual": "CPI 3,7 % medletno; jedrna 2,9 %"
     },
     {
       "id": "us-retail-dec26",
@@ -1100,7 +1101,9 @@
       "name": "Broadcom",
       "when": "po zaprtju",
       "quarter": 4,
-      "year": 2026
+      "year": 2026,
+      "actualEps": "3,91 USD (Finnhub), 3,60 USD (Nasdaq)",
+      "actualNote": "ocena 3,89 USD (Finnhub)"
     },
     {
       "id": "mu-q4-26-2026-12-23",
@@ -1108,6 +1111,15 @@
       "ticker": "MU",
       "name": "Micron",
       "when": "po zaprtju",
+      "quarter": 4,
+      "year": 2026
+    },
+    {
+      "id": "jpm-q4-26",
+      "date": "2027-01-14",
+      "ticker": "JPM",
+      "name": "JPMorgan Chase",
+      "when": "pred odprtjem",
       "quarter": 4,
       "year": 2026
     }
