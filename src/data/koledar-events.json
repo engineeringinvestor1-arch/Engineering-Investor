@@ -547,7 +547,8 @@
       "importance": "HIGH",
       "previous": "3,75 % do 4,00 %",
       "forecast": "4,00-4,25 %",
-      "forecastSource": "Nasdaq"
+      "forecastSource": "Nasdaq",
+      "actual": "Fed obrestna mera: 4,00-4,25 %"
     },
     {
       "id": "us-cpi-dec26",
@@ -580,7 +581,9 @@
       "category": "Centralna banka",
       "region": "EU",
       "importance": "LOW",
-      "previous": "depozitna mera 2,50 %"
+      "previous": "depozitna mera 2,50 %",
+      "forecast": "depozitna mera 2,75 %",
+      "forecastSource": "Nasdaq"
     },
     {
       "id": "us-skrajsano-dec26",
