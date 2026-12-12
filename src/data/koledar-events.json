@@ -571,7 +571,9 @@
       "category": "Poraba",
       "region": "US",
       "importance": "LOW",
-      "previous": "+0,2 % mesečno (okt 2026)"
+      "previous": "+0,2 % mesečno (okt 2026)",
+      "forecast": "0,0 % mesečno",
+      "forecastSource": "Nasdaq"
     },
     {
       "id": "ecb-dec26",
