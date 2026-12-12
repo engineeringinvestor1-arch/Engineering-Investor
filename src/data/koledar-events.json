@@ -586,6 +586,16 @@
       "forecastSource": "Nasdaq"
     },
     {
+      "id": "us-pce-dec26",
+      "date": "2026-12-23",
+      "time": "14:30",
+      "title": "US PCE (nov 2026)",
+      "category": "Inflacija",
+      "region": "US",
+      "importance": "LOW",
+      "previous": "3,8 % medletno (okt 2026); jedrni 3,3 %"
+    },
+    {
       "id": "us-skrajsano-dec26",
       "date": "2026-12-24",
       "time": "19:00",
@@ -617,7 +627,8 @@
       "title": "Seja FOMC - obrestne mere",
       "category": "Centralna banka",
       "region": "US",
-      "importance": "HIGH"
+      "importance": "HIGH",
+      "previous": "4,00 % do 4,25 %"
     },
     {
       "id": "ecb-feb27",
@@ -755,6 +766,8 @@
       "ticker": "MSFT",
       "name": "Microsoft",
       "when": "po zaprtju",
+      "quarter": 4,
+      "year": 2026,
       "actualEps": "prihodki 90,0 mrd USD (+18 %)",
       "actualNote": "operativna marža 45 %, Azure +43 %, capex 35,8 mrd USD (41 mrd s finančnimi najemi), delnica +21,75 % tedensko"
     },
@@ -773,6 +786,8 @@
       "ticker": "AAPL",
       "name": "Apple",
       "when": "po zaprtju",
+      "quarter": 3,
+      "year": 2026,
       "actualEps": "prihodki 109,4 mrd USD (+16 %)",
       "actualNote": "operativna marža 32,6 %; pomanjkanje pomnilnika je postalo omejitveni dejavnik, delnica -7,24 % tedensko"
     },
@@ -870,6 +885,8 @@
       "ticker": "NVDA",
       "name": "NVIDIA",
       "when": "po zaprtju",
+      "quarter": 2,
+      "year": 2027,
       "prevEps": "1,87 USD prilagojeno (ocena 1,76-1,78 USD), fiskalno Q1",
       "estEps": "2,08-2,12 USD, fiskalno Q2",
       "actualEps": "2,22 USD",
@@ -937,7 +954,7 @@
       "ticker": "V",
       "name": "Visa",
       "when": "po zaprtju",
-      "quarter": 3,
+      "quarter": 4,
       "year": 2026,
       "actualEps": "3,48 USD",
       "estEps": "3,50 USD",
@@ -961,8 +978,8 @@
       "ticker": "MSFT",
       "name": "Microsoft",
       "when": "po zaprtju",
-      "quarter": 3,
-      "year": 2026,
+      "quarter": 1,
+      "year": 2027,
       "actualEps": "4,89 USD",
       "estEps": "4,82 USD",
       "actualNote": "presegel pričakovanja (ocena 4,82 USD)"
@@ -1044,7 +1061,7 @@
       "ticker": "AAPL",
       "name": "Apple",
       "when": "po zaprtju",
-      "quarter": 3,
+      "quarter": 4,
       "year": 2026,
       "estEps": "2,02 USD",
       "actualEps": "2,10 USD (Apple), 2,05 USD (Finnhub, Nasdaq)",
@@ -1079,8 +1096,8 @@
       "ticker": "NVDA",
       "name": "NVIDIA",
       "when": "po zaprtju",
-      "quarter": 4,
-      "year": 2026,
+      "quarter": 3,
+      "year": 2027,
       "estEps": "2,52 USD",
       "actualEps": "2,68 USD",
       "actualNote": "presegel pričakovanja (ocena 2,53 USD)"
@@ -1105,8 +1122,21 @@
       "when": "po zaprtju",
       "quarter": 4,
       "year": 2026,
-      "actualEps": "3,91 USD (Finnhub), 3,60 USD (Nasdaq)",
-      "actualNote": "ocena 3,89 USD (Finnhub)"
+      "estEps": "3,89 USD",
+      "actualEps": "3,91 USD (Broadcom), 3,60 USD (Nasdaq)",
+      "actualNote": "prilagojeno, presegel pričakovanja (ocena 3,89 USD, Finnhub); po računovodskih pravilih 3,22 USD"
+    },
+    {
+      "id": "cost-q1-27",
+      "date": "2026-12-10",
+      "ticker": "COST",
+      "name": "Costco",
+      "when": "po zaprtju",
+      "quarter": 1,
+      "year": 2027,
+      "estEps": "5,02 USD",
+      "actualEps": "5,66 USD (Costco)",
+      "actualNote": "ocena 5,02 USD (Finnhub); vključuje 0,73 USD enkratnih postavk (davčne ugodnosti, vračila carin), brez njih 4,93 USD"
     },
     {
       "id": "mu-q4-26-2026-12-23",
@@ -1114,8 +1144,8 @@
       "ticker": "MU",
       "name": "Micron",
       "when": "po zaprtju",
-      "quarter": 4,
-      "year": 2026
+      "quarter": 1,
+      "year": 2027
     },
     {
       "id": "jpm-q4-26",

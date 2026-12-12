@@ -185,3 +185,24 @@ test('koledar v podatkih: predviden datum nima ure, razpisan nima oznake ocene',
     else assert.ok(e.when && !e.estimateSource, `${e.id}: razpisana objava mora imeti čas objave in ne sme imeti vira ocene`);
   }
 });
+
+test('12. 12. 2026: četrtletja v podatkih so poslovna, isto podjetje nima dveh objav z isto oznako', () => {
+  // Napaka, najdena 12. 12. 2026: Micronova objava 17. 12. 2026 je bila označena kot Q4 2026, enako kot objava
+  // 30. 9. 2026. Micron jo imenuje Q1 poslovnega leta 2027. Koledar četrtletja imenuje tako kot podjetja.
+  const { earnings } = JSON.parse(readFileSync(new URL('../../src/data/koledar-events.json', import.meta.url), 'utf8'));
+  const videno = new Map();
+  for (const e of earnings.filter((x) => x.quarter && x.year)) {
+    const kljuc = `${e.ticker} Q${e.quarter} ${e.year}`;
+    assert.ok(!videno.has(kljuc), `${e.id} in ${videno.get(kljuc)} imata obe oznako ${kljuc}`);
+    videno.set(kljuc, e.id);
+  }
+  const oznaka = (id) => {
+    const e = earnings.find((x) => x.id === id);
+    return `Q${e.quarter} ${e.year}`;
+  };
+  assert.equal(oznaka('mu-q4-26-2026-12-23'), 'Q1 2027'); // Micron: poslovno leto se konča konec avgusta
+  assert.equal(oznaka('nvda-q4-26'), 'Q3 2027'); // Nvidia: konec januarja
+  assert.equal(oznaka('msft-q3-26'), 'Q1 2027'); // Microsoft: konec junija
+  assert.equal(oznaka('aapl-q3-26'), 'Q4 2026'); // Apple: konec septembra
+  assert.equal(oznaka('v-q3-26'), 'Q4 2026'); // Visa: konec septembra
+});
