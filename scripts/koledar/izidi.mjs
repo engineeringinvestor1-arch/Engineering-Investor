@@ -19,12 +19,20 @@ export function konecCetrtletja(quarter, year) {
   return new Date(Date.UTC(year, quarter * 3, 0)).toISOString().slice(0, 10);
 }
 
+// Finnhubov period za poslovno četrtletje (quarter, year): konec koledarskega četrtletja, v katerem je mesec konca
+// poslovnega četrtletja. konecLeta je mesec konca poslovnega leta (seznam podjetij, polje konecPoslovnegaLeta).
+// (1, 2027, 9) -> "2026-12-31": Micronovo četrtletje do decembra 2026. Brez konecLeta je leto koledarsko.
+export function periodFinnhub(quarter, year, konecLeta = 12) {
+  const mesec = ((konecLeta - 1 + 3 * quarter) % 12) + 1;
+  return konecCetrtletja(Math.ceil(mesec / 3), mesec > konecLeta ? year - 1 : year);
+}
+
 // Finnhubova vrstica za objavo v koledarju. Do 31. 10. 2026 je robot iskal vrstico, katere period je v zadnjih
-// štirih dneh, period pa je konec četrtletja, objava tedne kasneje, zato ni našel nobene. Četrtletje vpisa je
-// koledarsko (Nasdaqov "Sep/2026"), tako kot Finnhubov period, tudi pri podjetjih z zamaknjenim poslovnim letom.
-export function izberiFinnhub(rows, evt) {
+// štirih dneh, period pa je konec četrtletja, objava tedne kasneje, zato ni našel nobene. Od 12. 12. 2026 je
+// četrtletje vpisa poslovno, kot ga imenuje podjetje; Finnhubov period ostane koledarski in se izračuna iz njega.
+export function izberiFinnhub(rows, evt, konecLeta = 12) {
   const zIzidom = (rows ?? []).filter((r) => typeof r?.actual === 'number' && r.period);
-  if (evt.quarter && evt.year) return zIzidom.find((r) => r.period === konecCetrtletja(evt.quarter, evt.year)) ?? null;
+  if (evt.quarter && evt.year) return zIzidom.find((r) => r.period === periodFinnhub(evt.quarter, evt.year, konecLeta)) ?? null;
   // Vpis brez četrtletja: zadnje četrtletje, ki se je končalo največ 100 dni pred objavo.
   const pred = zIzidom.filter((r) => dni(evt.date, r.period) >= 0 && dni(evt.date, r.period) <= 100);
   return pred.sort((a, b) => b.period.localeCompare(a.period))[0] ?? null;

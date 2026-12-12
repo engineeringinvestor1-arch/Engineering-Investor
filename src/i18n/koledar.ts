@@ -88,9 +88,9 @@ const NATANCNO_EN: Record<string, string> = {
     'index 55.4, above expectations; new orders 56.9; prices 70.2',
   '−6.000 delovnih mest, pod pričakovanji; brezposelnost 4,0 %; oktober popravljen na +144.000':
     '−6,000 jobs, below expectations; unemployment 4.0%; October revised to +144,000',
-  // Costco, Q1 poslovnega leta 2027 (8-K, 10. 12. 2026): enkratne postavke iz Costcovega sporočila.
-  'ocena 5,02 USD (Finnhub); vključuje 0,73 USD enkratnih postavk (davčne ugodnosti, vračila carin), brez njih 4,93 USD':
-    'estimate $5.02 (Finnhub); includes $0.73 of one-off items (tax benefits, tariff refunds), $4.93 without them',
+  // Costco, Q1 poslovnega leta 2027 (8-K, 10. 12. 2026): enkratne postavke iz Costcovega sporočila; Nasdaq 12. 12. 2026.
+  'ocena 5,02 USD (Finnhub), 4,92 USD (Nasdaq); številka podjetja vključuje 0,73 USD enkratnih postavk (davčne ugodnosti, vračila carin), brez njih 4,93 USD':
+    'estimate $5.02 (Finnhub), $4.92 (Nasdaq); the company’s figure includes $0.73 of one-off items (tax benefits, tariff refunds), $4.93 without them',
   // Anthropicov vstop na borzo (avtor 14. 11. 2026: "dodaj anthropic"); datum po Bloombergu in CNBC.
   'Anthropic: začetek trgovanja z delnicami (predvideno)': 'Anthropic: first day of trading (expected)',
   'cenovni razpon 70 do 78 USD na delnico; vrednost okoli 1,4 bilijona USD': 'price range $70 to $78 per share; valuation about $1.4 trillion',

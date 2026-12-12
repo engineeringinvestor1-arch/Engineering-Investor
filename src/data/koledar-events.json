@@ -1137,8 +1137,8 @@
       "quarter": 1,
       "year": 2027,
       "estEps": "5,02 USD",
-      "actualEps": "5,66 USD (Costco)",
-      "actualNote": "ocena 5,02 USD (Finnhub); vključuje 0,73 USD enkratnih postavk (davčne ugodnosti, vračila carin), brez njih 4,93 USD"
+      "actualEps": "5,66 USD (Costco), 4,93 USD (Nasdaq)",
+      "actualNote": "ocena 5,02 USD (Finnhub), 4,92 USD (Nasdaq); številka podjetja vključuje 0,73 USD enkratnih postavk (davčne ugodnosti, vračila carin), brez njih 4,93 USD"
     },
     {
       "id": "mu-q4-26-2026-12-23",

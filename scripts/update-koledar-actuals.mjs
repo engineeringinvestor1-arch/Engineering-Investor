@@ -209,11 +209,11 @@ async function fetchMacroActual(apiKey, evt) {
 /* Earnings actuals: Finnhub and Nasdaq compared (koledar/izidi.mjs)    */
 /* ------------------------------------------------------------------ */
 
-async function fetchEarningsActual(finnhubKey, evt, nasdaqDays) {
+async function fetchEarningsActual(finnhubKey, evt, nasdaqDays, konecLeta) {
   let finnhub = null;
   if (finnhubKey) {
     try {
-      finnhub = izberiFinnhub(await fetchFinnhubEarnings(finnhubKey, evt.ticker), evt);
+      finnhub = izberiFinnhub(await fetchFinnhubEarnings(finnhubKey, evt.ticker), evt, konecLeta);
     } catch (err) {
       console.warn(`  earnings: ${evt.id} Finnhub ni prebran: ${err.message}`);
     }
@@ -372,8 +372,10 @@ async function main() {
 
   if (!finnhubKey && pendingEarnings.length) console.log('FINNHUB_API_KEY missing, earnings from Nasdaq only.');
   const nasdaqDays = {};
+  // Mesec konca poslovnega leta po podjetjih: četrtletje vpisa je poslovno, Finnhubov period koledarski.
+  const konciLeta = new Map(JSON.parse(await readFile(PODJETJA_PATH, 'utf-8')).companies.map((p) => [p.ticker, p.konecPoslovnegaLeta]));
   for (const evt of pendingEarnings) {
-    const result = await fetchEarningsActual(finnhubKey, evt, nasdaqDays);
+    const result = await fetchEarningsActual(finnhubKey, evt, nasdaqDays, konciLeta.get(evt.ticker));
     if (!result) continue;
     evt.actualEps = result.actualEps;
     if (result.actualNote) evt.actualNote = result.actualNote;

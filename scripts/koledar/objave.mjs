@@ -30,13 +30,24 @@ const KDAJ = { 'time-pre-market': 'pred odprtjem', 'time-after-hours': 'po zaprt
 const MESECI = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
 const dni = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 
-// Četrtletje, na katerega se objava nanaša, iz Nasdaqovega zapisa "Sep/2026".
-const cetrtletje = (fiscalQuarterEnding) => {
+// Četrtletje, na katerega se objava nanaša, iz Nasdaqovega zapisa "Sep/2026" (mesec konca četrtletja).
+// Oznaka je poslovna, kot jo uporablja podjetje (popravek 12. 12. 2026): Micron objavo 17. 12. 2026 za četrtletje do
+// novembra imenuje Q1 2027, robot pa je iz "Nov/2026" izračunal koledarsko Q4 2026. konecLeta je mesec konca
+// poslovnega leta (seznam podjetij, polje konecPoslovnegaLeta; brez polja december). Poslovna četrtletja se končajo
+// 3, 6, 9 in 12 mesecev po njem; pri letih s 52 ali 53 tedni je Nasdaqov mesec lahko en mesec ob strani
+// (Broadcom 1. 11. 2026), zato velja najbližji konec četrtletja.
+export const cetrtletje = (fiscalQuarterEnding, konecLeta = 12) => {
   const [mesec, leto] = String(fiscalQuarterEnding ?? '').split('/');
-  return MESECI[mesec] && /^\d{4}$/.test(leto) ? { quarter: Math.ceil(MESECI[mesec] / 3), year: Number(leto) } : null;
+  const m = MESECI[mesec];
+  if (!m || !/^\d{4}$/.test(leto)) return null;
+  const odmik = (((m - konecLeta) % 3) + 3) % 3; // 0: konec četrtletja, 1: mesec po njem, 2: mesec pred njim
+  const indeks = Number(leto) * 12 + (m - 1) + (odmik === 0 ? 0 : odmik === 1 ? -1 : 1); // mesec konca četrtletja
+  const quarter = ((((indeks % 12) + 1 - konecLeta) % 12) + 12) % 12 / 3 || 4;
+  // Poslovno leto se konča (4 - quarter) četrtletij za tem mesecem; leto oznake je leto tega konca.
+  return { quarter, year: Math.floor((indeks + (4 - quarter) * 3) / 12) };
 };
 
-// rowsByDate: { 'LLLL-MM-DD': vrstice Nasdaqovega koledarja za ta dan }. podjetja: [{ ticker, name }].
+// rowsByDate: { 'LLLL-MM-DD': vrstice Nasdaqovega koledarja za ta dan }. podjetja: [{ ticker, name, konecPoslovnegaLeta? }].
 // Vrne objave spremljanih podjetij, ki imajo naveden čas objave, torej razpisan datum.
 export function razpisaneObjave(rowsByDate, podjetja) {
   const poSimbolu = new Map(podjetja.map((p) => [p.ticker, p]));
@@ -46,7 +57,7 @@ export function razpisaneObjave(rowsByDate, podjetja) {
       const podjetje = poSimbolu.get(row.symbol);
       const when = KDAJ[row.time];
       if (!podjetje || !when) continue;
-      out.push({ ticker: podjetje.ticker, name: podjetje.name, date, when, ...(cetrtletje(row.fiscalQuarterEnding) ?? {}) });
+      out.push({ ticker: podjetje.ticker, name: podjetje.name, date, when, ...(cetrtletje(row.fiscalQuarterEnding, podjetje.konecPoslovnegaLeta) ?? {}) });
     }
   }
   return out;
@@ -60,7 +71,7 @@ export function ocenjeneObjave(rowsByDate, podjetja) {
     for (const row of rowsByDate[date] ?? []) {
       const podjetje = poSimbolu.get(row.symbol);
       if (!podjetje || KDAJ[row.time]) continue;
-      out.push({ ticker: podjetje.ticker, name: podjetje.name, date, source: 'Nasdaq', ...(cetrtletje(row.fiscalQuarterEnding) ?? {}) });
+      out.push({ ticker: podjetje.ticker, name: podjetje.name, date, source: 'Nasdaq', ...(cetrtletje(row.fiscalQuarterEnding, podjetje.konecPoslovnegaLeta) ?? {}) });
     }
   }
   return out;

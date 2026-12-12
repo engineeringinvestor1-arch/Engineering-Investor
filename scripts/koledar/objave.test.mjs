@@ -47,7 +47,8 @@ test('v koledar gredo samo objave, ki jih še ni; vpisane ostanejo nedotaknjene'
   assert.deepEqual(dodane.map((e) => `${e.id} ${e.date} ${e.when}`), [
     'tsla-q3-26 2026-10-21 po zaprtju',
     'googl-q3-26 2026-10-28 po zaprtju',
-    'msft-q3-26 2026-10-28 po zaprtju',
+    // Microsoftovo poslovno leto se konča junija: četrtletje do septembra 2026 je Q1 2027 (popravek 12. 12. 2026).
+    'msft-q1-27 2026-10-28 po zaprtju',
   ]);
   assert.deepEqual(razhajanja, []);
   assert.equal(earnings.length, naStrani.length + 3);
@@ -121,7 +122,8 @@ test('ocene: prednost ima Yahoo, Nasdaq je rezerva in da četrtletje; predaleč 
 test('predviden datum se vpiše z oznako; razpisane objave ocena ne spremeni', () => {
   const razpisane = razpisaneObjave(nasdaq12, podjetja);
   const potrjeno = dopolniObjave(naStrani, razpisane);
-  assert.deepEqual(potrjeno.dodane.map((e) => `${e.id} ${e.date}`), ['v-q3-26 2026-10-27', 'ma-q3-26 2026-10-29']);
+  // Visino poslovno leto se konča septembra: četrtletje do septembra 2026 je Q4 2026 (popravek 12. 12. 2026).
+  assert.deepEqual(potrjeno.dodane.map((e) => `${e.id} ${e.date}`), ['v-q4-26 2026-10-27', 'ma-q3-26 2026-10-29']);
   const izbrane = izberiPredvidene(yahooObjave(yahoo12, podjetja), ocenjeneObjave(nasdaq12, podjetja), { today: DANES });
   const { earnings, dodane, premaknjene, odstranjene } = dopolniPredvidene(potrjeno.earnings, izbrane, { today: DANES });
   assert.deepEqual(dodane.map((e) => `${e.id} ${e.date}`).sort(), ['amzn-q3-26 2026-10-29', 'brkb-q3-26 2026-11-07', 'meta-q3-26 2026-10-28', 'mu-2026-10-20 2026-10-20', 'xom-q3-26 2026-10-30']);
@@ -149,7 +151,8 @@ test('ko podjetje datum razpiše, vpis dobi uradni datum in čas, oznaka izgine'
   assert.deepEqual(potrjene, [{ id: 'meta-q3-26', date: '2026-10-29', when: 'po zaprtju', prej: '2026-10-28' }]);
   // Vpis brez četrtletja dobi ob potrditvi oznako po četrtletju.
   const brez = dopolniObjave([{ id: 'mu-2026-10-20', date: '2026-10-20', ticker: 'MU', name: 'Micron', estimated: true, estimateSource: 'Yahoo Finance' }], razpisaneObjave({ '2026-10-21': [vrstica('MU', 'time-after-hours', 'Aug/2026')] }, podjetja));
-  assert.equal(brez.earnings[0].id, 'mu-q3-26');
+  // Micronovo četrtletje do avgusta 2026 je Q4 poslovnega leta 2026 (popravek 12. 12. 2026).
+  assert.equal(brez.earnings[0].id, 'mu-q4-26');
   assert.equal(brez.earnings[0].estimated, undefined);
 });
 
@@ -205,4 +208,44 @@ test('12. 12. 2026: četrtletja v podatkih so poslovna, isto podjetje nima dveh 
   assert.equal(oznaka('msft-q3-26'), 'Q1 2027'); // Microsoft: konec junija
   assert.equal(oznaka('aapl-q3-26'), 'Q4 2026'); // Apple: konec septembra
   assert.equal(oznaka('v-q3-26'), 'Q4 2026'); // Visa: konec septembra
+});
+
+test('12. 12. 2026: robot označi četrtletje po poslovnem letu podjetja', () => {
+  // Napaka, najdena 12. 12. 2026: iz Nasdaqovega "Nov/2026" je robot izračunal koledarsko četrtletje (Q4 2026),
+  // Micron pa objavo 17. 12. 2026 imenuje Q1 poslovnega leta 2027. Mesec konca poslovnega leta je v seznamu podjetij.
+  const primeri = [
+    ['MU', 'Nov/2026', 1, 2027], // Nasdaq za 17. 12. 2026
+    ['MU', 'Aug/2026', 4, 2026],
+    ['AVGO', 'Oct/2026', 4, 2026], // Nasdaq za 9. 12. 2026
+    ['COST', 'Nov/2026', 1, 2027], // Nasdaq za 10. 12. 2026
+    ['COST', 'Feb/2027', 2, 2027],
+    ['MSFT', 'Sep/2026', 1, 2027],
+    ['MSFT', 'Jun/2026', 4, 2026],
+    ['AAPL', 'Dec/2026', 1, 2027],
+    ['AAPL', 'Sep/2026', 4, 2026],
+    ['NVDA', 'Oct/2026', 3, 2027],
+    ['WMT', 'Oct/2026', 3, 2027],
+    ['V', 'Sep/2026', 4, 2026],
+    ['JPM', 'Dec/2026', 4, 2026],
+    ['GOOGL', 'Mar/2027', 1, 2027],
+  ];
+  for (const [ticker, konec, quarter, year] of primeri) {
+    const [r] = razpisaneObjave({ '2026-12-17': [vrstica(ticker, 'time-after-hours', konec)] }, podjetja);
+    assert.deepEqual({ quarter: r.quarter, year: r.year }, { quarter, year }, `${ticker} ${konec}`);
+  }
+  // Leto s 52 ali 53 tedni: Broadcomovo četrtletje se je končalo 1. 11. 2026, mesec je lahko tudi november.
+  const [avgo] = razpisaneObjave({ '2026-12-09': [vrstica('AVGO', 'time-after-hours', 'Nov/2026')] }, podjetja);
+  assert.deepEqual({ quarter: avgo.quarter, year: avgo.year }, { quarter: 4, year: 2026 });
+  // Predviden datum (Nasdaq brez ure) dobi enako oznako, oznaka vpisa pa je poslovna.
+  const [ocena] = ocenjeneObjave({ '2026-12-17': [vrstica('MU', 'time-not-supplied', 'Nov/2026')] }, podjetja);
+  assert.deepEqual({ quarter: ocena.quarter, year: ocena.year }, { quarter: 1, year: 2027 });
+  const { dodane } = dopolniObjave([], razpisaneObjave({ '2026-12-17': [vrstica('MU', 'time-after-hours', 'Nov/2026')] }, podjetja));
+  assert.deepEqual(dodane.map((e) => e.id), ['mu-q1-27']);
+});
+
+test('12. 12. 2026: seznam podjetij po uteži 3. 12. 2026 (Costco namesto Intela), meseci konca poslovnega leta po SEC', () => {
+  const oznake = new Set(podjetja.map((p) => p.ticker));
+  assert.ok(oznake.has('COST') && !oznake.has('INTC'));
+  const zamaknjena = Object.fromEntries(podjetja.filter((p) => p.konecPoslovnegaLeta !== undefined).map((p) => [p.ticker, p.konecPoslovnegaLeta]));
+  assert.deepEqual(zamaknjena, { NVDA: 1, AAPL: 9, MSFT: 6, AVGO: 11, MU: 9, V: 9, WMT: 1, COST: 8 });
 });

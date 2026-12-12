@@ -1,27 +1,27 @@
 {
-  "note": "Podjetja, katerih objave rezultatov robot sam dodaja v koledar: 20 največjih v S&P 500 po uteži v skladu SPY (avtor, 26. 9. 2026). Seznam se osveži ročno, kadar se sestava spremeni.",
+  "note": "Podjetja, katerih objave rezultatov robot sam dodaja v koledar: 20 največjih v S&P 500 po uteži v skladu SPY (avtor, 26. 9. 2026). Seznam se osveži ročno, kadar se sestava spremeni; 12. 12. 2026 (avtor) Costco namesto Intela. konecPoslovnegaLeta: mesec konca poslovnega leta po SEC (polje fiscalYearEnd, data.sec.gov/submissions, 12. 12. 2026), samo kadar ni december; robot po njem označi četrtletje tako, kot ga imenuje podjetje.",
   "source": "https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx",
-  "as_of": "2026-10-09",
+  "as_of": "2026-12-03",
   "companies": [
-    { "ticker": "NVDA", "name": "NVIDIA" },
-    { "ticker": "AAPL", "name": "Apple" },
-    { "ticker": "MSFT", "name": "Microsoft" },
+    { "ticker": "NVDA", "name": "NVIDIA", "konecPoslovnegaLeta": 1 },
+    { "ticker": "AAPL", "name": "Apple", "konecPoslovnegaLeta": 9 },
+    { "ticker": "MSFT", "name": "Microsoft", "konecPoslovnegaLeta": 6 },
     { "ticker": "GOOGL", "name": "Alphabet" },
     { "ticker": "AMZN", "name": "Amazon" },
-    { "ticker": "AVGO", "name": "Broadcom" },
+    { "ticker": "AVGO", "name": "Broadcom", "konecPoslovnegaLeta": 11 },
     { "ticker": "META", "name": "Meta Platforms" },
-    { "ticker": "MU", "name": "Micron" },
+    { "ticker": "MU", "name": "Micron", "konecPoslovnegaLeta": 9 },
     { "ticker": "TSLA", "name": "Tesla" },
     { "ticker": "AMD", "name": "AMD" },
     { "ticker": "BRK.B", "name": "Berkshire Hathaway" },
     { "ticker": "LLY", "name": "Eli Lilly" },
     { "ticker": "JPM", "name": "JPMorgan Chase" },
     { "ticker": "XOM", "name": "Exxon Mobil" },
-    { "ticker": "V", "name": "Visa" },
+    { "ticker": "V", "name": "Visa", "konecPoslovnegaLeta": 9 },
     { "ticker": "JNJ", "name": "Johnson & Johnson" },
-    { "ticker": "INTC", "name": "Intel" },
-    { "ticker": "WMT", "name": "Walmart" },
+    { "ticker": "WMT", "name": "Walmart", "konecPoslovnegaLeta": 1 },
     { "ticker": "ABBV", "name": "AbbVie" },
-    { "ticker": "MA", "name": "Mastercard" }
+    { "ticker": "MA", "name": "Mastercard" },
+    { "ticker": "COST", "name": "Costco", "konecPoslovnegaLeta": 8 }
   ]
 }
