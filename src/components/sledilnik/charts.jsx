@@ -245,57 +245,6 @@ export function BarChart({ data, height = 220, format = (v) => String(v) }) {
   );
 }
 
-export function LineChart({ series, height = 220, format = (v) => String(v) }) {
-  const allPoints = series.flatMap((s) => s.points);
-  if (allPoints.length === 0) return null;
-  const max = Math.max(...allPoints.map((p) => p.y));
-  const min = Math.min(0, ...allPoints.map((p) => p.y));
-  const range = Math.max(1, max - min);
-  const w = 100, h = 100;
-  const padL = 4, padR = 2, padT = 4, padB = 8;
-  const innerW = w - padL - padR;
-  const innerH = h - padT - padB;
-  const labels = series[0]?.points.map((p) => p.label) ?? [];
-  const xStep = labels.length > 1 ? innerW / (labels.length - 1) : innerW;
-
-  const yPos = (v) => padT + innerH * (1 - (v - min) / range);
-  const xPos = (i) => padL + i * xStep;
-
-  return (
-    <div style={{ position: 'relative' }}>
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" width="100%" height={height} style={{ display: 'block' }}>
-        {[0, 0.25, 0.5, 0.75, 1].map((p) => (
-          <line key={p} x1={padL} x2={w - padR} y1={padT + innerH * (1 - p)} y2={padT + innerH * (1 - p)}
-            stroke="var(--sl-line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-        ))}
-        {series.map((s, si) => {
-          const path = s.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(p.y)}`).join(' ');
-          return (
-            <g key={si}>
-              {s.fill && (
-                <path
-                  d={`${path} L ${xPos(s.points.length - 1)} ${yPos(0)} L ${xPos(0)} ${yPos(0)} Z`}
-                  fill={s.color}
-                  opacity="0.12"
-                />
-              )}
-              {/* Brez pik na točkah: graf je raztegnjen (preserveAspectRatio none) in pike bi bile elipse. */}
-              <path d={path} fill="none" stroke={s.color || 'var(--sl-accent)'} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-            </g>
-          );
-        })}
-      </svg>
-      {labels.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: '0.72rem', color: 'var(--sl-subtle)' }}>
-          {labels.map((l, i) => (
-            <div key={i} style={{ flex: 1, textAlign: 'center' }}>{l}</div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function ProgressBar({ value, max, color = 'var(--sl-accent)', height = 6 }) {
   const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   return (
@@ -312,23 +261,41 @@ export function ProgressBar({ value, max, color = 'var(--sl-accent)', height = 6
   );
 }
 
-export function StackedBar({ segments, height = 10 }) {
+// Črta deležev. Z onPick se odzove na dotik (avtor, 14. 12. 2026: "ko se s prstom dotaknem barve mi napiše
+// katera kategorija je"): dotaknjeni del (izbran) ostane poln, drugi zbledijo, ponovni dotik izbiro počisti.
+// Del se določi po mestu dotika, ker so ozki deli preozki za prst; območje dotika je višje od črte.
+export function StackedBar({ segments, height = 10, izbran = null, onPick }) {
   const total = segments.reduce((s, x) => s + Math.max(0, x.value), 0);
-  return (
+  const deli = total > 0
+    ? segments.map((s, i) => ({ ...s, i, pct: (Math.max(0, s.value) / total) * 100 })).filter((s) => s.pct > 0)
+    : [];
+
+  function dotik(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * 100;
+    let vsota = 0;
+    const del = deli.find((s) => (vsota += s.pct) >= x) || deli[deli.length - 1];
+    onPick(del.i === izbran ? null : del.i);
+  }
+
+  const crta = (
     <div style={{
       display: 'flex', gap: 2, width: '100%', height, borderRadius: height,
       overflow: 'hidden', background: total > 0 ? 'transparent' : 'var(--sl-field)',
     }}>
-      {total > 0 && segments.map((s, i) => {
-        const pct = (Math.max(0, s.value) / total) * 100;
-        if (pct === 0) return null;
-        return (
-          <div key={i} title={s.label}
-            style={{ width: `${pct}%`, background: s.color, transition: 'width 0.3s ease' }}
-          />
-        );
-      })}
+      {deli.map((s) => (
+        <div key={s.i} title={s.label}
+          style={{ width: `${s.pct}%`, background: s.color, opacity: izbran == null || izbran === s.i ? 1 : 0.3, transition: 'width 0.3s ease, opacity 0.15s' }}
+        />
+      ))}
     </div>
+  );
+  if (!onPick || deli.length === 0) return crta;
+  return (
+    <button type="button" onClick={dotik} aria-label="Pokaži kategorijo dela črte"
+      style={{ display: 'block', width: '100%', padding: '8px 0', margin: '-8px 0', background: 'none', border: 'none', cursor: 'pointer' }}>
+      {crta}
+    </button>
   );
 }
 

@@ -620,6 +620,14 @@ export function mesecnaPoraba(transactions, ym, n = 6) {
   });
 }
 
+// Koliko mesecev obdobja (meseci: ['2026-07', ...] od najstarejšega) šteje za povprečje v Poročilih: od prvega
+// meseca s prihodkom ali odhodkom do konca obdobja. Prej je štel tudi prazne mesece pred začetkom uporabe.
+export function mesecevZVnosi(transactions, meseci) {
+  const zVnosi = new Set(transactions.filter((t) => t.type === 'income' || t.type === 'expense').map((t) => t.date.slice(0, 7)));
+  const prvi = meseci.findIndex((ym) => zVnosi.has(ym));
+  return prvi < 0 ? 0 : meseci.length - prvi;
+}
+
 // Denarni tok v Poročilih (avtor, 21. 10. 2026: prejšnji graf brez imen in zneskov "ni najbolj intuitiven").
 // Začne pri vsoti prihodkov, vsak odhodek od največjega navzdol jo zmanjša za en korak (od, do), na koncu je,
 // kar ostane. Več kot najvec + 1 kategorij: najmanjše gredo skupaj v Ostalo. min in max sta meji osi, ki

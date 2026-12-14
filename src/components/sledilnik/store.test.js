@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, ikonaKategorije, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, ikonaKategorije, mesecevZVnosi, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -538,4 +538,15 @@ test('ikone kategorij: pogosta imena dobijo svoj simbol, ožja imena pred širš
   for (const ikona of [...new Set(Object.values(pricakovano)), 'aktovka', 'kovanci', 'kljuc', 'denarnica', 'prihodek', 'prenos']) {
     assert.match(ikone, new RegExp(`^  ${ikona}: `, 'm'), ikona);
   }
+});
+
+test('povprečje na mesec v Poročilih: šteje samo meseci od prvega z vnosi naprej', () => {
+  // Pri 6 mesecih, ko so vnosi šele od oktobra, je povprečje delilo s 6 namesto s 3 (14. 12. 2026).
+  const meseci = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+  const vnosi = [tx({ id: 'a', date: '2026-10-03' }), tx({ id: 'b', date: '2026-12-01', type: 'income', amount: 100 })];
+  assert.equal(mesecevZVnosi(vnosi, meseci), 3);
+  assert.equal(mesecevZVnosi([tx({ id: 'c', date: '2026-08-15' })], meseci), 5, 'vmesni prazni meseci štejejo');
+  assert.equal(mesecevZVnosi([tx({ id: 'd', date: '2026-05-01' })], meseci), 0, 'vnos pred obdobjem ne šteje');
+  assert.equal(mesecevZVnosi([tx({ id: 'e', date: '2026-09-02', type: 'transfer', transferToAccountId: 'x' })], meseci), 0, 'prenos ni prihodek ne odhodek');
+  assert.equal(mesecevZVnosi([], meseci), 0);
 });

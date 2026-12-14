@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Card, SectionHeader, PageHeader, Select, Stats } from '../ui.jsx';
-import { PieChart, BarChart, LineChart, DenarniTok, StackedBar } from '../charts.jsx';
+import { PieChart, BarChart, DenarniTok, StackedBar } from '../charts.jsx';
 import { CatIcon } from '../ikone.jsx';
-import { denarniTok, fmtEur, lastNMonths, monthName, monthRange, sumByCategory, sumByType } from '../store.js';
+import { denarniTok, fmtEur, lastNMonths, mesecevZVnosi, monthName, monthRange, sumByCategory, sumByType } from '../store.js';
 
 const RANGE_OPTIONS = [
   { v: 3,  label: 'Zadnji 3 meseci' },
@@ -11,10 +11,64 @@ const RANGE_OPTIONS = [
   { v: 24, label: 'Zadnjih 24 mesecev' },
 ];
 
-// Prihodki zeleni, odhodki v barvi besedila, neto v poudarjeni barvi (sledilnik.css).
+// Prihodki zeleni, odhodki v barvi besedila (sledilnik.css).
 const IN = 'var(--sl-in)';
 const OUT = 'var(--sl-out)';
-const NET = 'var(--sl-accent)';
+
+const mesecev = (n) => (n === 1 ? '1 mesec' : n === 2 ? '2 meseca' : n <= 4 ? `${n} meseci` : `${n} mesecev`);
+
+// Sestava odhodkov po mesecih. Dotik barve pokaže kategorijo, znesek in delež v tem mesecu; legenda pod črtami
+// pove barve vseh kategorij obdobja (avtor, 14. 12. 2026). Mesec brez vnosov pove to z besedo, ne z "-0 €".
+function MesecnoPoKategorijah({ meseci, transactions, categories, legenda }) {
+  const [izbran, setIzbran] = useState(null);
+  return (
+    <Card>
+      <SectionHeader title="Mesečno po kategorijah" subtitle="Sestava odhodkov v vsakem mesecu. Dotakni se barve, da vidiš kategorijo." />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {meseci.map((m) => {
+          const { from, to } = monthRange(m.key);
+          const segs = [...sumByCategory(transactions.filter((t) => t.date >= from && t.date <= to), 'expense').entries()]
+            .map(([cid, v]) => {
+              const cat = categories.find((c) => c.id === cid);
+              return { value: v, color: cat?.color || '#64748b', label: cat?.name || 'Brez kategorije' };
+            })
+            .sort((a, b) => b.value - a.value);
+          const i = izbran?.mesec === m.key ? izbran.i : null;
+          const del = i != null ? segs[i] : null;
+          const ime = monthName(m.key);
+          return (
+            <div key={m.key}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6, fontSize: '0.84rem' }}>
+                <span>{ime.charAt(0).toUpperCase() + ime.slice(1)} {m.key.slice(0, 4)}</span>
+                {m.income || m.expense
+                  ? <span className="sl-num" style={{ fontSize: '0.8rem' }}><span className="sl-in">+{fmtEur(m.income)}</span> <span className="sl-subtle">·</span> −{fmtEur(m.expense)}</span>
+                  : <span className="sl-subtle" style={{ fontSize: '0.8rem' }}>ni vnosov</span>}
+              </div>
+              <StackedBar segments={segs} height={12} izbran={i} onPick={(n) => setIzbran(n == null ? null : { mesec: m.key, i: n })} />
+              {del && (
+                <div className="sl-fadein" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '0.82rem' }}>
+                  <span className="sl-dot" style={{ background: del.color }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>{del.label}</span>
+                  <span className="sl-num">{fmtEur(del.value, true)}</span>
+                  <span className="sl-subtle" style={{ width: 38, textAlign: 'right' }}>{m.expense > 0 ? Math.round((del.value / m.expense) * 100) : 0} %</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {legenda.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--sl-line)', fontSize: '0.76rem', color: 'var(--sl-muted)' }}>
+          {legenda.map((c) => (
+            <span key={c.id || 'brez'} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="sl-dot" style={{ background: c.color }} />{c.label}
+            </span>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
 
 function Legend({ items }) {
   return (
@@ -93,8 +147,10 @@ export default function Reports({ state }) {
   const totalIncome = monthlyData.reduce((s, m) => s + m.income, 0);
   const totalExpense = monthlyData.reduce((s, m) => s + m.expense, 0);
   const totalNet = totalIncome - totalExpense;
-  const avgIncome = totalIncome / range;
-  const avgExpense = totalExpense / range;
+  // Povprečje samo čez mesece od prvega vnosa naprej, ne čez prazne mesece pred začetkom uporabe.
+  const steviloMesecev = Math.max(1, mesecevZVnosi(state.transactions, months));
+  const avgIncome = totalIncome / steviloMesecev;
+  const avgExpense = totalExpense / steviloMesecev;
   const avgSavingsRate = avgIncome > 0 ? ((avgIncome - avgExpense) / avgIncome) * 100 : 0;
 
   const allTx = useMemo(() => {
@@ -123,16 +179,6 @@ export default function Reports({ state }) {
       })
       .sort((a, b) => b.value - a.value);
   }, [allTx, state.categories]);
-
-  const cumulativeBalance = useMemo(() => {
-    let inc = 0, exp = 0, net = 0;
-    return monthlyData.map((m) => {
-      inc += m.income;
-      exp += m.expense;
-      net = inc - exp;
-      return { incomeY: inc, expenseY: exp, netY: net, label: m.label };
-    });
-  }, [monthlyData]);
 
   const header = (
     <PageHeader
@@ -176,26 +222,16 @@ export default function Reports({ state }) {
         { label: 'Prihodki', value: fmtEur(totalIncome), sub: `${range} mesecev skupaj`, color: IN },
         { label: 'Odhodki', value: fmtEur(totalExpense), sub: `${range} mesecev skupaj` },
         { label: 'Neto', value: fmtEur(totalNet), color: totalNet >= 0 ? IN : 'var(--sl-warn)' },
-        { label: 'Povprečno na mesec', value: fmtEur(avgIncome - avgExpense), sub: 'prihodki manj odhodki' },
+        { label: 'Povprečno na mesec', value: fmtEur(avgIncome - avgExpense), sub: `prihodki manj odhodki, ${mesecev(steviloMesecev)} z vnosi` },
         { label: 'Stopnja varčevanja', value: `${avgSavingsRate.toFixed(0)} %`, sub: varcevanje, color: avgSavingsRate >= 20 ? IN : avgSavingsRate >= 0 ? undefined : 'var(--sl-warn)' },
       ]} />
 
-      <div className="sl-grid2">
-        <Card>
-          <SectionHeader title="Prihodki in odhodki po mesecih" />
-          <BarChart data={monthlyData} height={200} />
-          <Legend items={[['Prihodki', IN], ['Odhodki', OUT]]} />
-        </Card>
-        <Card>
-          <SectionHeader title="Skupaj od začetka obdobja" subtitle="Seštevek prihodkov, odhodkov in neto" />
-          <LineChart series={[
-            { points: cumulativeBalance.map((c) => ({ y: c.incomeY, label: c.label })), color: IN },
-            { points: cumulativeBalance.map((c) => ({ y: c.expenseY, label: c.label })), color: OUT },
-            { points: cumulativeBalance.map((c) => ({ y: c.netY, label: c.label })), color: NET, fill: true },
-          ]} height={200} />
-          <Legend items={[['Prihodki', IN], ['Odhodki', OUT], ['Neto', NET]]} />
-        </Card>
-      </div>
+      {/* Graf "Skupaj od začetka obdobja" je umaknjen (avtor, 14. 12. 2026: "vrži ven"). */}
+      <Card>
+        <SectionHeader title="Prihodki in odhodki po mesecih" />
+        <BarChart data={monthlyData} height={200} />
+        <Legend items={[['Prihodki', IN], ['Odhodki', OUT]]} />
+      </Card>
 
       {tok && (
         <Card>
@@ -232,30 +268,7 @@ export default function Reports({ state }) {
         </Card>
       </div>
 
-      <Card>
-        <SectionHeader title="Mesečno po kategorijah" subtitle="Sestava odhodkov v vsakem mesecu" />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {monthlyData.map((m) => {
-            const monthTx = state.transactions.filter((t) => t.date >= monthRange(m.key).from && t.date <= monthRange(m.key).to);
-            const segs = [...sumByCategory(monthTx, 'expense').entries()]
-              .map(([cid, v]) => {
-                const cat = state.categories.find((c) => c.id === cid);
-                return { value: v, color: cat?.color || '#64748b', label: cat?.name || 'Brez kat.' };
-              })
-              .sort((a, b) => b.value - a.value);
-            const ime = monthName(m.key);
-            return (
-              <div key={m.key}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6, fontSize: '0.84rem' }}>
-                  <span>{ime.charAt(0).toUpperCase() + ime.slice(1)} {m.key.slice(0, 4)}</span>
-                  <span className="sl-num" style={{ fontSize: '0.8rem' }}><span className="sl-in">+{fmtEur(m.income)}</span> <span className="sl-subtle">·</span> −{fmtEur(m.expense)}</span>
-                </div>
-                <StackedBar segments={segs} height={10} />
-              </div>
-            );
-          })}
-        </div>
-      </Card>
+      <MesecnoPoKategorijah meseci={monthlyData} transactions={state.transactions} categories={state.categories} legenda={categorySpend} />
     </div>
   );
 }
