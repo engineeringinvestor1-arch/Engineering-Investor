@@ -25,6 +25,8 @@ function useVnos({ state, dispatch, onAdded, focusAmount = () => {} }) {
   const [type, setType] = useState('expense');
   const [amountText, setAmountText] = useState('');
   const [payeeText, setPayeeText] = useState('');
+  // Opomba pri hitrem vnosu (avtor, 14. 12. 2026: "manjka vrstica za opombe").
+  const [notesText, setNotesText] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState(() => (accounts.some((a) => a.id === lastTx?.accountId) ? lastTx.accountId : accounts[0]?.id || ''));
   const [date, setDate] = useState(todayIso());
@@ -48,12 +50,13 @@ function useVnos({ state, dispatch, onAdded, focusAmount = () => {} }) {
     const tx = {
       id: uid(), date, type, amount,
       accountId: accId, transferToAccountId: '',
-      categoryId: catId, payee: cistoIme(payee), notes: '', tags: [],
+      categoryId: catId, payee: cistoIme(payee), notes: notesText.trim(), tags: [],
     };
     dispatch({ type: 'tx/add', tx });
     setAccountId(accId);
     setAmountText('');
     setPayeeText('');
+    setNotesText('');
     setCategoryId('');
     setHint('');
     setSuggestOpen(false);
@@ -153,13 +156,22 @@ function useVnos({ state, dispatch, onAdded, focusAmount = () => {} }) {
   }
 
   return {
-    accounts, type, switchType, amountText, setAmountText, amount, payeeText, typePayee, setSuggestOpen, activeIdx,
+    accounts, type, switchType, amountText, setAmountText, amount, payeeText, typePayee, notesText, setNotesText, setSuggestOpen, activeIdx,
     accountId, setAccountId, date, setDate, hint, setHint, newCat, setNewCat, cats, catById, known, shownCategoryId,
     top, suggestions, pickPayee, pickCategory, submit, onPayeeKey, openNewCategory, saveNewCategory,
   };
 }
 
 // Polje za trgovino s predlogi med tipkanjem.
+function NotesInput({ v }) {
+  return (
+    <input
+      className="sl-input" autoComplete="off" enterKeyHint="done" aria-label="Opomba" placeholder="Opomba (ni obvezno)"
+      value={v.notesText} onChange={(e) => v.setNotesText(e.target.value)}
+    />
+  );
+}
+
 function PayeeInput({ v }) {
   return (
     <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
@@ -264,6 +276,7 @@ export default function QuickAdd({ state, dispatch, autoFocus = !TELEFON }) {
         <PayeeInput v={v} />
         <Button type="submit" style={{ height: 44, padding: '0 1.2rem' }}>Dodaj</Button>
       </div>
+      <NotesInput v={v} />
 
       {v.top.length > 0 && (
         <div className="sl-field">
@@ -378,6 +391,7 @@ function VnosVsebina({ state, dispatch, onClose, onAdded }) {
         </div>
 
         <PayeeInput v={v} />
+        <NotesInput v={v} />
         <PayeeChips v={v} />
 
         <div className="sl-vnos-cats">

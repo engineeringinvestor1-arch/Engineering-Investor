@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, ikonaKategorije, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -511,4 +511,31 @@ test('slike računov: varnostna kopija jih vsebuje, uvoz jih loči od vnosov', (
   assert.equal('slike' in stanje, false, 'slike ne gredo v shrambo vnosov');
   assert.deepEqual(stanje.transactions[0].slike, ['s1']);
   assert.deepEqual(razdeliKopijo(JSON.parse(JSON.stringify(state))).slike, {}, 'stara kopija brez slik');
+});
+
+test('ikone kategorij: pogosta imena dobijo svoj simbol, ožja imena pred širšimi', () => {
+  // Avtor, 14. 12. 2026: "za pijačo simbol P ki deluje kot parking in ni tako samoumeven".
+  const odhodek = (name) => ikonaKategorije({ name }, 'expense');
+  const pricakovano = {
+    'Pijača': 'kozarec', 'Kava': 'skodelica', 'Kavarna': 'skodelica', 'Restavracije': 'pribor', 'Parkirnina': 'parking',
+    'Gorivo': 'gorivo', 'Javni prevoz': 'avtobus', 'Promet': 'avto', 'Stanovanje': 'dom', 'Hrana & gospodinjstvo': 'kosarica',
+    'Elektronika': 'prenosnik', 'Računalnik': 'prenosnik', 'Elektrika': 'strela', 'Voda': 'kapljica', 'Telefon': 'telefon',
+    'Internet': 'wifi', 'Računi & naročnine': 'racun', 'Naročnine': 'ponavljanje', 'Zdravje': 'kriz', 'Lekarna': 'tableta',
+    'Zavarovanje': 'scit', 'Šport': 'utez', 'Potovanja': 'letalo', 'Prosti čas': 'vstopnica', 'Oblačila': 'majica',
+    'Izobraževanje': 'kapa', 'Knjige': 'knjiga', 'Frizer': 'skarje', 'Hišni ljubljenčki': 'tacka', 'Darila': 'darilo',
+    'Dobrodelnost': 'srce', 'Davki & prispevki': 'ustanova', 'Naložbe': 'rast', 'Drugo': 'drugo', 'Uskladitev': 'tehtnica',
+  };
+  for (const [ime, ikona] of Object.entries(pricakovano)) assert.equal(odhodek(ime), ikona, ime);
+  assert.equal(odhodek('Xyz'), null, 'neznano ime dobi začetnico');
+  assert.equal(ikonaKategorije({ name: 'Najemnina' }, 'income'), 'kljuc');
+  assert.equal(ikonaKategorije({ name: 'Najemnina' }, 'expense'), 'dom');
+  assert.equal(ikonaKategorije({ name: 'Plača' }, 'income'), 'aktovka');
+  assert.equal(ikonaKategorije({ name: 'Žepnina' }, 'income'), 'denarnica');
+  assert.equal(ikonaKategorije({ name: 'Drugi prihodki' }, 'income'), 'prihodek');
+
+  // Vsaka ikona iz pravil mora biti narisana v ikone.jsx.
+  const ikone = readFileSync(new URL('./ikone.jsx', import.meta.url), 'utf8');
+  for (const ikona of [...new Set(Object.values(pricakovano)), 'aktovka', 'kovanci', 'kljuc', 'denarnica', 'prihodek', 'prenos']) {
+    assert.match(ikone, new RegExp(`^  ${ikona}: `, 'm'), ikona);
+  }
 });

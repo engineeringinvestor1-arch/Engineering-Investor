@@ -781,3 +781,59 @@ export function lastNMonths(n, anchor = todayIso()) {
   }
   return out;
 }
+
+/* ---------- ikone kategorij (ikone.jsx) ---------- */
+
+// Prvo pravilo, ki se ujema z imenom, določi ikono, zato so ožja imena pred širšimi ("Elektronika" pred
+// "elektrika", "Računalnik" pred "Računi"). Prihodki imajo svoja pravila ("Najemnina" kot prihodek je
+// ključ, kot odhodek pa dom). Preizkus v store.test.js.
+const PRIHODKI = [
+  [['plač', 'honorar', 's.p.', 'regres', 'bonus', 'služb'], 'aktovka'],
+  [['dividend', 'obrest', 'kupon'], 'kovanci'],
+  [['najem'], 'kljuc'],
+  [['žepnin', 'gotovin'], 'denarnica'],
+];
+const ODHODKI = [
+  [['usklad'], 'tehtnica'],
+  [['parkir'], 'parking'],
+  [['gorivo', 'bencin', 'dizel', 'polnjen'], 'gorivo'],
+  [['javni prevoz', 'avtobus', 'vlak', 'taksi', 'urbana'], 'avtobus'],
+  [['restavr', 'gostiln', 'kosil', 'malic', 'večerj', 'dostav', 'pizz'], 'pribor'],
+  [['kav'], 'skodelica'],
+  [['pijač', 'pijac', 'pivo', 'vino', 'alkohol', 'koktajl'], 'kozarec'],
+  [['elektronik', 'računalnik', 'tehnik'], 'prenosnik'],
+  [['elektr', 'energij', 'ogrev', 'plin'], 'strela'],
+  [['voda', 'vodovod', 'vodarin'], 'kapljica'],
+  [['stanovan', 'najem', 'dom', 'komunal', 'pohištv'], 'dom'],
+  [['hrana', 'gospodinj', 'živil', 'trgovin', 'market'], 'kosarica'],
+  [['promet', 'avto', 'prevoz', 'cestnin', 'vinjet'], 'avto'],
+  [['telefon', 'mobi'], 'telefon'],
+  [['internet', 'wifi'], 'wifi'],
+  [['račun', 'položnic'], 'racun'],
+  [['naročnin', 'pretakan', 'streaming'], 'ponavljanje'],
+  [['lekarn', 'zdravil', 'vitamin'], 'tableta'],
+  [['zdrav'], 'kriz'],
+  [['zavarovan'], 'scit'],
+  [['šport', 'fitnes', 'telovadb', 'rekreacij', 'vadb'], 'utez'],
+  [['potovan', 'dopust', 'počitnic', 'letal', 'hotel'], 'letalo'],
+  [['prosti', 'zabav', 'hobi', 'kino', 'koncert', 'igre'], 'vstopnica'],
+  [['oblačil', 'obutev', 'obleke', 'čevlj'], 'majica'],
+  [['izobraž', 'šol', 'tečaj', 'študij', 'vrtec'], 'kapa'],
+  [['knjig'], 'knjiga'],
+  [['frizer', 'lepot', 'kozmetik'], 'skarje'],
+  [['žival', 'ljubljenč', 'pes', 'mačk', 'veterin'], 'tacka'],
+  [['daril', 'rojstn'], 'darilo'],
+  [['dobrodel', 'donacij', 'humanitar'], 'srce'],
+  [['davk', 'prispev'], 'ustanova'],
+  [['naložb', 'varčev', 'invest'], 'rast'],
+  [['drugo', 'ostalo', 'razno'], 'drugo'],
+];
+
+export function ikonaKategorije(category, type = category?.type) {
+  const ime = String(category?.name ?? '').toLocaleLowerCase('sl-SI');
+  if (!ime) return null;
+  for (const [besede, ikona] of type === 'income' ? [...PRIHODKI, ...ODHODKI] : ODHODKI) {
+    if (besede.some((b) => ime.includes(b))) return ikona;
+  }
+  return type === 'income' ? 'prihodek' : null;
+}
