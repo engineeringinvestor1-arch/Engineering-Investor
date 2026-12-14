@@ -1,0 +1,130 @@
+---
+// Navodila za preizkuševalce aplikacije Sledilnik financ (avtor, 14. 12. 2026: "dostopno na spletni strani eng
+// investorja ampak samo z neko kodo ki bi jim jo dal ... Tam bi se odprla stran z navodili in aplikacijo").
+// Besedilo je zaklenjeno s kodo (src/components/sledilnik/navodila.js, zaklepa scripts/aplikacija/navodila.mjs).
+// Stran je skrita kot aplikacija: ni v meniju, ne v zemljevidu strani in iskalnikom je prepovedana.
+import '../../styles/global.css';
+import zaklenjeno from './_navodila.json';
+---
+
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sledilnik financ: preizkus</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Ista tema kot v aplikaciji (Nastavitve aplikacije, sicer tema strani, sicer telefon). -->
+    <script is:inline>
+      (function () {
+        let izbira = null, stran = null;
+        try { izbira = localStorage.getItem('sledilnik-tema'); stran = localStorage.getItem('theme'); } catch (e) { /* zasebno okno */ }
+        let tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (izbira === 'light' || izbira === 'dark') tema = izbira;
+        else if (izbira !== 'system' && (stran === 'light' || stran === 'dark')) tema = stran;
+        document.documentElement.setAttribute('data-theme', tema);
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="pr">
+      <div class="pr-glava">
+        <span class="pr-znak" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M21 20H3" /></svg>
+        </span>
+        <div>
+          <h1>Sledilnik financ</h1>
+          <p>Poskusna različica</p>
+        </div>
+      </div>
+
+      <form id="vrata" class="pr-karta">
+        <label for="koda">Vpiši kodo, ki si jo dobil</label>
+        <input id="koda" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" required />
+        <button id="odpri" type="submit">Odpri navodila</button>
+        <p id="napaka" class="pr-napaka" hidden>Koda ni prava. Preveri jo in poskusi znova.</p>
+      </form>
+
+      <article id="navodila" class="pr-karta pr-navodila" hidden></article>
+    </main>
+
+    <script type="application/json" id="zaklenjeno" set:html={JSON.stringify(zaklenjeno)} />
+    <script>
+      import { odkleni, pocistiKodo } from '../../components/sledilnik/navodila.js';
+
+      // Prava koda se zapomni v tem brskalniku, da se navodila naslednjič odprejo sama.
+      const KLJUC = 'sledilnik-preizkus-koda';
+      const zaklenjeno = JSON.parse(document.getElementById('zaklenjeno').textContent);
+      const vrata = document.getElementById('vrata');
+      const vhod = document.getElementById('koda');
+      const gumb = document.getElementById('odpri');
+      const napaka = document.getElementById('napaka');
+      const navodila = document.getElementById('navodila');
+
+      async function poskusi(koda, tiho) {
+        try {
+          navodila.innerHTML = await odkleni(zaklenjeno, koda);
+          navodila.hidden = false;
+          vrata.hidden = true;
+          try { localStorage.setItem(KLJUC, pocistiKodo(koda)); } catch { /* zasebno okno */ }
+        } catch {
+          if (!tiho) napaka.hidden = false;
+          try { localStorage.removeItem(KLJUC); } catch { /* zasebno okno */ }
+        }
+      }
+
+      vrata.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        napaka.hidden = true;
+        gumb.disabled = true;
+        gumb.textContent = 'Odpiram …';
+        await poskusi(vhod.value, false);
+        gumb.disabled = false;
+        gumb.textContent = 'Odpri navodila';
+      });
+      vhod.addEventListener('input', () => { napaka.hidden = true; });
+
+      let shranjena = null;
+      try { shranjena = localStorage.getItem(KLJUC); } catch { /* zasebno okno */ }
+      if (shranjena) poskusi(shranjena, true);
+    </script>
+
+    <style is:global>
+      /* Svetla tema je bela kot v aplikaciji (sledilnik.css), ne kremasta kot stran. */
+      html[data-theme='light'] { --color-bg: #FFFFFF; --color-surface: #FFFFFF; color-scheme: only light; }
+      html[data-theme='dark'] { color-scheme: only dark; }
+      body { background: var(--color-bg); color: var(--color-text); }
+      .pr { max-width: 560px; margin: 0 auto; padding: 28px 16px 56px; }
+      .pr-glava { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+      .pr-glava h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+      .pr-glava p { margin: 2px 0 0; font-size: 0.85rem; color: var(--color-text-muted); }
+      .pr-znak { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--color-accent); color: #fff; display: flex; align-items: center; justify-content: center; }
+      .pr-karta { background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); border-radius: 16px; padding: 18px; }
+      #vrata label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--color-text-muted); margin-bottom: 8px; }
+      #vrata input {
+        width: 100%; height: 48px; padding: 0 14px; border-radius: 11px; font-size: 1.05rem; letter-spacing: 0.08em; text-transform: uppercase;
+        border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); color: var(--color-text);
+      }
+      #vrata input:focus { outline: none; border-color: var(--color-accent); }
+      #vrata button, .pr-navodila .gumb {
+        display: block; width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 11px; text-align: center;
+        background: var(--color-accent); color: #fff; font-size: 0.95rem; font-weight: 600;
+      }
+      #vrata button:disabled { opacity: 0.7; }
+      .pr-napaka { margin: 10px 0 0; font-size: 0.85rem; color: #c0392b; }
+      html[data-theme='dark'] .pr-napaka { color: #f2777a; }
+      .pr-navodila { font-size: 0.93rem; line-height: 1.6; }
+      .pr-navodila p { margin: 0.6em 0; }
+      .pr-navodila .uvod { margin-top: 0; font-size: 0.97rem; }
+      .pr-navodila h2 { margin: 1.6em 0 0.4em; font-size: 1.05rem; letter-spacing: -0.01em; }
+      .pr-navodila h3 { margin: 1em 0 0.2em; font-size: 0.92rem; }
+      .pr-navodila ol { list-style: decimal; padding-left: 1.3em; margin: 0.4em 0; }
+      .pr-navodila ul { list-style: disc; padding-left: 1.3em; margin: 0.4em 0; }
+      .pr-navodila li { margin: 0.3em 0; }
+      .pr-navodila .gumb { margin: 16px 0 4px; }
+      .pr-navodila .opomba { font-size: 0.83rem; color: var(--color-text-muted); }
+    </style>
+  </body>
+</html>

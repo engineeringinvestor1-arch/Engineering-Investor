@@ -550,3 +550,37 @@ test('povprečje na mesec v Poročilih: šteje samo meseci od prvega z vnosi nap
   assert.equal(mesecevZVnosi([tx({ id: 'e', date: '2026-09-02', type: 'transfer', transferToAccountId: 'x' })], meseci), 0, 'prenos ni prihodek ne odhodek');
   assert.equal(mesecevZVnosi([], meseci), 0);
 });
+
+test('navodila za preizkus: zaklenjena s kodo, prava koda jih odklene, napačna ne', async () => {
+  // Avtor, 14. 12. 2026: navodila naj bodo na strani dostopna "samo z neko kodo ki bi jim jo dal".
+  const { zakleni, odkleni, pocistiKodo } = await import('./navodila.js');
+  const zaklenjeno = await zakleni('<h2>Navodila</h2><p>Šumniki: čšž</p>', 'ab12-cd34');
+  assert.ok(!JSON.stringify(zaklenjeno).includes('Navodila'), 'besedilo ni berljivo');
+  assert.equal(await odkleni(zaklenjeno, 'AB12CD34'), '<h2>Navodila</h2><p>Šumniki: čšž</p>', 'velike črke in brez vezaja');
+  assert.equal(await odkleni(zaklenjeno, ' ab12 cd34 '), '<h2>Navodila</h2><p>Šumniki: čšž</p>', 'presledki ne motijo');
+  await assert.rejects(() => odkleni(zaklenjeno, 'AB12CD35'), 'napačna koda');
+  assert.equal(pocistiKodo('sled-7q4m x'), 'SLED7Q4MX');
+});
+
+test('service worker: druge strani pod /aplikacija/ ne zamenjajo shranjene strani aplikacije', async () => {
+  // Napaka (14. 12. 2026): vsaka stran pod /aplikacija/ se je shranila kot stran aplikacije, zato bi se brez
+  // povezave namesto aplikacije odprla navodila za preizkus.
+  const { runInNewContext } = await import('node:vm');
+  const poslusalci = {};
+  const shranjeno = [];
+  const okolje = {
+    self: { addEventListener: (vrsta, fn) => { poslusalci[vrsta] = fn; }, location: { origin: 'https://primer.si' } },
+    caches: { open: async () => ({ put: async (kljuc) => { shranjeno.push(typeof kljuc === 'string' ? kljuc : new URL(kljuc.url).pathname); } }), match: async () => undefined },
+    fetch: async () => new Response('<html></html>', { status: 200 }),
+    Response, URL,
+  };
+  runInNewContext(readFileSync(new URL('../../../public/aplikacija/sw.js', import.meta.url), 'utf8'), okolje);
+  const odpri = async (pot) => {
+    let odgovor;
+    poslusalci.fetch({ request: { method: 'GET', url: `https://primer.si${pot}`, mode: 'navigate' }, respondWith: (p) => { odgovor = p; } });
+    await odgovor;
+  };
+  await odpri('/aplikacija/');
+  await odpri('/aplikacija/preizkus/');
+  assert.deepEqual(shranjeno, ['/aplikacija/', '/aplikacija/preizkus/']);
+});

@@ -6,7 +6,7 @@
 // - Datoteke /_astro/ imajo v imenu zgoščeno oznako in se ne spreminjajo: najprej shranjena kopija.
 // Ob novi različici aplikacije se številka v CACHE poveča in stare kopije se izbrišejo.
 
-const CACHE = 'sledilnik-13';
+const CACHE = 'sledilnik-14';
 const OBMOCJE = '/aplikacija/';
 const STALNE = [OBMOCJE, `${OBMOCJE}manifest.webmanifest`, `${OBMOCJE}ikona-v2-192.png`, `${OBMOCJE}ikona-v2-512.png`];
 
@@ -47,13 +47,16 @@ self.addEventListener('fetch', (event) => {
   if (zahteva.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (zahteva.mode === 'navigate' && url.pathname.startsWith(OBMOCJE)) {
+    // Kot stran aplikacije se shrani samo /aplikacija/; druge strani v območju (navodila za preizkus) imajo svojo
+    // kopijo. Prej se je vsaka shranila kot stran aplikacije (14. 12. 2026, preizkus v store.test.js).
+    const kljuc = url.pathname === OBMOCJE ? OBMOCJE : url.pathname;
     event.respondWith((async () => {
       try {
         const odgovor = await fetch(zahteva);
-        if (odgovor.ok) (await caches.open(CACHE)).put(OBMOCJE, odgovor.clone());
+        if (odgovor.ok) (await caches.open(CACHE)).put(kljuc, odgovor.clone());
         return odgovor;
       } catch {
-        return (await caches.match(OBMOCJE)) ?? Response.error();
+        return (await caches.match(kljuc)) ?? Response.error();
       }
     })());
     return;
