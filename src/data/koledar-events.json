@@ -573,7 +573,8 @@
       "importance": "LOW",
       "previous": "+0,2 % mesečno (okt 2026)",
       "forecast": "0,0 % mesečno",
-      "forecastSource": "Nasdaq"
+      "forecastSource": "Nasdaq",
+      "actual": "0,0 % mesečno"
     },
     {
       "id": "ecb-dec26",
