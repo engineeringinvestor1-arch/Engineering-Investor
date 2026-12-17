@@ -4,6 +4,9 @@ import QuickAdd from '../QuickAdd.jsx';
 import { KATALOG } from '../pripomocki.jsx';
 import { monthName, monthOverview, PRIVZETI_PREGLED, pregledPripomockov, preklopiPripomocek, shiftMonth, todayIso, vrstniRedPripomockov } from '../store.js';
 import { usePremikanje } from '../premikanje.js';
+import { ProgressBar } from '../charts.jsx';
+import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
+import { dniOpazovanja, fmtEur, razdelitev503020 } from '../store.js';
 
 /**
  * Pregled meseca (avtor, 3. 10. 2026: sledilnik naj bo enostaven in naj dobro pokaže vse, kar potrebuješ).
@@ -71,6 +74,7 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       {monthBar}
       {quick}
+      {ym === currentYm && <NasvetPregleda state={state} o={o} today={today} />}
 
       {izbira.length === 0 ? (
         <Empty title="Pregled je prazen" description="Izberi, kaj želiš videti takoj ob odprtju aplikacije." action={<Button onClick={() => setPrilagodi(true)}>Prilagodi pregled</Button>} />
@@ -122,4 +126,29 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
       </Modal>
     </div>
   );
+}
+
+// Nasvet na pregledu (prototip): v nedeljo tedenski pregled, v prvih 30 dneh opazovanje, sicer "najprej plačaj sebi",
+// ko je ta mesec že prišel prihodek. Samo en nasvet naenkrat, da pregled ostane pregleden.
+function NasvetPregleda({ state, o, today }) {
+  const dni = dniOpazovanja(state.transactions, today);
+  if (new Date(`${today}T12:00:00Z`).getUTCDay() === 0) {
+    return <NasvetKartica korak={9} pogled="analiza" gumb="Odpri Analizo">Nedelja je. V desetih minutah preglej stroške tega tedna in naredi en majhen popravek.</NasvetKartica>;
+  }
+  if (dni != null && dni <= 30) {
+    return (
+      <NasvetKartica korak={1}>
+        Vpisuješ <strong>{dni}. dan od 30</strong>. Do konca opazovanja: {30 - dni} {30 - dni === 1 ? 'dan' : 'dni'}.
+        <div style={{ marginTop: 8 }}><ProgressBar value={dni} max={30} /></div>
+      </NasvetKartica>
+    );
+  }
+  if (o.income > 0) {
+    return (
+      <NasvetKartica korak={3}>
+        Ta mesec je prišlo <strong>{fmtEur(o.income)}</strong> prihodkov. Če najprej odložiš 10 %, je to {fmtEur(o.income * 0.1)}, pri 20 % pa {fmtEur(razdelitev503020(o.income).varcevanje)}.
+      </NasvetKartica>
+    );
+  }
+  return null;
 }

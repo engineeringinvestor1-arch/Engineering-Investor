@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Card, Button, Input, Select, Field, Modal, PageHeader, Empty, Notice, Tag } from '../ui.jsx';
 import { CatIcon } from '../ikone.jsx';
-import { blockedRecurring, fmtEur, fmtDate, isoDay, nextOccurrence, todayIso, uid } from '../store.js';
+import { blockedRecurring, fmtEur, fmtDate, isoDay, nextOccurrence, redniStroskiNaMesec, todayIso, uid } from '../store.js';
+import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
 
 const FREQS = [
   { id: 'monthly', label: 'Mesečno' },
@@ -97,6 +98,7 @@ export default function Recurring({ state, dispatch }) {
         subtitle={`${state.recurring.length} pravil · mesečno neto ${fmtEur(-monthlyTotal)} · vpišejo se sami na svoj dan`}
         action={<Button size="sm" onClick={() => open(emptyRule(accounts[0]?.id))}>Novo pravilo</Button>}
       />
+      <NasvetRednih recurring={state.recurring} />
 
       {blocked.length > 0 && (
         <Notice tone="warn">
@@ -217,5 +219,17 @@ export default function Recurring({ state, dispatch }) {
         )}
       </Modal>
     </div>
+  );
+}
+
+// Nasvet 6 (prototip): koliko stanejo redni stroški na mesec in na leto.
+function NasvetRednih({ recurring }) {
+  const r = redniStroskiNaMesec(recurring);
+  if (!r.postavke.length) return <NasvetKartica korak={6}>Ko dodaš naročnine in druge redne stroške, ti tu pokažem, koliko stanejo na leto.</NasvetKartica>;
+  return (
+    <NasvetKartica korak={6}>
+      Tvoji redni stroški: <strong>{fmtEur(r.naMesec)} na mesec</strong>, kar je <strong>{fmtEur(r.naLeto)} na leto</strong>.
+      Največji: {r.postavke.slice(0, 3).map((p) => `${p.ime} (${fmtEur(p.naMesec)})`).join(', ')}.
+    </NasvetKartica>
   );
 }

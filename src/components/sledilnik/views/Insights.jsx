@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button, Card, PageHeader } from '../ui.jsx';
 import { NASVETI, OPOMBA } from '../nasveti.js';
+import { ProgressBar } from '../charts.jsx';
+import { useNasveti } from '../NasvetiVAplikaciji.jsx';
 
 /**
  * Vpogledi (avtor, 17. 12. 2026: "vpoglede morava ponovno napisati ker to je zelo slabo narejeno"). Namesto
@@ -22,30 +24,56 @@ function Tocka({ besedilo }) {
 
 export default function Insights({ onNav }) {
   const [odprt, setOdprt] = useState(0);
+  // V prototipu: vklop nasvetov po aplikaciji in kljukica "opravljeno" pri vsakem koraku.
+  const n = useNasveti();
+  const opravljenih = n ? n.opravljeni.length : 0;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <PageHeader title="Vpogledi" subtitle="Deset korakov do urejenih financ" />
+      {n && (
+        <Card>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="sl-sectitle">Nasveti po aplikaciji</div>
+              <div className="sl-secsub">Korak se pokaže na strani, kjer ti pomaga, s tvojimi številkami.</div>
+            </div>
+            <div className="sl-seg" role="group" aria-label="Nasveti po aplikaciji" style={{ flex: 'none' }}>
+              <button type="button" aria-pressed={n.vklopljeni} onClick={n.vklopi}>Vklopljeni</button>
+              <button type="button" aria-pressed={!n.vklopljeni} onClick={n.izklopi}>Izklopljeni</button>
+            </div>
+          </div>
+          <div style={{ marginTop: 14, fontSize: '0.8rem', color: 'var(--sl-muted)' }}>Opravljeno {opravljenih} od {NASVETI.length}</div>
+          <div style={{ marginTop: 6 }}><ProgressBar value={opravljenih} max={NASVETI.length} color="var(--sl-in)" /></div>
+        </Card>
+      )}
       <Card padding="0" style={{ overflow: 'hidden' }}>
         <div className="sl-list">
-          {NASVETI.map((n, i) => {
+          {NASVETI.map((korak, i) => {
             const open = odprt === i;
             return (
-              <div key={n.naslov} className="sl-row-wrap">
+              <div key={korak.naslov} className="sl-row-wrap">
                 <button type="button" className="sl-row" aria-expanded={open} onClick={() => setOdprt(open ? null : i)}>
-                  <span className="sl-nasvet-st" aria-hidden="true">{i + 1}</span>
-                  <span className="sl-row-title" style={{ whiteSpace: 'normal' }}>{n.naslov}</span>
+                  <span className={n?.opravljeni.includes(i) ? 'sl-nasvet-st sl-nasvet-st--opravljen' : 'sl-nasvet-st'} aria-hidden="true">{n?.opravljeni.includes(i) ? '✓' : i + 1}</span>
+                  <span className="sl-row-title" style={{ whiteSpace: 'normal' }}>{korak.naslov}</span>
                   <span className="sl-subtle" style={{ display: 'flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>{PUSCICA}</span>
                 </button>
                 <div className="sl-expand" data-open={open}>
                   <div>
                     <div className="sl-nasvet">
-                      {n.vsebina.map((del, j) => (Array.isArray(del)
+                      {korak.vsebina.map((del, j) => (Array.isArray(del)
                         ? <ul key={j}>{del.map((t) => <Tocka key={t} besedilo={t} />)}</ul>
                         : <p key={j}>{del}</p>))}
-                      <div className="sl-nasvet-naredi"><strong>Naredi zdaj:</strong> {n.naredi}</div>
-                      {n.pogled && onNav && (
-                        <Button variant="secondary" size="sm" onClick={() => onNav(n.pogled)}>{n.gumb}</Button>
-                      )}
+                      <div className="sl-nasvet-naredi"><strong>Naredi zdaj:</strong> {korak.naredi}</div>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {korak.pogled && onNav && (
+                          <Button variant="secondary" size="sm" onClick={() => onNav(korak.pogled)}>{korak.gumb}</Button>
+                        )}
+                        {n && (
+                          <Button variant={n.opravljeni.includes(i) ? 'secondary' : 'ghost'} size="sm" onClick={() => n.preklopiOpravljeno(i)}>
+                            {n.opravljeni.includes(i) ? 'Opravljeno ✓' : 'Označi kot opravljeno'}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

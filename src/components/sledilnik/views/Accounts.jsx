@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Card, Button, Input, Select, Field, Modal, Notice, PageHeader, Empty } from '../ui.jsx';
 import { Swatches } from '../QuickAdd.jsx';
-import { fmtEur, accountBalance, parseStanje, uskladitevStanja, zacetnoZaStanje, ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL, PALETTE, uid, todayIso } from '../store.js';
+import { fmtEur, accountBalance, parseStanje, skladZaNujnePrimere, uskladitevStanja, zacetnoZaStanje, ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL, PALETTE, uid, todayIso } from '../store.js';
+import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
 
 function emptyAccount() {
   return {
@@ -91,6 +92,7 @@ export default function Accounts({ state, dispatch }) {
         subtitle={`${aliveAccounts.length} aktivnih · skupaj ${fmtEur(aliveAccounts.reduce((s, a) => s + accountBalance(state, a.id), 0))}`}
         action={<Button size="sm" onClick={() => setEditing(emptyAccount())}>Nov račun</Button>}
       />
+      <NasvetRacunov state={state} />
 
       {aliveAccounts.length === 0 && (
         <Empty title="Še ni računov" description="Dodaj svoj prvi račun: tekoči, varčevalni, gotovina, kreditna kartica ali posojilo." action={<Button onClick={() => setEditing(emptyAccount())}>Nov račun</Button>} />
@@ -202,5 +204,29 @@ export default function Accounts({ state, dispatch }) {
         )}
       </Modal>
     </div>
+  );
+}
+
+// Nasveta 4 in 5 (prototip): koliko naj bo v skladu za nujne primere in, če je dolg, katerega odplačati najprej.
+function NasvetRacunov({ state }) {
+  const sklad = skladZaNujnePrimere(state, todayIso());
+  const dolgovi = state.accounts
+    .filter((a) => !a.archived && (a.type === 'card' || a.type === 'loan'))
+    .map((a) => ({ ime: a.name, znesek: -accountBalance(state, a.id) }))
+    .filter((d) => d.znesek > 0);
+  return (
+    <>
+      {dolgovi.length > 0 && (
+        <NasvetKartica korak={5}>
+          Tvoji dolgovi: {dolgovi.map((d) => `${d.ime} ${fmtEur(d.znesek)}`).join(', ')}. Najprej odplačaj tistega z najvišjo obrestno mero.
+        </NasvetKartica>
+      )}
+      <NasvetKartica korak={4}>
+        Prvi cilj je <strong>{fmtEur(1000)}</strong>.{' '}
+        {sklad
+          ? <>Končni sklad: <strong>{fmtEur(sklad.od)} do {fmtEur(sklad.do)}</strong>, to je 3 do 6 tvojih mesečnih stroškov (povprečno {fmtEur(sklad.povprecje)} na mesec, brez naložb).</>
+          : 'Ko imaš vpisane stroške za cel mesec, ti tu izračunam še končni cilj.'}
+      </NasvetKartica>
+    </>
   );
 }

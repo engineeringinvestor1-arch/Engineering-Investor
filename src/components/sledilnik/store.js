@@ -7,6 +7,21 @@ import { xlsx } from './excel.js';
 
 const STORAGE_KEY = 'ei-tracker-v1';
 
+// Prototip z nasveti (avtor, 17. 12. 2026: "naredi prototip tako da ne pokvariš originalne aplikacije") dela na
+// svoji kopiji podatkov pod drugim ključem; prava aplikacija in njeni vnosi ostanejo nedotaknjeni.
+export const KLJUC_PROTOTIP = 'ei-tracker-prototip';
+let kljucShrambe = STORAGE_KEY;
+export function nastaviKljucShrambe(kljuc) { kljucShrambe = kljuc; }
+
+// Prvič (ali na zahtevo z osvezi) skopira prave podatke v kopijo za prototip. Vrne, ali je kopiral.
+export function pripraviPrototip(shramba, osvezi = false) {
+  if (!osvezi && shramba.getItem(KLJUC_PROTOTIP) != null) return false;
+  const pravi = shramba.getItem(STORAGE_KEY);
+  if (pravi == null) return false;
+  shramba.setItem(KLJUC_PROTOTIP, pravi);
+  return true;
+}
+
 export const ACCOUNT_TYPES = [
   { id: 'checking',   label: 'TRR / tekoči račun' },
   { id: 'savings',    label: 'Varčevalni račun' },
@@ -87,7 +102,7 @@ export function freshState() {
 export function loadState() {
   if (typeof window === 'undefined') return freshState();
   try {
-    return stanjeIzShrambe(localStorage.getItem(STORAGE_KEY));
+    return stanjeIzShrambe(localStorage.getItem(kljucShrambe));
   } catch {
     return freshState();
   }
@@ -183,7 +198,7 @@ export function preklopiPripomocek(izbira, id) {
 export function saveState(state) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(kljucShrambe, JSON.stringify(state));
   } catch (e) {
     console.error('saveState failed', e);
   }
@@ -887,4 +902,52 @@ export function ikonaKategorije(category, type = category?.type) {
     if (besede.some((b) => ime.includes(b))) return ikona;
   }
   return type === 'income' ? 'prihodek' : null;
+}
+
+/* ---------- nasveti v aplikaciji (prototip, avtor 17. 12. 2026) ---------- */
+
+// Korak 1: koliko dni že vpisuješ (od prvega pravega vnosa do danes, oba dneva štejeta).
+export function dniOpazovanja(transactions, danes) {
+  const pravi = transactions.filter((t) => !t.demo).map((t) => t.date).sort();
+  if (!pravi.length) return null;
+  return Math.round((Date.parse(`${danes}T00:00:00Z`) - Date.parse(`${pravi[0]}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+// Korak 6: aktivni redni stroški, preračunani na mesec (tedensko 52/12, letno /12) in na leto.
+export function redniStroskiNaMesec(recurring) {
+  const faktor = { monthly: 1, weekly: 52 / 12, yearly: 1 / 12 };
+  const postavke = (recurring ?? [])
+    .filter((r) => r.active && r.type === 'expense')
+    .map((r) => ({ ime: r.name, nm: (Number(r.amount) || 0) * (faktor[r.frequency] ?? 1) }))
+    .sort((a, b) => b.nm - a.nm);
+  const vsota = postavke.reduce((s, p) => s + p.nm, 0);
+  return { postavke: postavke.map((p) => ({ ime: p.ime, naMesec: round2(p.nm) })), naMesec: round2(vsota), naLeto: round2(vsota * 12) };
+}
+
+// Korak 2: razdelitev zneska na potrebe, želje in varčevanje.
+export const razdelitev503020 = (znesek) => ({ potrebe: round2(znesek * 0.5), zelje: round2(znesek * 0.3), varcevanje: round2(znesek * 0.2) });
+
+// Korak 4: sklad za nujne primere je 3 do 6 mesečnih stroškov. Stroški so povprečje zadnjih treh polnih mesecev z
+// odhodki, brez naložb in varčevanja (to ni poraba) in brez tekočega meseca, ki še ni končan.
+export function skladZaNujnePrimere(state, danes) {
+  const nalozbe = new Set(state.categories.filter((c) => ikonaKategorije(c, 'expense') === 'rast').map((c) => c.id));
+  const ym = danes.slice(0, 7);
+  const meseci = [1, 2, 3].map((i) => shiftMonth(ym, -i));
+  const zneski = meseci
+    .map((m) => state.transactions.filter((t) => t.type === 'expense' && t.date.slice(0, 7) === m && !nalozbe.has(t.categoryId))
+      .reduce((s, t) => s + (Number(t.amount) || 0), 0))
+    .filter((v) => v > 0);
+  if (!zneski.length) return null;
+  const povprecje = round2(zneski.reduce((a, b) => a + b, 0) / zneski.length);
+  return { povprecje, od: round2(povprecje * 3), do: round2(povprecje * 6) };
+}
+
+// Korak 8: koliko je treba na mesec, da je cilj dosežen do roka. Brez roka, po roku ali pri doseženem cilju null.
+export function mesecnoZaCilj(goal, danes) {
+  const manjka = (Number(goal.targetAmount) || 0) - (Number(goal.currentAmount) || 0);
+  if (!goal.deadline || manjka <= 0 || goal.deadline <= danes) return null;
+  const [y1, m1, d1] = danes.split('-').map(Number);
+  const [y2, m2, d2] = goal.deadline.split('-').map(Number);
+  const meseci = Math.max(1, (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0));
+  return round2(manjka / meseci);
 }

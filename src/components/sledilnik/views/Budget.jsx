@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Card, Button, Input, Field, Modal, PageHeader, Empty } from '../ui.jsx';
 import { ProgressBar } from '../charts.jsx';
 import { CatIcon } from '../ikone.jsx';
-import { fmtEur, monthRange, todayIso, uid, monthKey } from '../store.js';
+import { fmtEur, monthRange, todayIso, uid, monthKey, monthTotals, razdelitev503020, shiftMonth } from '../store.js';
+import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
 
 // Barva porabe glede na mejo: do 80 % v barvi kategorije, nad tem opozorilo, nad mejo rdeča.
 const barva = (pct, color) => (pct > 100 ? 'var(--sl-bad)' : pct > 80 ? 'var(--sl-warn)' : color);
@@ -58,6 +59,7 @@ export default function Budget({ state, dispatch }) {
         subtitle="Mesečne meje po kategorijah. Ob 80 % meje se barva spremeni v opozorilo."
         action={<Input type="month" aria-label="Mesec" value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: 'auto', height: 38 }} />}
       />
+      <NasvetProracuna state={state} />
 
       {totalBudget > 0 && (
         <Card>
@@ -131,5 +133,28 @@ export default function Budget({ state, dispatch }) {
         )}
       </Modal>
     </div>
+  );
+}
+
+// Nasvet 2 (prototip): pravilo 50/30/20 na tvojih prihodkih tega ali prejšnjega meseca.
+function NasvetProracuna({ state }) {
+  const ym = todayIso().slice(0, 7);
+  let prihodki = monthTotals(state.transactions, ym).income;
+  let kdaj = 'ta mesec';
+  if (!prihodki) {
+    prihodki = monthTotals(state.transactions, shiftMonth(ym, -1)).income;
+    kdaj = 'prejšnji mesec';
+  }
+  if (!prihodki) return <NasvetKartica korak={2}>Ko vpišeš plačo, ti tu pokažem, koliko gre za potrebe, želje in varčevanje.</NasvetKartica>;
+  const r = razdelitev503020(prihodki);
+  return (
+    <NasvetKartica korak={2}>
+      Od <strong>{fmtEur(prihodki)}</strong> prihodkov ({kdaj}):
+      <ul className="sl-nasvet-seznam">
+        <li>potrebe 50 %: <strong>{fmtEur(r.potrebe)}</strong></li>
+        <li>želje 30 %: <strong>{fmtEur(r.zelje)}</strong></li>
+        <li>varčevanje 20 %: <strong>{fmtEur(r.varcevanje)}</strong></li>
+      </ul>
+    </NasvetKartica>
   );
 }

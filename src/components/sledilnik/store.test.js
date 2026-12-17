@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, ikonaKategorije, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -620,4 +620,61 @@ test('vpogledi: deset korakov z nalogo, brez dolgih pomišljajev, gumbi le na ob
     if (n.pogled) assert.ok(['proracun', 'ponavljajoce', 'cilji', 'analiza', 'transakcije'].includes(n.pogled) && n.gumb, n.naslov);
   }
   assert.equal(OPOMBA, 'Izobraževalna vsebina, ne osebni finančni nasvet.');
+});
+
+test('prototip z nasveti dela na kopiji podatkov, prava aplikacija ostane nedotaknjena', () => {
+  // Avtor, 17. 12. 2026: "naredi prototip tako da ne pokvariš originalne aplikacije".
+  const mapa = new Map([['ei-tracker-v1', '{"version":1,"x":1}']]);
+  const shramba = { getItem: (k) => (mapa.has(k) ? mapa.get(k) : null), setItem: (k, v) => mapa.set(k, v) };
+  assert.equal(pripraviPrototip(shramba), true, 'prvič kopira');
+  assert.equal(mapa.get(KLJUC_PROTOTIP), '{"version":1,"x":1}');
+  mapa.set(KLJUC_PROTOTIP, '{"version":1,"x":2}');
+  assert.equal(pripraviPrototip(shramba), false, 'obstoječe kopije ne prepiše');
+  assert.equal(mapa.get(KLJUC_PROTOTIP), '{"version":1,"x":2}');
+  assert.equal(pripraviPrototip(shramba, true), true, 'osvežitev na zahtevo');
+  assert.equal(mapa.get(KLJUC_PROTOTIP), '{"version":1,"x":1}');
+  assert.equal(mapa.get('ei-tracker-v1'), '{"version":1,"x":1}', 'pravi podatki ostanejo');
+});
+
+test('nasveti: dnevi opazovanja, redni stroški, 50/30/20, sklad in cilj', () => {
+  assert.equal(dniOpazovanja([tx({ date: '2026-12-10' }), tx({ id: 'b', date: '2026-12-01', demo: true })], '2026-12-17'), 8, 'testni ne štejejo');
+  assert.equal(dniOpazovanja([], '2026-12-17'), null);
+
+  const redni = redniStroskiNaMesec([
+    { id: 'a', name: 'Najemnina', type: 'expense', amount: 650, frequency: 'monthly', active: true },
+    { id: 'b', name: 'Netflix', type: 'expense', amount: 13.99, frequency: 'monthly', active: true },
+    { id: 'c', name: 'Zavarovanje', type: 'expense', amount: 240, frequency: 'yearly', active: true },
+    { id: 'd', name: 'Fitnes', type: 'expense', amount: 10, frequency: 'weekly', active: true },
+    { id: 'e', name: 'Ustavljeno', type: 'expense', amount: 99, frequency: 'monthly', active: false },
+    { id: 'f', name: 'Plača', type: 'income', amount: 2000, frequency: 'monthly', active: true },
+  ]);
+  assert.deepEqual(redni.postavke.map((p) => [p.ime, p.naMesec]), [['Najemnina', 650], ['Fitnes', 43.33], ['Zavarovanje', 20], ['Netflix', 13.99]]);
+  assert.equal(redni.naMesec, 727.32);
+  assert.equal(redni.naLeto, 8727.88);
+
+  assert.deepEqual(razdelitev503020(2150), { potrebe: 1075, zelje: 645, varcevanje: 430 });
+
+  const state = { ...freshState(), transactions: [
+    tx({ id: '1', date: '2026-09-05', amount: 900 }),
+    tx({ id: '2', date: '2026-10-05', amount: 1100 }),
+    tx({ id: '3', date: '2026-11-05', amount: 1000 }),
+    tx({ id: '4', date: '2026-11-06', amount: 500, categoryId: 'nalozbe' }),
+    tx({ id: '5', date: '2026-12-02', amount: 5000 }),
+  ], categories: [...freshState().categories, { id: 'nalozbe', name: 'Naložbe', type: 'expense', color: '#059669' }] };
+  assert.deepEqual(skladZaNujnePrimere(state, '2026-12-17'), { povprecje: 1000, od: 3000, do: 6000 }, 'zadnji trije polni meseci, brez naložb in tekočega meseca');
+  assert.equal(skladZaNujnePrimere({ ...freshState(), transactions: [] }, '2026-12-17'), null);
+
+  assert.equal(mesecnoZaCilj({ targetAmount: '1200', currentAmount: '0', deadline: '2027-06-17' }, '2026-12-17'), 200, '6 mesecev');
+  assert.equal(mesecnoZaCilj({ targetAmount: '1200', currentAmount: '1200', deadline: '2027-06-17' }, '2026-12-17'), null, 'dosežen');
+  assert.equal(mesecnoZaCilj({ targetAmount: '1200', currentAmount: '0', deadline: '' }, '2026-12-17'), null, 'brez roka');
+});
+
+test('prava aplikacija ostane brez prototipa, prototip je na svoji strani brez namestitve', () => {
+  const beri = (pot) => readFileSync(new URL(pot, import.meta.url), 'utf8');
+  const prava = beri('../../pages/aplikacija/index.astro');
+  const prototip = beri('../../pages/aplikacija/prototip.astro');
+  assert.ok(prava.includes('<MoneyTracker client:only="react" />'), 'prava aplikacija brez nasvetov');
+  assert.ok(prototip.includes('<MoneyTracker client:only="react" prototip />'));
+  assert.ok(!prototip.includes('rel="manifest"') && !prototip.includes('serviceWorker.register'), 'prototip ni za namestitev in ne posega v delo brez povezave');
+  assert.ok(prototip.includes('noindex'));
 });

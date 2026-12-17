@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import './sledilnik.css';
-import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate } from './store.js';
+import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate, nastaviKljucShrambe, pripraviPrototip, KLJUC_PROTOTIP } from './store.js';
+import { NasvetiKontekst } from './NasvetiVAplikaciji.jsx';
 import { reducer } from './reducer.js';
 import { hasDemo } from './demo.js';
 import { Button, Modal, Notice } from './ui.jsx';
@@ -65,11 +66,20 @@ function NavIcon({ name, size = 20 }) {
 
 // Aplikacija na telefonu za avtorjev poskusni mesec (18. 10. 2026): brez prijave, podatki samo na napravi.
 // Prijava, sinhronizacija in premium iz stare strani (veja arhiv-2026-10-10) pridejo, ko gre izdelek na trg.
-export default function MoneyTracker() {
-  return <MoneyTrackerInner />;
+//
+// prototip (avtor, 17. 12. 2026): stran /aplikacija/prototip/ z nasveti po aplikaciji. Dela na kopiji podatkov pod
+// svojim ključem (store.js), ne briše slik računov in pravo aplikacijo pusti nedotaknjeno.
+export default function MoneyTracker({ prototip = false }) {
+  useState(() => {
+    if (!prototip) return null;
+    nastaviKljucShrambe(KLJUC_PROTOTIP);
+    try { pripraviPrototip(localStorage); } catch { /* zasebno okno: prototip začne prazen */ }
+    return null;
+  });
+  return <MoneyTrackerInner prototip={prototip} />;
 }
 
-function MoneyTrackerInner() {
+function MoneyTrackerInner({ prototip }) {
   const [state, dispatch] = useReducer(reducer, null, () => loadState());
   const [view, setView] = useState('pregled');
   const [moreOpen, setMoreOpen] = useState(false);
@@ -88,7 +98,8 @@ function MoneyTrackerInner() {
 
   // Slike računov, ki jih ne uporablja več noben vnos (izbrisan vnos, preklicano urejanje), se pobrišejo ob odprtju.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { pocistiSlike(state).catch(() => {}); }, []);
+  // V prototipu ne, ker si shrambo slik deli s pravo aplikacijo.
+  useEffect(() => { if (!prototip) pocistiSlike(state).catch(() => {}); }, []);
 
   // "Shrani kopijo" ponudi izbiro: Excel za pregled ali JSON za obnovo (avtor, 21. 10. 2026).
   function shraniKopijo() {
@@ -167,7 +178,27 @@ function MoneyTrackerInner() {
   const inMore = !TABS.includes(view);
   const kopijaBesedilo = `Zadnja varnostna kopija: ${kopija ? fmtDate(kopija) : 'še nobene'}.`;
 
+  // Nasveti po aplikaciji samo v prototipu; izklop in vklop z enim gumbom (settings.nasveti).
+  const nasveti = prototip ? {
+    vklopljeni: state.settings.nasveti !== false,
+    izklopi: () => dispatch({ type: 'settings/update', settings: { nasveti: false } }),
+    vklopi: () => dispatch({ type: 'settings/update', settings: { nasveti: true } }),
+    opravljeni: state.settings.nasvetiOpravljeni ?? [],
+    preklopiOpravljeno: (i) => {
+      const zdaj = state.settings.nasvetiOpravljeni ?? [];
+      dispatch({ type: 'settings/update', settings: { nasvetiOpravljeni: zdaj.includes(i) ? zdaj.filter((x) => x !== i) : [...zdaj, i] } });
+    },
+    onNav: go,
+  } : null;
+
+  function osveziKopijo() {
+    if (!confirm('Kopijo v prototipu zamenjam s tvojimi pravimi podatki? Spremembe v prototipu se izgubijo.')) return;
+    try { pripraviPrototip(localStorage, true); } catch { /* zasebno okno */ }
+    location.reload();
+  }
+
   return (
+    <NasvetiKontekst.Provider value={nasveti}>
     <div className="sl">
       <div className="sl-shell">
         <aside className="sl-side">
@@ -202,6 +233,15 @@ function MoneyTrackerInner() {
 
         <main className="sl-main">
           <div className="sl-content">
+            {prototip && (
+              <div className="sl-notice" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+                <div><strong>Prototip z nasveti.</strong> Delaš na kopiji svojih podatkov, prava aplikacija ostane nespremenjena.</div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <Button variant="secondary" size="sm" onClick={osveziKopijo}>Osveži kopijo</Button>
+                  <a className="sl-btn sl-btn--secondary sl-btn--sm" href="/aplikacija/" style={{ textDecoration: 'none' }}>Prava aplikacija</a>
+                </div>
+              </div>
+            )}
             {potrebnaKopija(state, kopija) && (
               <Notice tone="warn" action={<Button variant="secondary" size="sm" onClick={shraniKopijo}>Shrani kopijo</Button>}>
                 <strong>Podatki so samo na tem telefonu.</strong> {kopija ? `Zadnja varnostna kopija je bila ${fmtDate(kopija)}.` : 'Varnostne kopije še nisi shranil.'}
@@ -293,5 +333,6 @@ function MoneyTrackerInner() {
         </div>
       )}
     </div>
+    </NasvetiKontekst.Provider>
   );
 }

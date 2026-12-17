@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Card, Button, Input, Field, Modal, PageHeader, Empty } from '../ui.jsx';
 import { ProgressBar } from '../charts.jsx';
 import { Swatches } from '../QuickAdd.jsx';
-import { fmtEur, fmtDate, todayIso, uid, PALETTE } from '../store.js';
+import { fmtEur, fmtDate, mesecnoZaCilj, todayIso, uid, PALETTE } from '../store.js';
+import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
 
 function emptyGoal() {
   return {
@@ -53,6 +54,7 @@ export default function Goals({ state, dispatch }) {
         subtitle="Varčevalni cilji z rokom in napredkom"
         action={<Button size="sm" onClick={() => setEditing(emptyGoal())}>Nov cilj</Button>}
       />
+      <NasvetCiljev goals={state.goals} />
 
       {state.goals.length === 0 ? (
         <Empty
@@ -149,5 +151,18 @@ export default function Goals({ state, dispatch }) {
         )}
       </Modal>
     </div>
+  );
+}
+
+// Nasvet 8 (prototip): koliko je treba na mesec za vsak cilj z zneskom in rokom.
+function NasvetCiljev({ goals }) {
+  const danes = todayIso();
+  const z = (goals ?? []).map((g) => ({ g, naMesec: mesecnoZaCilj(g, danes) })).filter((x) => x.naMesec != null);
+  return (
+    <NasvetKartica korak={8}>
+      {z.length
+        ? <ul className="sl-nasvet-seznam">{z.map(({ g, naMesec }) => <li key={g.id}>{g.name}: <strong>{fmtEur(naMesec)} na mesec</strong> do {fmtDate(g.deadline)}</li>)}</ul>
+        : 'Cilj potrebuje znesek in datum. Ko ju vpišeš, ti tu pokažem, koliko moraš odložiti na mesec.'}
+    </NasvetKartica>
   );
 }

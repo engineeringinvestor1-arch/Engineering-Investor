@@ -1,0 +1,42 @@
+---
+// Prototip aplikacije z nasveti po aplikaciji (avtor, 17. 12. 2026: "naredi prototip tako da ne pokvariš
+// originalne aplikacije in poskusi te nasvete nekako implementirati v samo aplikacijo"). Ista aplikacija kot
+// /aplikacija/, a z nasveti in na kopiji podatkov (ključ ei-tracker-prototip v store.js); prava aplikacija in njeni
+// vnosi ostanejo nedotaknjeni. Ni za namestitev (brez manifesta) in ne registrira dela brez povezave.
+import '../../styles/global.css';
+import MoneyTracker from '../../components/sledilnik/MoneyTracker.jsx';
+---
+
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- resizes-content: ob odprti tipkovnici se stran skrajša, da okno za vnos ostane nad tipkovnico (19. 10. 2026). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sledilnik financ: prototip z nasveti</title>
+    <meta name="description" content="Osebne finance na telefonu. Podatki ostanejo na napravi." />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E0E0E" media="(prefers-color-scheme: dark)" />
+    <!-- Aplikacija ima svojo svetlo in temno temo. Brez te oznake Chrome na telefonu s temnim načinom stran
+         sam potemni in svetla tema je siva (avtor, 19. 10. 2026: "želim da je svetla tema bela"). -->
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Tema brez utripa ob odprtju: izbira v Nastavitvah aplikacije (svetla, temna, sistemska), sicer
+         tema strani, sicer telefon. Isto pravilo je temaZaPrikaz v src/components/sledilnik/store.js. -->
+    <script is:inline>
+      (function () {
+        let izbira = null, stran = null;
+        try { izbira = localStorage.getItem('sledilnik-tema'); stran = localStorage.getItem('theme'); } catch (e) { /* zasebno okno */ }
+        const temna = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        let tema = temna ? 'dark' : 'light';
+        if (izbira === 'light' || izbira === 'dark') tema = izbira;
+        else if (izbira !== 'system' && (stran === 'light' || stran === 'dark')) tema = stran;
+        document.documentElement.setAttribute('data-theme', tema);
+      })();
+    </script>
+  </head>
+  <body>
+    <MoneyTracker client:only="react" prototip />
+  </body>
+</html>
