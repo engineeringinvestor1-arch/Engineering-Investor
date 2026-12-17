@@ -151,14 +151,33 @@ export function CumulativeChart({ current, previous, days, currentLabel, previou
   );
 }
 
-export function PieChart({ data, size = 200, thickness = 32, centerLabel, centerValue }) {
+// Krožni graf. Z onPick se odzove na dotik (avtor, 17. 12. 2026: "kliknem na zelen del grafa in napiše Naložbe"):
+// dotaknjeni del (izbran, indeks v data) ostane poln, drugi zbledijo; dotik sredine ali istega dela izbiro počisti.
+export function PieChart({ data, size = 200, thickness = 32, centerLabel, centerValue, izbran = null, onPick }) {
   const total = data.reduce((s, d) => s + Math.max(0, d.value), 0);
   const r = size / 2 - thickness / 2;
   const cx = size / 2, cy = size / 2;
   let acc = 0;
 
+  function dotik(e) {
+    const okvir = e.currentTarget.getBoundingClientRect();
+    const dx = ((e.clientX - okvir.left) / okvir.width) * size - cx;
+    const dy = ((e.clientY - okvir.top) / okvir.height) * size - cy;
+    const razdalja = Math.hypot(dx, dy);
+    if (razdalja > r + thickness / 2 + 8) return;
+    if (razdalja < r - thickness / 2 - 4 || total <= 0) return onPick(null);
+    // Kot od vrha v smeri urinega kazalca, kot so narisani deli.
+    let kot = Math.atan2(dx, -dy);
+    if (kot < 0) kot += 2 * Math.PI;
+    const delez = kot / (2 * Math.PI);
+    let vsota = 0;
+    const i = data.findIndex((d) => (vsota += Math.max(0, d.value) / total) >= delez);
+    onPick(i < 0 || i === izbran ? null : i);
+  }
+
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Tortni graf">
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Tortni graf"
+      onClick={onPick ? dotik : undefined} style={onPick ? { cursor: 'pointer' } : undefined}>
       <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--sl-field)" strokeWidth={thickness} />
       {total > 0 && data.map((d, i) => {
         const v = Math.max(0, d.value);
@@ -176,6 +195,8 @@ export function PieChart({ data, size = 200, thickness = 32, centerLabel, center
             strokeDashoffset={offset}
             transform={`rotate(-90 ${cx} ${cy})`}
             strokeLinecap="butt"
+            opacity={izbran == null || izbran === i ? 1 : 0.3}
+            style={{ transition: 'opacity 0.15s' }}
           />
         );
       })}
@@ -199,7 +220,9 @@ export function PieChart({ data, size = 200, thickness = 32, centerLabel, center
   );
 }
 
-export function BarChart({ data, height = 220, format = (v) => String(v) }) {
+// Stolpci. Z onPick se odzove na dotik (avtor, 17. 12. 2026: "dodaj možnost klikanja po grafu za točno vrednost"):
+// izbrani stolpci (izbran, indeks v data) ostanejo polni, drugi zbledijo; ponovni dotik izbiro počisti.
+export function BarChart({ data, height = 220, format = (v) => String(v), izbran = null, onPick }) {
   const max = Math.max(1, ...data.map((d) => Math.max(Math.abs(d.income || 0), Math.abs(d.expense || 0), Math.abs(d.value || 0))));
   const w = 100;
   const padX = 6;
@@ -207,8 +230,16 @@ export function BarChart({ data, height = 220, format = (v) => String(v) }) {
   const barAreaW = usableW / data.length;
   const isDual = data.some((d) => 'income' in d || 'expense' in d);
 
+  function dotik(e) {
+    const okvir = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - okvir.left) / okvir.width) * w;
+    const i = Math.min(data.length - 1, Math.max(0, Math.floor((x - padX) / barAreaW)));
+    onPick(i === izbran ? null : i);
+  }
+  const prosojnost = (i) => (izbran == null || izbran === i ? 1 : 0.35);
+
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative', cursor: onPick ? 'pointer' : undefined }} onClick={onPick ? dotik : undefined}>
       <svg viewBox={`0 0 ${w} 100`} preserveAspectRatio="none" width="100%" height={height} style={{ display: 'block' }}>
         {[0, 0.25, 0.5, 0.75, 1].map((p) => (
           <line key={p} x1={padX} x2={w - padX} y1={5 + 90 * (1 - p)} y2={5 + 90 * (1 - p)}
@@ -223,7 +254,7 @@ export function BarChart({ data, height = 220, format = (v) => String(v) }) {
             const eh = (exp / max) * 90;
             const bw = barAreaW * 0.35;
             return (
-              <g key={i}>
+              <g key={i} opacity={prosojnost(i)} style={{ transition: 'opacity 0.15s' }}>
                 <rect x={x + barAreaW * 0.1} y={5 + (90 - ih)} width={bw} height={ih} fill="var(--sl-in)" rx="0.6" />
                 <rect x={x + barAreaW * 0.1 + bw + 1} y={5 + (90 - eh)} width={bw} height={eh} fill="var(--sl-out)" rx="0.6" />
               </g>
@@ -231,7 +262,7 @@ export function BarChart({ data, height = 220, format = (v) => String(v) }) {
           }
           const v = Math.max(0, d.value || 0);
           const h = (v / max) * 90;
-          return <rect key={i} x={x + barAreaW * 0.15} y={5 + (90 - h)} width={barAreaW * 0.7} height={h} fill={d.color || 'var(--sl-accent)'} rx="0.6" />;
+          return <rect key={i} x={x + barAreaW * 0.15} y={5 + (90 - h)} width={barAreaW * 0.7} height={h} fill={d.color || 'var(--sl-accent)'} rx="0.6" opacity={prosojnost(i)} />;
         })}
       </svg>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: '0.72rem', color: 'var(--sl-subtle)' }}>

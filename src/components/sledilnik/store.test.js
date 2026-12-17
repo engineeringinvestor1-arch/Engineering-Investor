@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, ikonaKategorije, mesecevZVnosi, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, ikonaKategorije, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -583,4 +583,29 @@ test('service worker: druge strani pod /aplikacija/ ne zamenjajo shranjene stran
   await odpri('/aplikacija/');
   await odpri('/aplikacija/preizkus/');
   assert.deepEqual(shranjeno, ['/aplikacija/', '/aplikacija/preizkus/']);
+});
+
+test('obdobja v Poročilih: zadnji teden, tekoči in prejšnji mesec ter zadnji meseci', () => {
+  // Avtor, 17. 12. 2026: "dodaj izbiro prejsnji mesec, tekoci mesec in zadnji teden".
+  assert.deepEqual(obdobjePorocila('teden', '2026-12-17'), { od: '2026-12-11', do: '2026-12-17', meseci: ['2026-12'], vObdobju: 'v zadnjih 7 dneh', kratko: true });
+  assert.deepEqual(obdobjePorocila('teden', '2026-12-03').meseci, ['2026-11', '2026-12'], 'teden čez mejo meseca');
+  assert.equal(obdobjePorocila('teden', '2026-12-03').od, '2026-11-27');
+  assert.deepEqual(obdobjePorocila('mesec', '2026-12-17'), { od: '2026-12-01', do: '2026-12-31', meseci: ['2026-12'], vObdobju: 'ta mesec', kratko: true });
+  assert.deepEqual(obdobjePorocila('prejsnji', '2026-12-17'), { od: '2026-11-01', do: '2026-11-30', meseci: ['2026-11'], vObdobju: 'prejšnji mesec', kratko: true });
+  assert.equal(obdobjePorocila('prejsnji', '2027-01-05').od, '2026-12-01', 'januarja je prejšnji mesec december');
+  assert.deepEqual(obdobjePorocila(3, '2026-12-17'), { od: '2026-10-01', do: '2026-12-31', meseci: ['2026-10', '2026-11', '2026-12'], vObdobju: 'v zadnjih 3 mesecih', kratko: false });
+  assert.equal(obdobjePorocila('24', '2026-12-17').meseci.length, 24, 'število iz izbirnika kot besedilo');
+});
+
+test('vrstni red pripomočkov: uporabnik ga spremeni s premikanjem, izbira ostane ločena', () => {
+  // Avtor, 17. 12. 2026: "če držim s prstom na enem ga lahko premikam naprej in nazaj in tako spreminjam zaporedje".
+  assert.deepEqual(vrstniRedPripomockov({}), PRIPOMOCKI, 'brez lastnega reda kot doslej');
+  const red = vrstniRedPripomockov({ vrstniRed: ['zadnji', 'neobstojec', 'poraba'] });
+  assert.deepEqual(red.slice(0, 2), ['zadnji', 'poraba'], 'shranjeni red, neznani izpuščeni');
+  assert.equal(red.length, PRIPOMOCKI.length, 'manjkajoči na koncu');
+  assert.deepEqual(pregledPripomockov({ pregled: ['poraba', 'zadnji'], vrstniRed: ['zadnji', 'poraba'] }), ['zadnji', 'poraba'], 'pregled sledi redu');
+  assert.deepEqual(pregledPripomockov({ pregled: ['poraba', 'zadnji'] }), ['poraba', 'zadnji']);
+  assert.deepEqual(premakniPripomocek(['a', 'b', 'c', 'd'], 'd', 1), ['a', 'd', 'b', 'c']);
+  assert.deepEqual(premakniPripomocek(['a', 'b', 'c', 'd'], 'a', 3), ['b', 'c', 'd', 'a']);
+  assert.deepEqual(premakniPripomocek(['a', 'b'], 'x', 0), ['a', 'b'], 'neznan ostane brez sprememb');
 });

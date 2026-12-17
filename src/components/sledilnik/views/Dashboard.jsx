@@ -2,13 +2,15 @@ import { useMemo, useState } from 'react';
 import { Empty, Button, Modal } from '../ui.jsx';
 import QuickAdd from '../QuickAdd.jsx';
 import { KATALOG } from '../pripomocki.jsx';
-import { monthName, monthOverview, PRIPOMOCKI, PRIVZETI_PREGLED, pregledPripomockov, preklopiPripomocek, shiftMonth, todayIso } from '../store.js';
+import { monthName, monthOverview, PRIVZETI_PREGLED, pregledPripomockov, preklopiPripomocek, shiftMonth, todayIso, vrstniRedPripomockov } from '../store.js';
+import { usePremikanje } from '../premikanje.js';
 
 /**
  * Pregled meseca (avtor, 3. 10. 2026: sledilnik naj bo enostaven in naj dobro pokaže vse, kar potrebuješ).
  * Od 19. 10. 2026 si ga uporabnik sestavi sam iz pripomočkov (pripomocki.jsx), "podobno kot widgeti na
  * Androidu": v oknu Prilagodi pregled vidi vsakega s svojimi podatki in ga obkljuka. Izbira je v
- * settings.pregled in gre z varnostno kopijo. Izračuni so v store.js (monthOverview) in imajo preizkuse.
+ * settings.pregled, vrstni red (od 17. 12. 2026, kartico pridržiš in povlečeš) v settings.vrstniRed; oboje gre
+ * z varnostno kopijo. Izračuni so v store.js (monthOverview) in imajo preizkuse.
  */
 
 const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -36,6 +38,7 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
 
   const changeMonth = (next) => setYm(next > currentYm ? currentYm : next);
   const shrani = (pregled) => dispatch({ type: 'settings/update', settings: { pregled } });
+  const premikanje = usePremikanje(vrstniRedPripomockov(state.settings), (vrstniRed) => dispatch({ type: 'settings/update', settings: { vrstniRed } }));
   const p = { state, o, ym, today, onNav, onMonth: changeMonth };
 
   const monthBar = (
@@ -88,15 +91,15 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
 
       <Modal open={prilagodi} onClose={() => setPrilagodi(false)} title="Prilagodi pregled" width={760}>
         <div className="sl-hint" style={{ marginBottom: 12, fontSize: '0.82rem' }}>
-          Obkljukaj, kaj želiš videti na pregledu. Vsak pripomoček je prikazan s tvojimi podatki, tak kot bo na pregledu.
+          Obkljukaj, kaj želiš videti na pregledu. Za drugačen vrstni red kartico pridrži in jo povleci gor ali dol.
         </div>
-        <div className="sl-katalog">
-          {PRIPOMOCKI.map((id) => {
+        <div ref={premikanje.vsebnik} className={premikanje.vlecem ? 'sl-katalog sl-katalog--vlecem' : 'sl-katalog'}>
+          {premikanje.red.map((id) => {
             const w = KATALOG[id];
             const on = izbira.includes(id);
-            const preklopi = () => shrani(preklopiPripomocek(izbira, id));
+            const preklopi = () => { if (!premikanje.poVleki()) shrani(preklopiPripomocek(izbira, id)); };
             return (
-              <div key={id} className="sl-kat" role="checkbox" aria-checked={on} aria-label={w.naslov} tabIndex={0}
+              <div key={id} data-premik={id} className={premikanje.vlecem === id ? 'sl-kat sl-kat--vlecem' : 'sl-kat'} role="checkbox" aria-checked={on} aria-label={w.naslov} tabIndex={0}
                 onClick={preklopi} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); preklopi(); } }}>
                 <div className="sl-kat-head">
                   <div style={{ minWidth: 0 }}>
@@ -113,7 +116,7 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
           })}
         </div>
         <div className="sl-form-actions" style={{ marginTop: 14 }}>
-          <Button variant="ghost" onClick={() => shrani(PRIVZETI_PREGLED)}>Privzeta izbira</Button>
+          <Button variant="ghost" onClick={() => dispatch({ type: 'settings/update', settings: { pregled: PRIVZETI_PREGLED, vrstniRed: null } })}>Privzeta izbira</Button>
           <div><Button onClick={() => setPrilagodi(false)}>Končano</Button></div>
         </div>
       </Modal>

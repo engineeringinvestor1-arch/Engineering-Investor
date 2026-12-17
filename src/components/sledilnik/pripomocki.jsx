@@ -14,6 +14,10 @@ import {
  * Koledar, tedni in meseci so isti kot v pogledu Analiza.
  */
 
+// Barva tednov in mesecev, ki niso izbrani: poudarjena barva v svetlejšem odtenku, ne siva, ki se v temni temi
+// izgubi (avtor, 17. 12. 2026: "barve stolpcev in vrstic niso vidne").
+const DRUGI_STOLPEC = 'color-mix(in srgb, var(--sl-accent) 50%, transparent)';
+
 const dayMonth = (iso) => `${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}.`;
 const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -149,7 +153,7 @@ export function TedniMeseca({ state, ym, today }) {
                 </span>
                 <span className="sl-row-amount">{fmtEur(t.value)}</span>
               </div>
-              <div className="sl-bar"><div style={{ width: `${Math.max(t.value > 0 ? 2 : 0, (t.value / max) * 100)}%`, background: tekoci === t ? 'var(--sl-accent)' : 'var(--sl-out)' }} /></div>
+              <div className="sl-bar"><div style={{ width: `${Math.max(t.value > 0 ? 2 : 0, (t.value / max) * 100)}%`, background: tekoci === t ? 'var(--sl-accent)' : DRUGI_STOLPEC }} /></div>
               <div className="sl-row-sub">
                 {prihodnji ? 'še pride' : `${t.dni < 7 ? `${t.dni} dni v mesecu · ` : ''}povprečno ${fmtEur(t.value / minuli)} na dan${minuli < t.dni ? ' do danes' : ''}`}
               </div>
@@ -174,7 +178,7 @@ export function ZadnjiMeseci({ state, ym, o, onPick }) {
             <button key={x.ym} type="button" className="sl-month" onClick={() => onPick?.(x.ym)} aria-pressed={izbran}
               aria-label={`${cap(monthName(x.ym))} ${x.ym.slice(0, 4)}: ${fmtEur(x.value)}`}>
               <span className="sl-month-val" style={izbran ? { color: 'var(--sl-ink)' } : undefined}>{fmtEur(x.value)}</span>
-              <span className="sl-month-bar" style={{ height: `${Math.max(2, (x.value / max) * 100)}px`, background: izbran ? 'var(--sl-accent)' : 'color-mix(in srgb, var(--sl-ink) 18%, transparent)' }} />
+              <span className="sl-month-bar" style={{ height: `${Math.max(2, (x.value / max) * 100)}px`, background: izbran ? 'var(--sl-accent)' : DRUGI_STOLPEC }} />
               <span className="sl-month-lbl" style={izbran ? { color: 'var(--sl-ink)', fontWeight: 600 } : undefined}>{monthName(x.ym).slice(0, 3)}</span>
             </button>
           );

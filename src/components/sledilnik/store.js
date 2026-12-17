@@ -113,10 +113,53 @@ export function stanjeIzShrambe(raw) {
 export const PRIPOMOCKI = ['poraba', 'stevilke', 'skozi-mesec', 'kategorije', 'trgovine', 'zadnji', 'koledar', 'tedni', 'meseci', 'razporeditev', 'proracun', 'cilji', 'redni', 'racuni'];
 export const PRIVZETI_PREGLED = PRIPOMOCKI.slice(0, 6);
 
+// Vrstni red vseh pripomočkov (avtor, 17. 12. 2026: zaporedje si uredi sam s premikanjem v oknu Prilagodi
+// pregled). Shranjen je v settings.vrstniRed, ločeno od izbire, zato kartica ob obkljukanju ne skoči drugam.
+export function vrstniRedPripomockov(settings) {
+  const red = Array.isArray(settings?.vrstniRed) ? settings.vrstniRed.filter((id) => PRIPOMOCKI.includes(id)) : [];
+  return [...new Set([...red, ...PRIPOMOCKI])];
+}
+
 export function pregledPripomockov(settings) {
-  const izbira = settings?.pregled;
-  if (!Array.isArray(izbira)) return PRIVZETI_PREGLED;
-  return PRIPOMOCKI.filter((id) => izbira.includes(id));
+  const izbira = Array.isArray(settings?.pregled) ? settings.pregled : PRIVZETI_PREGLED;
+  return vrstniRedPripomockov(settings).filter((id) => izbira.includes(id));
+}
+
+// Pripomoček id premakne na mesto (indeks) v vrstnem redu.
+export function premakniPripomocek(red, id, mesto) {
+  if (!red.includes(id)) return red;
+  const brez = red.filter((x) => x !== id);
+  return [...brez.slice(0, mesto), id, ...brez.slice(mesto)];
+}
+
+// Obdobja v Poročilih (avtor, 17. 12. 2026: "dodaj izbiro prejsnji mesec, tekoci mesec in zadnji teden").
+// kratko: obdobje do enega meseca, kjer grafi po mesecih nimajo smisla.
+export const OBDOBJA_POROCIL = [
+  { v: 'teden', label: 'Zadnji teden' },
+  { v: 'mesec', label: 'Tekoči mesec' },
+  { v: 'prejsnji', label: 'Prejšnji mesec' },
+  { v: 3, label: 'Zadnji 3 meseci' },
+  { v: 6, label: 'Zadnjih 6 mesecev' },
+  { v: 12, label: 'Zadnjih 12 mesecev' },
+  { v: 24, label: 'Zadnjih 24 mesecev' },
+];
+
+export function obdobjePorocila(izbira, danes) {
+  const ym = danes.slice(0, 7);
+  if (izbira === 'teden') {
+    const d = new Date(`${danes}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 6);
+    const od = d.toISOString().slice(0, 10);
+    return { od, do: danes, meseci: [...new Set([od.slice(0, 7), ym])], vObdobju: 'v zadnjih 7 dneh', kratko: true };
+  }
+  if (izbira === 'mesec' || izbira === 'prejsnji') {
+    const m = izbira === 'mesec' ? ym : shiftMonth(ym, -1);
+    const { from, to } = monthRange(m);
+    return { od: from, do: to, meseci: [m], vObdobju: izbira === 'mesec' ? 'ta mesec' : 'prejšnji mesec', kratko: true };
+  }
+  const n = Number(izbira) || 6;
+  const meseci = lastNMonths(n, danes);
+  return { od: monthRange(meseci[0]).from, do: monthRange(meseci[meseci.length - 1]).to, meseci, vObdobju: `v zadnjih ${n} mesecih`, kratko: false };
 }
 
 // Tema aplikacije (avtor, 19. 10. 2026): svetla, temna ali sistemska (kot telefon). Dokler je uporabnik ne

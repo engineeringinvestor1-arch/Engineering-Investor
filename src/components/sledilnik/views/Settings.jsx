@@ -12,7 +12,7 @@ function emptyCategory(type = 'expense') {
 }
 
 // Različica aplikacije: ob vsaki objavi enaka številki predpomnilnika v public/aplikacija/sw.js.
-const RAZLICICA = '14 (14. 12. 2026)';
+const RAZLICICA = '15 (17. 12. 2026)';
 
 // Brskalnik, v katerem teče aplikacija. Samsung Internet in Edge se predstavita tudi kot Chrome, zato najprej.
 function brskalnik() {
@@ -28,7 +28,12 @@ export default function Settings({ state, dispatch, onKopija }) {
   const fileRef = useRef(null);
   const [editingCat, setEditingCat] = useState(null);
   const [editingPayee, setEditingPayee] = useState(null);
-  const [tema, setTema] = useState(() => izbranaTema());
+  // Samo svetla ali temna (avtor, 17. 12. 2026: "odstrani možnost videza sistemska"). Kdor izbire še nima ali je
+  // imel sistemsko, vidi označeno temo, ki je trenutno prikazana; do prve izbire ta še sledi telefonu.
+  const [tema, setTema] = useState(() => {
+    const izbira = izbranaTema();
+    return izbira === 'system' ? (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light') : izbira;
+  });
 
   function izberiTemo(izbira) {
     nastaviTemo(izbira);
@@ -116,9 +121,9 @@ export default function Settings({ state, dispatch, onKopija }) {
 
       {/* Tema (avtor, 19. 10. 2026): sistemska sledi nastavitvi telefona, tudi ko se ta zvečer sama preklopi. */}
       <Card>
-        <SectionHeader title="Videz" subtitle={tema === 'system' ? 'Tema sledi nastavitvi telefona.' : 'Tema ostane taka, ne glede na nastavitev telefona.'} />
+        <SectionHeader title="Videz" subtitle="Tema ostane taka, ne glede na nastavitev telefona." />
         <div className="sl-seg" role="group" aria-label="Tema" style={{ display: 'flex' }}>
-          {[['light', 'Svetla'], ['dark', 'Temna'], ['system', 'Sistemska']].map(([id, ime]) => (
+          {[['light', 'Svetla'], ['dark', 'Temna']].map(([id, ime]) => (
             <button key={id} type="button" aria-pressed={tema === id} onClick={() => izberiTemo(id)}>{ime}</button>
           ))}
         </div>
