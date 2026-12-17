@@ -154,7 +154,7 @@ function MoneyTrackerInner() {
       case 'cilji':        return <Goals state={state} dispatch={dispatch} />;
       case 'porocila':     return <Reports state={state} />;
       case 'ponavljajoce': return <Recurring state={state} dispatch={dispatch} />;
-      case 'vpogledi':     return <Insights state={state} />;
+      case 'vpogledi':     return <Insights onNav={go} />;
       case 'nastavitve':   return <Settings state={state} dispatch={dispatch} onKopija={shraniKopijo} />;
       default: return null;
     }

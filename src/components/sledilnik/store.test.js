@@ -609,3 +609,15 @@ test('vrstni red pripomočkov: uporabnik ga spremeni s premikanjem, izbira ostan
   assert.deepEqual(premakniPripomocek(['a', 'b', 'c', 'd'], 'a', 3), ['b', 'c', 'd', 'a']);
   assert.deepEqual(premakniPripomocek(['a', 'b'], 'x', 0), ['a', 'b'], 'neznan ostane brez sprememb');
 });
+
+test('vpogledi: deset korakov z nalogo, brez dolgih pomišljajev, gumbi le na obstoječe strani', async () => {
+  // Avtor, 17. 12. 2026: "pri vpogledu bi napisal teh 10 tipov".
+  const { NASVETI, OPOMBA } = await import('./nasveti.js');
+  assert.equal(NASVETI.length, 10);
+  for (const n of NASVETI) {
+    assert.ok(n.naslov && n.naredi && n.vsebina.length, n.naslov);
+    assert.ok(!JSON.stringify(n).includes('—'), `brez dolgega pomišljaja: ${n.naslov}`);
+    if (n.pogled) assert.ok(['proracun', 'ponavljajoce', 'cilji', 'analiza', 'transakcije'].includes(n.pogled) && n.gumb, n.naslov);
+  }
+  assert.equal(OPOMBA, 'Izobraževalna vsebina, ne osebni finančni nasvet.');
+});
