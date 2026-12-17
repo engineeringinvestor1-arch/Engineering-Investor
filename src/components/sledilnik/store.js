@@ -1002,16 +1002,3 @@ export function akcijaNasveta(korak, state, danes, zdaj = '') {
     default: return null;
   }
 }
-
-// Analiza: meseci, med katerimi drsiš levo in desno (avtor, 17. 12. 2026: "zelim da te grafe lahko skrolam levo desno
-// ... naj bo bolj prijazno uporabniku"). Od meseca prvega vnosa, a vsaj zadnjih 12 mesecev, do tega meseca.
-export function meseciAnalize(transactions, currentYm) {
-  let prvi = shiftMonth(currentYm, -11);
-  for (const t of transactions) {
-    const m = t.date?.slice(0, 7);
-    if (m && m < prvi) prvi = m;
-  }
-  const meseci = [];
-  for (let m = prvi; m <= currentYm; m = shiftMonth(m, 1)) meseci.push(m);
-  return meseci;
-}
