@@ -38,8 +38,9 @@ export default function Analysis({ state }) {
         )}
       />
       <div key={`koledar-${ym}`} className="sl-fadein"><KoledarPorabe state={state} ym={ym} today={today} /></div>
-      <div key={`tedni-${ym}`} className="sl-grid2 sl-fadein">
-        <TedniMeseca state={state} ym={ym} today={today} />
+      {/* Graf Meseci ostane na mestu, ko izbereš drug mesec; na novo se pokažejo samo tedni (avtor, 17. 12. 2026). */}
+      <div className="sl-grid2">
+        <div key={`tedni-${ym}`} className="sl-fadein"><TedniMeseca state={state} ym={ym} today={today} /></div>
         <ZadnjiMeseci state={state} ym={ym} o={o} onPick={changeMonth} />
       </div>
     </div>

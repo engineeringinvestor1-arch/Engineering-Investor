@@ -429,6 +429,14 @@ html.sl-zaklep, html.sl-zaklep body { overflow: hidden; }
 .sl-month-bar { width: 100%; max-width: 46px; border-radius: 6px 6px 2px 2px; min-height: 3px; transition: height 0.3s ease; }
 .sl-month-val { font-family: var(--sl-num); font-size: 0.7rem; color: var(--sl-muted); letter-spacing: -0.03em; white-space: nowrap; }
 .sl-month-lbl { font-size: 0.74rem; color: var(--sl-subtle); }
+/* Graf Meseci z vsemi meseci: šest stolpcev na zaslon, drugi so levo, graf vlečeš s prstom (avtor, 17. 12. 2026). */
+.sl-months--drsi { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.sl-months--drsi::-webkit-scrollbar { display: none; }
+.sl-months--drsi .sl-month { flex: 0 0 calc((100% - 40px) / 6); }
+.sl-months--drsi[data-levo] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+.sl-months--drsi[data-desno] { -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); mask-image: linear-gradient(to left, transparent, #000 28px); }
+.sl-months--drsi[data-levo][data-desno] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.sl-month-leto { font-size: 0.62rem; color: var(--sl-subtle); margin-top: -4px; }
 
 /* Denarni tok v Poročilih (avtor, 21. 10. 2026): vrstica z ikono, imenom, zneskom in deležem, pod njo črta. */
 .sl-tok { display: flex; flex-direction: column; gap: 12px; }

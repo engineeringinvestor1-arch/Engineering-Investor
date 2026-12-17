@@ -678,6 +678,22 @@ export function mesecnaPoraba(transactions, ym, n = 6) {
   });
 }
 
+// Graf Meseci: odhodki vseh mesecev od prvega vnosa do tega meseca, najmanj šest (avtor, 17. 12. 2026: "hočem
+// vpogled vseh mesecev ... da lahko prosto slajdaš npr na začetek prejšnjega leta"). Prej je graf kazal šest mesecev
+// do izbranega, zato so ob izbiri prejšnjega poznejši izginili. Izbrani mesec (ym) je v grafu vedno.
+export function mesecniStolpci(transactions, currentYm, ym = currentYm) {
+  let prvi = shiftMonth(currentYm, -5);
+  if (ym < prvi) prvi = ym;
+  for (const t of transactions) {
+    const m = t.date?.slice(0, 7);
+    if (m && m < prvi) prvi = m;
+  }
+  const zadnji = ym > currentYm ? ym : currentYm;
+  const meseci = [];
+  for (let m = prvi; m <= zadnji; m = shiftMonth(m, 1)) meseci.push({ ym: m, value: round2(monthTotals(transactions, m).expense) });
+  return meseci;
+}
+
 // Koliko mesecev obdobja (meseci: ['2026-07', ...] od najstarejšega) šteje za povprečje v Poročilih: od prvega
 // meseca s prihodkom ali odhodkom do konca obdobja. Prej je štel tudi prazne mesece pred začetkom uporabe.
 export function mesecevZVnosi(transactions, meseci) {

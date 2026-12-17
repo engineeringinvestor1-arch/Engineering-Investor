@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Card, SectionHeader, Button, Stats } from './ui.jsx';
 import { CumulativeChart, PieChart, ProgressBar } from './charts.jsx';
 import { CatIcon } from './ikone.jsx';
 import {
-  accountBalance, ACCOUNT_TYPE_LABEL, dnevnaPoraba, fmtDate, fmtEur, mesecnaPoraba, monthName, stopnjePorabe, tedenskaPoraba, totalBalance,
+  accountBalance, ACCOUNT_TYPE_LABEL, dnevnaPoraba, fmtDate, fmtEur, mesecniStolpci, monthName, stopnjePorabe, tedenskaPoraba, totalBalance,
 } from './store.js';
 
 /**
@@ -165,13 +165,47 @@ export function TedniMeseca({ state, ym, today }) {
   );
 }
 
+// Meseci: stolpci vseh mesecev od prvega vnosa do danes (store.js mesecniStolpci). Izbrani mesec je poudarjen, drugi
+// ostanejo, starejše vidiš, ko graf povlečeš v desno (avtor, 17. 12. 2026). Ob odprtju so vidni zadnji meseci; ob
+// izbiri s puščicami se graf premakne le, če izbrani mesec ni viden. Rob, za katerim je še kaj, je zabrisan.
 export function ZadnjiMeseci({ state, ym, o, onPick }) {
-  const meseci = useMemo(() => mesecnaPoraba(state.transactions, ym, 6), [state.transactions, ym]);
+  const currentYm = new Date().toISOString().slice(0, 7);
+  const meseci = useMemo(() => mesecniStolpci(state.transactions, currentYm, ym), [state.transactions, currentYm, ym]);
   const max = Math.max(1, ...meseci.map((x) => x.value));
+  const vecLet = meseci[0].ym.slice(0, 4) !== meseci.at(-1).ym.slice(0, 4);
+  const vrsta = useRef(null);
+  const prvic = useRef(true);
+  const [robova, setRobova] = useState({ levo: false, desno: false });
+
+  function preveriRobova() {
+    const el = vrsta.current;
+    if (!el) return;
+    const levo = el.scrollLeft > 2;
+    const desno = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setRobova((r) => (r.levo === levo && r.desno === desno ? r : { levo, desno }));
+  }
+
+  useLayoutEffect(() => {
+    const el = vrsta.current;
+    const gumb = el?.querySelector('[aria-pressed="true"]');
+    if (!el) return;
+    if (prvic.current) {
+      prvic.current = false;
+      el.scrollLeft = el.scrollWidth;
+    }
+    if (gumb) {
+      const g = gumb.getBoundingClientRect();
+      const v = el.getBoundingClientRect();
+      if (g.left < v.left) el.scrollBy({ left: g.left - v.left, behavior: 'smooth' });
+      else if (g.right > v.right) el.scrollBy({ left: g.right - v.right, behavior: 'smooth' });
+    }
+    preveriRobova();
+  }, [ym, meseci.length]);
+
   return (
     <Card>
-      <SectionHeader title="Meseci" subtitle="Odhodki zadnjih šestih mesecev. Izberi mesec za njegov pregled." />
-      <div className="sl-months">
+      <SectionHeader title="Meseci" subtitle={meseci.length > 6 ? 'Odhodki po mesecih. Za starejše povleci graf v desno, izberi mesec za njegov pregled.' : 'Odhodki po mesecih. Izberi mesec za njegov pregled.'} />
+      <div ref={vrsta} className="sl-months sl-months--drsi" data-levo={robova.levo || undefined} data-desno={robova.desno || undefined} onScroll={preveriRobova}>
         {meseci.map((x) => {
           const izbran = x.ym === ym;
           return (
@@ -180,6 +214,7 @@ export function ZadnjiMeseci({ state, ym, o, onPick }) {
               <span className="sl-month-val" style={izbran ? { color: 'var(--sl-ink)' } : undefined}>{fmtEur(x.value)}</span>
               <span className="sl-month-bar" style={{ height: `${Math.max(2, (x.value / max) * 100)}px`, background: izbran ? 'var(--sl-accent)' : DRUGI_STOLPEC }} />
               <span className="sl-month-lbl" style={izbran ? { color: 'var(--sl-ink)', fontWeight: 600 } : undefined}>{monthName(x.ym).slice(0, 3)}</span>
+              {vecLet && <span className="sl-month-leto" style={x.ym.endsWith('-01') || x.ym === meseci[0].ym ? undefined : { visibility: 'hidden' }}>{x.ym.slice(0, 4)}</span>}
             </button>
           );
         })}
@@ -587,7 +622,7 @@ export const KATALOG = {
   'zadnji':       { naslov: 'Zadnji vnosi', opis: 'Šest zadnjih vnosov meseca', C: Zadnji },
   'koledar':      { naslov: 'Koledar porabe', opis: 'Kateri dan si porabil največ', C: (p) => <KoledarPorabe {...p} /> },
   'tedni':        { naslov: 'Tedni v mesecu', opis: 'Primerjava tednov s povprečjem na dan', C: (p) => <TedniMeseca {...p} /> },
-  'meseci':       { naslov: 'Zadnjih šest mesecev', opis: 'Stolpci odhodkov po mesecih', C: (p) => <ZadnjiMeseci {...p} onPick={p.onMonth} /> },
+  'meseci':       { naslov: 'Meseci', opis: 'Stolpci odhodkov po mesecih', C: (p) => <ZadnjiMeseci {...p} onPick={p.onMonth} /> },
   'razporeditev': { naslov: 'Razporeditev odhodkov', opis: 'Tortni graf deležev kategorij', C: Razporeditev },
   'proracun':     { naslov: 'Proračun', opis: 'Skupna poraba in kategorije najbližje meji', C: Proracun },
   'cilji':        { naslov: 'Cilji', opis: 'Napredek varčevalnih ciljev', C: Cilji },
