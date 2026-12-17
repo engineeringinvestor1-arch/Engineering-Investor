@@ -3,7 +3,7 @@ import { Card, Button, Input, Field, Modal, PageHeader, Empty } from '../ui.jsx'
 import { ProgressBar } from '../charts.jsx';
 import { Swatches } from '../QuickAdd.jsx';
 import { fmtEur, fmtDate, mesecnoZaCilj, todayIso, uid, PALETTE } from '../store.js';
-import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
+import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
 
 function emptyGoal() {
   return {
@@ -20,6 +20,7 @@ function emptyGoal() {
 
 export default function Goals({ state, dispatch }) {
   const [editing, setEditing] = useState(null);
+  useNamen('cilj', (predloga) => setEditing({ ...emptyGoal(), ...predloga }));
 
   function save(e) {
     e.preventDefault();

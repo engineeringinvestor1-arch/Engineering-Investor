@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import './sledilnik.css';
-import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate, nastaviKljucShrambe, pripraviPrototip, KLJUC_PROTOTIP } from './store.js';
+import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate, nastaviKljucShrambe, pripraviPrototip, akcijaNasveta, KLJUC_PROTOTIP } from './store.js';
 import { NasvetiKontekst } from './NasvetiVAplikaciji.jsx';
 import { reducer } from './reducer.js';
 import { hasDemo } from './demo.js';
@@ -88,6 +88,7 @@ function MoneyTrackerInner({ prototip }) {
   const [autoPosted, setAutoPosted] = useState([]);
   const [kopija, setKopija] = useState(() => zadnjaKopija());
   const [kopijaOpen, setKopijaOpen] = useState(false);
+  const [namen, setNamen] = useState(null);
 
   // Brskalnik sme podatke spletne strani ob pomanjkanju prostora izbrisati; trajna shramba to prepreči.
   // Nameščena aplikacija jo na Androidu običajno dobi brez vprašanja.
@@ -97,8 +98,8 @@ function MoneyTrackerInner({ prototip }) {
   useEffect(() => spremljajSistem(), []);
 
   // Slike računov, ki jih ne uporablja več noben vnos (izbrisan vnos, preklicano urejanje), se pobrišejo ob odprtju.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   // V prototipu ne, ker si shrambo slik deli s pravo aplikacijo.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!prototip) pocistiSlike(state).catch(() => {}); }, []);
 
   // "Shrani kopijo" ponudi izbiro: Excel za pregled ali JSON za obnovo (avtor, 21. 10. 2026).
@@ -189,6 +190,17 @@ function MoneyTrackerInner({ prototip }) {
       dispatch({ type: 'settings/update', settings: { nasvetiOpravljeni: zdaj.includes(i) ? zdaj.filter((x) => x !== i) : [...zdaj, i] } });
     },
     onNav: go,
+    // Klik na nasvet: odpre stran in na njej obrazec z izpolnjenimi polji (store.js akcijaNasveta, useNamen).
+    akcija: (korak) => akcijaNasveta(korak, state, todayIso(), view),
+    izvedi: (korak) => {
+      const a = akcijaNasveta(korak, state, todayIso(), view);
+      if (!a) return;
+      if (a.namen?.vrsta === 'vnos') { setVnosOpen(true); return; }
+      if (a.namen) setNamen({ ...a.namen, kdaj: Date.now() });
+      if (a.pogled && a.pogled !== view) go(a.pogled);
+    },
+    namen,
+    porabiNamen: () => setNamen(null),
   } : null;
 
   function osveziKopijo() {

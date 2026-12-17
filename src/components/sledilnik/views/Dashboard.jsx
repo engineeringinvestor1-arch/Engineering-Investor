@@ -133,7 +133,7 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
 function NasvetPregleda({ state, o, today }) {
   const dni = dniOpazovanja(state.transactions, today);
   if (new Date(`${today}T12:00:00Z`).getUTCDay() === 0) {
-    return <NasvetKartica korak={9} pogled="analiza" gumb="Odpri Analizo">Nedelja je. V desetih minutah preglej stroške tega tedna in naredi en majhen popravek.</NasvetKartica>;
+    return <NasvetKartica korak={9}>Nedelja je. V desetih minutah preglej stroške tega tedna in naredi en majhen popravek.</NasvetKartica>;
   }
   if (dni != null && dni <= 30) {
     return (

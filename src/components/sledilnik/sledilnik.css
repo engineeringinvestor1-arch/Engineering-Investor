@@ -552,6 +552,10 @@ button.sl-row[aria-expanded] { transition: background 0.12s; }
   background: color-mix(in srgb, var(--sl-accent) 7%, var(--sl-card)); border: 1px solid color-mix(in srgb, var(--sl-accent) 28%, transparent);
   font-size: 0.85rem; line-height: 1.55; color: var(--sl-ink);
 }
+.sl-nasvet-kartica-telo--klik { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sl-nasvet-kartica-telo--klik:active { opacity: 0.75; }
+.sl-nasvet-izbire { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sl-nasvet-izbire .sl-chip { padding: 0 0.7rem; font-size: 0.78rem; }
 .sl-nasvet-kartica-glava { display: flex; align-items: center; gap: 10px; }
 .sl-nasvet-kartica-naslov { flex: 1; min-width: 0; font-weight: 600; letter-spacing: -0.01em; }
 .sl-nasvet-kartica-oznaka { flex: none; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sl-accent); }

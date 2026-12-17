@@ -98,7 +98,7 @@ export default function Recurring({ state, dispatch }) {
         subtitle={`${state.recurring.length} pravil · mesečno neto ${fmtEur(-monthlyTotal)} · vpišejo se sami na svoj dan`}
         action={<Button size="sm" onClick={() => open(emptyRule(accounts[0]?.id))}>Novo pravilo</Button>}
       />
-      <NasvetRednih recurring={state.recurring} />
+      <NasvetRednih recurring={state.recurring} onOdpri={(id) => { const r = state.recurring.find((x) => x.id === id); if (r) open({ ...r, amount: String(r.amount) }); }} />
 
       {blocked.length > 0 && (
         <Notice tone="warn">
@@ -223,13 +223,18 @@ export default function Recurring({ state, dispatch }) {
 }
 
 // Nasvet 6 (prototip): koliko stanejo redni stroški na mesec in na leto.
-function NasvetRednih({ recurring }) {
+function NasvetRednih({ recurring, onOdpri }) {
   const r = redniStroskiNaMesec(recurring);
   if (!r.postavke.length) return <NasvetKartica korak={6}>Ko dodaš naročnine in druge redne stroške, ti tu pokažem, koliko stanejo na leto.</NasvetKartica>;
   return (
     <NasvetKartica korak={6}>
       Tvoji redni stroški: <strong>{fmtEur(r.naMesec)} na mesec</strong>, kar je <strong>{fmtEur(r.naLeto)} na leto</strong>.
-      Največji: {r.postavke.slice(0, 3).map((p) => `${p.ime} (${fmtEur(p.naMesec)})`).join(', ')}.
+      Odpri naročnino in jo izbriši ali daj na pavzo, če je ne rabiš:
+      <div className="sl-nasvet-izbire">
+        {r.postavke.slice(0, 3).map((p) => (
+          <button key={p.id} type="button" className="sl-chip" onClick={() => onOdpri(p.id)}>{p.ime} · {fmtEur(p.naMesec)}</button>
+        ))}
+      </div>
     </NasvetKartica>
   );
 }

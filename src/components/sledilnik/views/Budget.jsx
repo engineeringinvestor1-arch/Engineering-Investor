@@ -3,7 +3,7 @@ import { Card, Button, Input, Field, Modal, PageHeader, Empty } from '../ui.jsx'
 import { ProgressBar } from '../charts.jsx';
 import { CatIcon } from '../ikone.jsx';
 import { fmtEur, monthRange, todayIso, uid, monthKey, monthTotals, razdelitev503020, shiftMonth } from '../store.js';
-import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
+import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
 
 // Barva porabe glede na mejo: do 80 % v barvi kategorije, nad tem opozorilo, nad mejo rdeča.
 const barva = (pct, color) => (pct > 100 ? 'var(--sl-bad)' : pct > 80 ? 'var(--sl-warn)' : color);
@@ -11,6 +11,7 @@ const barva = (pct, color) => (pct > 100 ? 'var(--sl-bad)' : pct > 80 ? 'var(--s
 export default function Budget({ state, dispatch }) {
   const [month, setMonth] = useState(monthKey(todayIso()));
   const [editing, setEditing] = useState(null);
+  useNamen('meja', ({ categoryId }) => setEditing({ categoryId, limit: '' }));
 
   const { from, to } = monthRange(month);
   const monthTx = useMemo(

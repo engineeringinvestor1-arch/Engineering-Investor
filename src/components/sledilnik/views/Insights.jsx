@@ -65,7 +65,10 @@ export default function Insights({ onNav }) {
                         : <p key={j}>{del}</p>))}
                       <div className="sl-nasvet-naredi"><strong>Naredi zdaj:</strong> {korak.naredi}</div>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {korak.pogled && onNav && (
+                        {n ? (
+                          // V prototipu gumb odpre mesto, kjer korak izvedeš, z izpolnjenim obrazcem (store.js akcijaNasveta).
+                          n.akcija(i + 1) && <Button size="sm" onClick={() => n.izvedi(i + 1)}>{n.akcija(i + 1).gumb}</Button>
+                        ) : korak.pogled && onNav && (
                           <Button variant="secondary" size="sm" onClick={() => onNav(korak.pogled)}>{korak.gumb}</Button>
                         )}
                         {n && (

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, akcijaNasveta, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -677,4 +677,49 @@ test('prava aplikacija ostane brez prototipa, prototip je na svoji strani brez n
   assert.ok(prototip.includes('<MoneyTracker client:only="react" prototip />'));
   assert.ok(!prototip.includes('rel="manifest"') && !prototip.includes('serviceWorker.register'), 'prototip ni za namestitev in ne posega v delo brez povezave');
   assert.ok(prototip.includes('noindex'));
+});
+
+test('nasvet ob kliku odpre mesto v aplikaciji, kjer ga izvedeš, z izpolnjenim obrazcem', () => {
+  const s = freshState();
+  const trr = s.accounts.find((a) => a.type === 'checking');
+  const varc = s.accounts.find((a) => a.type === 'savings');
+  const placa = s.categories.find((c) => c.type === 'income');
+  const [prva, druga] = s.categories.filter((c) => c.type === 'expense');
+  s.transactions = [
+    tx({ id: 'p', type: 'income', amount: 2150, date: '2026-12-05', accountId: trr.id, categoryId: placa.id }),
+    tx({ id: 'o1', amount: 40, date: '2026-12-06', accountId: trr.id, categoryId: prva.id }),
+    tx({ id: 'o2', amount: 300, date: '2026-12-07', accountId: trr.id, categoryId: druga.id }),
+  ];
+  const danes = '2026-12-17';
+
+  // 1: odpre vnos, kjerkoli si
+  assert.deepEqual(akcijaNasveta(1, s, danes, 'pregled'), { gumb: 'Vnesi strošek', namen: { vrsta: 'vnos' } });
+  // 2: drugje odpre Proračun, na Proračunu mejo za kategorijo z največ porabe, ki še nima meje
+  assert.deepEqual(akcijaNasveta(2, s, danes, 'pregled'), { gumb: 'Odpri Proračun', pogled: 'proracun' });
+  assert.deepEqual(akcijaNasveta(2, s, danes, 'proracun').namen, { vrsta: 'meja', predloga: { categoryId: druga.id } });
+  const zMejo = { ...s, budgets: [{ id: 'b', categoryId: druga.id, monthlyLimit: 200 }] };
+  assert.equal(akcijaNasveta(2, zMejo, danes, 'proracun').namen.predloga.categoryId, prva.id);
+  // 3: prenos 10 % prihodkov tega meseca s TRR na varčevalni račun
+  assert.deepEqual(akcijaNasveta(3, s, danes, 'pregled'), { gumb: 'Prenesi na Varčevanje', pogled: 'transakcije', namen: { vrsta: 'prenos', predloga: { type: 'transfer', amount: '215', accountId: trr.id, transferToAccountId: varc.id, notes: 'Najprej plačaj sebi' } } });
+  const brezVarcevanja = { ...s, accounts: s.accounts.filter((a) => a.type !== 'savings') };
+  assert.deepEqual(akcijaNasveta(3, brezVarcevanja, danes).namen, { vrsta: 'racun', predloga: { name: 'Varčevanje', type: 'savings' } });
+  // 4: najprej račun za sklad, nato cilj zanj, potem samo Cilji; prenos iz koraka 3 ne gre na sklad
+  assert.deepEqual(akcijaNasveta(4, s, danes).namen, { vrsta: 'racun', predloga: { name: 'Sklad za nujne primere', type: 'savings' } });
+  const sSkladom = { ...s, accounts: [...s.accounts, { ...varc, id: 'sk', name: 'Sklad za nujne primere' }] };
+  assert.deepEqual(akcijaNasveta(4, sSkladom, danes).namen, { vrsta: 'cilj', predloga: { name: 'Sklad za nujne primere', targetAmount: '1000', accountId: 'sk' } });
+  assert.equal(akcijaNasveta(3, sSkladom, danes).namen.predloga.transferToAccountId, varc.id);
+  const sCiljem = { ...sSkladom, goals: [{ id: 'g', name: 'Sklad za nujne primere' }] };
+  assert.deepEqual(akcijaNasveta(4, sCiljem, danes, 'pregled'), { gumb: 'Odpri Cilje', pogled: 'cilji' });
+  assert.equal(akcijaNasveta(4, sCiljem, danes, 'cilji'), null);
+  // 5, 8, 10: obrazci za dolg in cilje
+  assert.deepEqual(akcijaNasveta(5, s, danes).namen, { vrsta: 'racun', predloga: { type: 'loan', notes: 'Obrestna mera: ' } });
+  assert.deepEqual(akcijaNasveta(8, s, danes).namen, { vrsta: 'cilj', predloga: {} });
+  assert.equal(akcijaNasveta(10, s, danes).namen.vrsta, 'cilj');
+  // 6 in 9 odpreta stran; na njej gumba ni. 7 (seznam želja) v aplikaciji nima mesta.
+  assert.deepEqual(akcijaNasveta(6, s, danes, 'pregled'), { gumb: 'Odpri Redne stroške', pogled: 'ponavljajoce' });
+  assert.equal(akcijaNasveta(6, s, danes, 'ponavljajoce'), null);
+  assert.deepEqual(akcijaNasveta(9, s, danes, 'pregled'), { gumb: 'Odpri Analizo', pogled: 'analiza' });
+  assert.equal(akcijaNasveta(7, s, danes), null);
+  // Redni stroški imajo id, da nasvet odpre pravilo.
+  assert.equal(redniStroskiNaMesec([{ id: 'n', name: 'Netflix', type: 'expense', amount: 14, frequency: 'monthly', active: true }]).postavke[0].id, 'n');
 });

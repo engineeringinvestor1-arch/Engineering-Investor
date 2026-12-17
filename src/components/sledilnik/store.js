@@ -918,10 +918,10 @@ export function redniStroskiNaMesec(recurring) {
   const faktor = { monthly: 1, weekly: 52 / 12, yearly: 1 / 12 };
   const postavke = (recurring ?? [])
     .filter((r) => r.active && r.type === 'expense')
-    .map((r) => ({ ime: r.name, nm: (Number(r.amount) || 0) * (faktor[r.frequency] ?? 1) }))
+    .map((r) => ({ id: r.id, ime: r.name, nm: (Number(r.amount) || 0) * (faktor[r.frequency] ?? 1) }))
     .sort((a, b) => b.nm - a.nm);
   const vsota = postavke.reduce((s, p) => s + p.nm, 0);
-  return { postavke: postavke.map((p) => ({ ime: p.ime, naMesec: round2(p.nm) })), naMesec: round2(vsota), naLeto: round2(vsota * 12) };
+  return { postavke: postavke.map((p) => ({ id: p.id, ime: p.ime, naMesec: round2(p.nm) })), naMesec: round2(vsota), naLeto: round2(vsota * 12) };
 }
 
 // Korak 2: razdelitev zneska na potrebe, želje in varčevanje.
@@ -950,4 +950,55 @@ export function mesecnoZaCilj(goal, danes) {
   const [y2, m2, d2] = goal.deadline.split('-').map(Number);
   const meseci = Math.max(1, (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0));
   return round2(manjka / meseci);
+}
+
+// Prototip z nasveti (avtor, 17. 12. 2026: "če želiš nasvet izvesti te s klikom nanje nesejo v ta del aplikacije kjer
+// to tudi lahko izvedeš"): kaj odpre gumb pri koraku. pogled je stran aplikacije, namen pa obrazec, ki se na njej odpre
+// z že izpolnjenimi polji (vnos, racun, cilj, prenos, meja). zdaj je stran, na kateri si; korak, ki samo odpre stran,
+// na njej ne ponudi ničesar. Korak 7 (seznam želja) v aplikaciji nima mesta, zato je brez gumba.
+export function akcijaNasveta(korak, state, danes, zdaj = '') {
+  const racuni = state.accounts.filter((a) => !a.archived);
+  const jeSklad = (ime) => /sklad|nujn/i.test(ime ?? '');
+  const stran = (pogled, gumb) => (pogled === zdaj ? null : { gumb, pogled });
+  const ym = danes.slice(0, 7);
+  switch (korak) {
+    case 1: return { gumb: 'Vnesi strošek', namen: { vrsta: 'vnos' } };
+    case 2: {
+      if (zdaj !== 'proracun') return { gumb: 'Odpri Proračun', pogled: 'proracun' };
+      const zMejo = new Set(state.budgets.map((b) => b.categoryId));
+      const poraba = {};
+      for (const t of state.transactions) {
+        if (t.type === 'expense' && t.date.slice(0, 7) === ym) poraba[t.categoryId] = (poraba[t.categoryId] ?? 0) + (Number(t.amount) || 0);
+      }
+      const kat = state.categories
+        .filter((c) => c.type === 'expense' && !c.archived && !zMejo.has(c.id))
+        .sort((a, b) => (poraba[b.id] ?? 0) - (poraba[a.id] ?? 0))[0];
+      return kat ? { gumb: `Nastavi mejo: ${kat.name}`, pogled: 'proracun', namen: { vrsta: 'meja', predloga: { categoryId: kat.id } } } : null;
+    }
+    case 3: {
+      const varcevalni = racuni.filter((a) => a.type === 'savings');
+      const na = varcevalni.find((a) => !jeSklad(a.name)) ?? varcevalni[0];
+      if (!na) return { gumb: 'Odpri varčevalni račun', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { name: 'Varčevanje', type: 'savings' } } };
+      const iz = racuni.find((a) => a.type === 'checking') ?? racuni.find((a) => a.id !== na.id);
+      const prihodki = monthTotals(state.transactions, ym).income || monthTotals(state.transactions, shiftMonth(ym, -1)).income;
+      return {
+        gumb: `Prenesi na ${na.name}`, pogled: 'transakcije',
+        namen: { vrsta: 'prenos', predloga: { type: 'transfer', amount: prihodki ? String(round2(prihodki * 0.1)) : '', accountId: iz?.id ?? '', transferToAccountId: na.id, notes: 'Najprej plačaj sebi' } },
+      };
+    }
+    case 4: {
+      const sklad = racuni.find((a) => jeSklad(a.name));
+      if (!sklad) return { gumb: 'Odpri račun za sklad', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { name: 'Sklad za nujne primere', type: 'savings' } } };
+      if (!(state.goals ?? []).some((g) => jeSklad(g.name))) {
+        return { gumb: 'Dodaj cilj za sklad', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: { name: 'Sklad za nujne primere', targetAmount: '1000', accountId: sklad.id } } };
+      }
+      return stran('cilji', 'Odpri Cilje');
+    }
+    case 5: return { gumb: 'Vpiši dolg', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { type: 'loan', notes: 'Obrestna mera: ' } } };
+    case 6: return stran('ponavljajoce', 'Odpri Redne stroške');
+    case 8: return { gumb: 'Dodaj cilj', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: {} } };
+    case 9: return stran('analiza', 'Odpri Analizo');
+    case 10: return { gumb: 'Zapiši cilj naložbe', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: { notes: 'Za kaj vlagam in koliko let denarja ne bom potreboval: ' } } };
+    default: return null;
+  }
 }

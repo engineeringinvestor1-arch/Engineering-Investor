@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, Button, Input, Select, Field, Modal, Notice, PageHeader, Empty } from '../ui.jsx';
 import { Swatches } from '../QuickAdd.jsx';
 import { fmtEur, accountBalance, parseStanje, skladZaNujnePrimere, uskladitevStanja, zacetnoZaStanje, ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL, PALETTE, uid, todayIso } from '../store.js';
-import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
+import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
 
 function emptyAccount() {
   return {
@@ -38,6 +38,7 @@ const VRSTA = {
 
 export default function Accounts({ state, dispatch }) {
   const [editing, setEditing] = useState(null);
+  useNamen('racun', (predloga) => setEditing({ ...emptyAccount(), ...predloga }));
 
   function save(e) {
     e.preventDefault();

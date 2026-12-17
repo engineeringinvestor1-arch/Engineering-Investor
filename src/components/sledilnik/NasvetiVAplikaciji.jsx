@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import { Button } from './ui.jsx';
 import { NASVETI } from './nasveti.js';
 
@@ -10,23 +10,41 @@ import { NASVETI } from './nasveti.js';
 export const NasvetiKontekst = createContext(null);
 export const useNasveti = () => useContext(NasvetiKontekst);
 
-// Kartica koraka: številka in ime, tvoja številka (children), "Naredi zdaj", po želji gumb na stran in vedno viden
-// gumb Izklopi nasvete, ki skrije vse kartice naenkrat (vklopiš jih na vrhu Vpogledov).
-export function NasvetKartica({ korak, children, pogled, gumb }) {
+// Klik na nasvet odpre mesto, kjer ga izvedeš (avtor, 17. 12. 2026). Kaj odpre, pove akcijaNasveta v store.js; stran
+// s tem kavljem odpre svoj obrazec z izpolnjenimi polji, ko namen pride do nje. V pravi aplikaciji ne naredi nič.
+export function useNamen(vrsta, odpri) {
+  const n = useNasveti();
+  const namen = n?.namen;
+  useEffect(() => {
+    if (!namen || namen.vrsta !== vrsta) return;
+    n.porabiNamen();
+    odpri(namen.predloga ?? {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [namen]);
+}
+
+// Kartica koraka: številka in ime, tvoja številka (children), "Naredi zdaj", gumb, ki odpre mesto za izvedbo, in vedno
+// viden gumb Izklopi nasvete, ki skrije vse kartice naenkrat (vklopiš jih na vrhu Vpogledov). Tudi dotik besedila
+// kartice izvede nasvet; gumb je tam za jasnost in za tipkovnico.
+export function NasvetKartica({ korak, children }) {
   const n = useNasveti();
   if (!n?.vklopljeni) return null;
   const nasvet = NASVETI[korak - 1];
+  const akcija = n.akcija(korak);
+  const izvedi = akcija ? () => n.izvedi(korak) : undefined;
   return (
     <div className="sl-nasvet-kartica sl-fadein">
-      <div className="sl-nasvet-kartica-glava">
-        <span className="sl-nasvet-st" aria-hidden="true">{korak}</span>
-        <span className="sl-nasvet-kartica-naslov">{nasvet.naslov}</span>
-        <span className="sl-nasvet-kartica-oznaka">Nasvet</span>
+      <div className={akcija ? 'sl-nasvet-kartica-telo sl-nasvet-kartica-telo--klik' : 'sl-nasvet-kartica-telo'} onClick={izvedi}>
+        <div className="sl-nasvet-kartica-glava">
+          <span className="sl-nasvet-st" aria-hidden="true">{korak}</span>
+          <span className="sl-nasvet-kartica-naslov">{nasvet.naslov}</span>
+          <span className="sl-nasvet-kartica-oznaka">Nasvet</span>
+        </div>
+        {children && <div className="sl-nasvet-kartica-vsebina">{children}</div>}
+        <div className="sl-nasvet-kartica-naredi"><strong>Naredi zdaj:</strong> {nasvet.naredi}</div>
       </div>
-      {children && <div className="sl-nasvet-kartica-vsebina">{children}</div>}
-      <div className="sl-nasvet-kartica-naredi"><strong>Naredi zdaj:</strong> {nasvet.naredi}</div>
       <div className="sl-nasvet-kartica-gumbi">
-        {pogled && <Button variant="secondary" size="sm" onClick={() => n.onNav(pogled)}>{gumb}</Button>}
+        {akcija && <Button size="sm" onClick={izvedi}>{akcija.gumb}</Button>}
         <Button variant="ghost" size="sm" onClick={n.izklopi}>Izklopi nasvete</Button>
       </div>
     </div>
