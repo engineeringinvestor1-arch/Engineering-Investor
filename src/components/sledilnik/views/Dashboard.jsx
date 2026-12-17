@@ -6,6 +6,7 @@ import { monthName, monthOverview, PRIVZETI_PREGLED, pregledPripomockov, preklop
 import { usePremikanje } from '../premikanje.js';
 import { ProgressBar } from '../charts.jsx';
 import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
+import OpomnikiPrenosov from '../OpomnikiPrenosov.jsx';
 import { dniOpazovanja, fmtEur, razdelitev503020 } from '../store.js';
 
 /**
@@ -72,6 +73,7 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <OpomnikiPrenosov state={state} dispatch={dispatch} />
       {monthBar}
       {quick}
       {ym === currentYm && <NasvetPregleda state={state} o={o} today={today} />}

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Card, Button, Input, Select, Field, Modal, PageHeader, Empty, Notice, Tag } from '../ui.jsx';
 import { CatIcon } from '../ikone.jsx';
 import { blockedRecurring, fmtEur, fmtDate, isoDay, nextOccurrence, redniStroskiNaMesec, todayIso, uid } from '../store.js';
-import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
+import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
+import OpomnikiPrenosov from '../OpomnikiPrenosov.jsx';
 
 const FREQS = [
   { id: 'monthly', label: 'Mesečno' },
@@ -48,6 +49,7 @@ export default function Recurring({ state, dispatch }) {
     setError('');
     setEditing(rule);
   }
+  useNamen('pravilo', (predloga) => open({ ...emptyRule(accounts[0]?.id), ...predloga }));
 
   function save(e) {
     e.preventDefault();
@@ -55,6 +57,9 @@ export default function Recurring({ state, dispatch }) {
     if (!editing.name.trim()) return setError('Vpiši ime.');
     if (!(amount > 0)) return setError('Vpiši znesek, večji od nič.');
     if (!editing.accountId) return setError('Izberi račun.');
+    const prenos = editing.type === 'transfer';
+    if (prenos && !editing.transferToAccountId) return setError('Izberi račun, na katerega preneseš.');
+    if (prenos && editing.transferToAccountId === editing.accountId) return setError('Računa morata biti različna.');
     if (!editing.nextDate) return setError('Izberi datum.');
     if (editing.nextDate < earliestStart()) return setError('Datum je lahko največ leto dni nazaj.');
     const rule = {
@@ -62,6 +67,9 @@ export default function Recurring({ state, dispatch }) {
       id: editing.id || uid(),
       name: editing.name.trim(),
       amount,
+      categoryId: prenos ? '' : editing.categoryId,
+      transferToAccountId: prenos ? editing.transferToAccountId : '',
+      nacin: prenos ? editing.nacin || 'opomnik' : undefined,
       // Dan, ki se ga pravilo drži: 31. gre februarja na 28., marca nazaj na 31.
       anchorDay: Number(editing.nextDate.slice(8, 10)),
     };
@@ -98,6 +106,7 @@ export default function Recurring({ state, dispatch }) {
         subtitle={`${state.recurring.length} pravil · mesečno neto ${fmtEur(-monthlyTotal)} · vpišejo se sami na svoj dan`}
         action={<Button size="sm" onClick={() => open(emptyRule(accounts[0]?.id))}>Novo pravilo</Button>}
       />
+      <OpomnikiPrenosov state={state} dispatch={dispatch} />
       <NasvetRednih recurring={state.recurring} onOdpri={(id) => { const r = state.recurring.find((x) => x.id === id); if (r) open({ ...r, amount: String(r.amount) }); }} />
 
       {blocked.length > 0 && (
@@ -119,7 +128,7 @@ export default function Recurring({ state, dispatch }) {
       {state.recurring.length === 0 ? (
         <Empty
           title="Še ni rednih stroškov"
-          description="Najemnina, naročnine, zavarovanje, kredit, plača: vpišeš enkrat, potem se vpisujejo sami na svoj dan."
+          description="Najemnina, naročnine, zavarovanje, kredit, plača, prenos na varčevanje: vpišeš enkrat, potem se vpisujejo sami na svoj dan."
           action={<Button onClick={() => open(emptyRule(accounts[0]?.id))}>Novo pravilo</Button>}
         />
       ) : (
@@ -128,20 +137,23 @@ export default function Recurring({ state, dispatch }) {
             {rules.map((r) => {
               const acc = state.accounts.find((a) => a.id === r.accountId);
               const cat = state.categories.find((c) => c.id === r.categoryId);
+              const prenos = r.type === 'transfer';
+              const na = prenos ? state.accounts.find((a) => a.id === r.transferToAccountId) : null;
+              const opomnik = prenos && r.nacin === 'opomnik';
               return (
                 <button key={r.id} type="button" className="sl-row" onClick={() => open({ ...r, amount: String(r.amount) })} style={{ opacity: r.active ? 1 : 0.55 }}>
-                  <CatIcon category={cat} type={r.type} />
+                  <CatIcon category={cat} type={r.type} kind={prenos ? 'transfer' : undefined} />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 0 }}>
                       <span className="sl-row-title">{r.name}</span>
                       {!r.active && <Tag>Pavza</Tag>}
                     </div>
                     <div className="sl-row-sub">
-                      {FREQS.find((f) => f.id === r.frequency)?.label} · {r.active ? `naslednjič ${fmtDate(r.nextDate)}` : 'se ne vpisuje'} · {acc?.name || 'brez računa'}{cat ? ` · ${cat.name}` : ''}
+                      {FREQS.find((f) => f.id === r.frequency)?.label} · {r.active ? `${opomnik ? 'opomnik' : 'naslednjič'} ${fmtDate(r.nextDate)}` : 'se ne vpisuje'} · {acc?.name || 'brez računa'}{prenos ? ` → ${na?.name || 'brez računa'}` : ''}{cat ? ` · ${cat.name}` : ''}
                     </div>
                   </div>
-                  <span className={`sl-row-amount${r.type === 'income' ? ' sl-in' : ''}`}>
-                    {r.type === 'income' ? '+' : '−'}{fmtEur(r.amount, true)}
+                  <span className={`sl-row-amount${r.type === 'income' ? ' sl-in' : ''}`} style={prenos ? { color: 'var(--sl-muted)' } : undefined}>
+                    {prenos ? '' : r.type === 'income' ? '+' : '−'}{fmtEur(r.amount, true)}
                   </span>
                 </button>
               );
@@ -150,7 +162,7 @@ export default function Recurring({ state, dispatch }) {
         </Card>
       )}
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Uredi pravilo' : 'Nov redni strošek ali prihodek'}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Uredi pravilo' : 'Novo redno pravilo'}>
         {editing && (
           <form onSubmit={save} className="sl-form">
             <Field label="Ime">
@@ -159,9 +171,10 @@ export default function Recurring({ state, dispatch }) {
             </Field>
             <div className="sl-form-2">
               <Field label="Vrsta">
-                <Select value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value, categoryId: '' })}>
+                <Select value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value, categoryId: '', nacin: e.target.value === 'transfer' ? editing.nacin || 'opomnik' : editing.nacin })}>
                   <option value="expense">Odhodek</option>
                   <option value="income">Prihodek</option>
+                  <option value="transfer">Prenos</option>
                 </Select>
               </Field>
               <Field label="Znesek (€)">
@@ -175,28 +188,52 @@ export default function Recurring({ state, dispatch }) {
                   {FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
                 </Select>
               </Field>
-              <Field label="Naslednji vpis">
+              <Field label={editing.type === 'transfer' && (editing.nacin || 'opomnik') === 'opomnik' ? 'Naslednji opomnik' : 'Naslednji vpis'}>
                 <Input type="date" required value={editing.nextDate} min={earliestStart()}
                   onChange={(e) => setEditing({ ...editing, nextDate: e.target.value })} />
               </Field>
             </div>
             <div className="sl-hint" style={{ marginTop: -4 }}>
-              Na ta dan se vpiše samo, potem po izbranem ritmu. Če izbereš datum v preteklosti, se vpišejo tudi zamujeni, največ za leto nazaj.
+              {editing.type === 'transfer' && (editing.nacin || 'opomnik') === 'opomnik'
+                ? 'Na ta dan te aplikacija opomni, potem po izbranem ritmu.'
+                : 'Na ta dan se vpiše samo, potem po izbranem ritmu. Če izbereš datum v preteklosti, se vpišejo tudi zamujeni, največ za leto nazaj.'}
             </div>
-            <Field label="Račun">
+            <Field label={editing.type === 'transfer' ? 'Iz računa' : 'Račun'}>
               <Select required value={editing.accountId}
                 onChange={(e) => setEditing({ ...editing, accountId: e.target.value })}>
                 <option value="">Izberi</option>
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </Select>
             </Field>
-            <Field label="Kategorija">
-              <Select value={editing.categoryId || ''}
-                onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}>
-                <option value="">Brez</option>
-                {cats.filter((c) => c.type === editing.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Select>
-            </Field>
+            {editing.type === 'transfer' ? (
+              <>
+                <Field label="Na račun">
+                  <Select required value={editing.transferToAccountId || ''}
+                    onChange={(e) => setEditing({ ...editing, transferToAccountId: e.target.value })}>
+                    <option value="">Izberi</option>
+                    {accounts.filter((a) => a.id !== editing.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </Select>
+                </Field>
+                {/* Avtor, 17. 12. 2026: opomnik, dokler prenos ni avtomatiziran na banki, potem se vpisuje sam. */}
+                <Field label="Kako se vpiše">
+                  <Select value={editing.nacin || 'opomnik'} onChange={(e) => setEditing({ ...editing, nacin: e.target.value })}>
+                    <option value="opomnik">Opomni me, potrdim sam</option>
+                    <option value="samodejno">Vpiše se samo (trajni nalog na banki)</option>
+                  </Select>
+                </Field>
+                <div className="sl-hint" style={{ marginTop: -4 }}>
+                  Dokler na banki nimaš trajnega naloga, izberi opomnik: na dan prenosa te aplikacija spomni, ti pa potrdiš, ko denar preneseš. Ko trajni nalog nastaviš, izberi Vpiše se samo.
+                </div>
+              </>
+            ) : (
+              <Field label="Kategorija">
+                <Select value={editing.categoryId || ''}
+                  onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}>
+                  <option value="">Brez</option>
+                  {cats.filter((c) => c.type === editing.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
+              </Field>
+            )}
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.9rem' }}>
               <input type="checkbox" checked={editing.active} style={{ width: 18, height: 18, accentColor: 'var(--sl-accent)' }}
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })} />

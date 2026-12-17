@@ -20,6 +20,7 @@ export const NASVETI = [
     naslov: 'Najprej plačaj sebi',
     vsebina: ['Varčuj na dan plače, ne s tistim, kar ostane konec meseca (ponavadi ne ostane nič).'],
     naredi: 'nastavi trajni nalog za dan po plači.',
+    pogled: 'ponavljajoce', gumb: 'Odpri Redne stroške',
   },
   {
     naslov: 'Zgradi sklad za nujne primere',
@@ -47,6 +48,7 @@ export const NASVETI = [
     naslov: 'Pravilo 48 ur',
     vsebina: ['Pri nenačrtovanem nakupu nad 50 € počakaj dva dni in ga medtem daj na seznam želja. Pogosto želja mine sama.'],
     naredi: 'ustvari svoj seznam želja.',
+    pogled: 'zelje', gumb: 'Odpri Seznam želja',
   },
   {
     naslov: 'Daj denarju nalogo',

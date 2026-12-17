@@ -2,7 +2,7 @@
  * Money tracker reducer. Plain JS (no JSX) so it can be tested with `node --test`.
  */
 
-import { postDueRecurring, rememberPayee, withPayees } from './store.js';
+import { postDueRecurring, potrdiOpomnik, rememberPayee, withPayees } from './store.js';
 import { demoData, removeDemo } from './demo.js';
 
 export function reducer(state, action) {
@@ -76,6 +76,17 @@ export function reducer(state, action) {
       return { ...state, recurring: state.recurring.map((r) => r.id === action.rule.id ? action.rule : r) };
     case 'recurring/remove':
       return { ...state, recurring: state.recurring.filter((r) => r.id !== action.id) };
+    // Opomnik za redni prenos: preneseno ali preskoči (store.js potrdiOpomnik).
+    case 'recurring/potrdi':
+      return potrdiOpomnik(state, action.id, action.today, action.preneseno);
+
+    // Seznam želja; kopija iz časa pred njim seznama nima.
+    case 'zelja/add':
+      return { ...state, zelje: [...(state.zelje ?? []), action.zelja] };
+    case 'zelja/update':
+      return { ...state, zelje: (state.zelje ?? []).map((z) => (z.id === action.zelja.id ? action.zelja : z)) };
+    case 'zelja/remove':
+      return { ...state, zelje: (state.zelje ?? []).filter((z) => z.id !== action.id) };
 
     default:
       return state;

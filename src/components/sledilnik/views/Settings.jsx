@@ -12,7 +12,7 @@ function emptyCategory(type = 'expense') {
 }
 
 // Različica aplikacije: ob vsaki objavi enaka številki predpomnilnika v public/aplikacija/sw.js.
-const RAZLICICA = '17 (17. 12. 2026)';
+const RAZLICICA = '18 (17. 12. 2026)';
 
 // Brskalnik, v katerem teče aplikacija. Samsung Internet in Edge se predstavita tudi kot Chrome, zato najprej.
 function brskalnik() {
@@ -140,7 +140,7 @@ export default function Settings({ state, dispatch, onKopija }) {
           <input ref={fileRef} type="file" accept="application/json,.json" onChange={handleImportFile} style={{ display: 'none' }} />
         </div>
         <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: '6px 16px', fontSize: '0.8rem', color: 'var(--sl-muted)' }}>
-          {[['Računi', state.accounts.length], ['Kategorije', state.categories.length], ['Transakcije', state.transactions.length], ['Cilji', state.goals.length], ['Pravila', state.recurring.length]].map(([k, v]) => (
+          {[['Računi', state.accounts.length], ['Kategorije', state.categories.length], ['Transakcije', state.transactions.length], ['Cilji', state.goals.length], ['Pravila', state.recurring.length], ['Želje', (state.zelje ?? []).length]].map(([k, v]) => (
             <span key={k}>{k} <strong className="sl-num" style={{ color: 'var(--sl-ink)', fontWeight: 500 }}>{v}</strong></span>
           ))}
         </div>

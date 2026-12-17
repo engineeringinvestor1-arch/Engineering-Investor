@@ -4,7 +4,6 @@ import { CatIcon } from '../ikone.jsx';
 import { fmtEur, findPayee, todayIso, uid } from '../store.js';
 import QuickAdd from '../QuickAdd.jsx';
 import SlikeRacuna from '../SlikeRacuna.jsx';
-import { useNamen } from '../NasvetiVAplikaciji.jsx';
 
 const slik = (n) => (n === 1 ? 'slika računa' : n === 2 ? '2 sliki računa' : n <= 4 ? `${n} slike računa` : `${n} slik računa`);
 
@@ -42,7 +41,6 @@ const PRAZEN_FILTER = { type: 'all', accountId: 'all', categoryId: 'all', from: 
 
 export default function Transactions({ state, dispatch, quickAdd = true }) {
   const [editing, setEditing] = useState(null);
-  useNamen('prenos', (predloga) => setEditing({ ...emptyTx(), ...predloga }));
   const [filter, setFilter] = useState(PRAZEN_FILTER);
 
   const accountsAlive = state.accounts.filter((a) => !a.archived);

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, akcijaNasveta, mesecniStolpci, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, akcijaNasveta, danPoPlaci, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -617,7 +617,7 @@ test('vpogledi: deset korakov z nalogo, brez dolgih pomišljajev, gumbi le na ob
   for (const n of NASVETI) {
     assert.ok(n.naslov && n.naredi && n.vsebina.length, n.naslov);
     assert.ok(!JSON.stringify(n).includes('—'), `brez dolgega pomišljaja: ${n.naslov}`);
-    if (n.pogled) assert.ok(['proracun', 'ponavljajoce', 'cilji', 'analiza', 'transakcije'].includes(n.pogled) && n.gumb, n.naslov);
+    if (n.pogled) assert.ok(['proracun', 'ponavljajoce', 'cilji', 'analiza', 'transakcije', 'zelje'].includes(n.pogled) && n.gumb, n.naslov);
   }
   assert.equal(OPOMBA, 'Izobraževalna vsebina, ne osebni finančni nasvet.');
 });
@@ -699,8 +699,11 @@ test('nasvet ob kliku odpre mesto v aplikaciji, kjer ga izvedeš, z izpolnjenim 
   assert.deepEqual(akcijaNasveta(2, s, danes, 'proracun').namen, { vrsta: 'meja', predloga: { categoryId: druga.id } });
   const zMejo = { ...s, budgets: [{ id: 'b', categoryId: druga.id, monthlyLimit: 200 }] };
   assert.equal(akcijaNasveta(2, zMejo, danes, 'proracun').namen.predloga.categoryId, prva.id);
-  // 3: prenos 10 % prihodkov tega meseca s TRR na varčevalni račun
-  assert.deepEqual(akcijaNasveta(3, s, danes, 'pregled'), { gumb: 'Prenesi na Varčevanje', pogled: 'transakcije', namen: { vrsta: 'prenos', predloga: { type: 'transfer', amount: '215', accountId: trr.id, transferToAccountId: varc.id, notes: 'Najprej plačaj sebi' } } });
+  // 3: redni prenos 10 % prihodkov s TRR na varčevalni račun dan po plači, z opomnikom (avtor, 17. 12. 2026)
+  assert.deepEqual(akcijaNasveta(3, s, danes, 'pregled'), { gumb: 'Nastavi redni prenos', pogled: 'ponavljajoce', namen: { vrsta: 'pravilo', predloga: { name: 'Najprej sebi', type: 'transfer', amount: '215', accountId: trr.id, transferToAccountId: varc.id, frequency: 'monthly', nextDate: '2027-01-06', nacin: 'opomnik' } } });
+  const sPrenosom = { ...s, recurring: [{ id: 'x', type: 'transfer', active: true, accountId: trr.id, transferToAccountId: varc.id }] };
+  assert.deepEqual(akcijaNasveta(3, sPrenosom, danes, 'pregled'), { gumb: 'Odpri Redne stroške', pogled: 'ponavljajoce' });
+  assert.equal(akcijaNasveta(3, sPrenosom, danes, 'ponavljajoce'), null);
   const brezVarcevanja = { ...s, accounts: s.accounts.filter((a) => a.type !== 'savings') };
   assert.deepEqual(akcijaNasveta(3, brezVarcevanja, danes).namen, { vrsta: 'racun', predloga: { name: 'Varčevanje', type: 'savings' } });
   // 4: najprej račun za sklad, nato cilj zanj, potem samo Cilji; prenos iz koraka 3 ne gre na sklad
@@ -715,11 +718,11 @@ test('nasvet ob kliku odpre mesto v aplikaciji, kjer ga izvedeš, z izpolnjenim 
   assert.deepEqual(akcijaNasveta(5, s, danes).namen, { vrsta: 'racun', predloga: { type: 'loan', notes: 'Obrestna mera: ' } });
   assert.deepEqual(akcijaNasveta(8, s, danes).namen, { vrsta: 'cilj', predloga: {} });
   assert.equal(akcijaNasveta(10, s, danes).namen.vrsta, 'cilj');
-  // 6 in 9 odpreta stran; na njej gumba ni. 7 (seznam želja) v aplikaciji nima mesta.
+  // 6 in 9 odpreta stran; na njej gumba ni. 7 odpre novo željo.
   assert.deepEqual(akcijaNasveta(6, s, danes, 'pregled'), { gumb: 'Odpri Redne stroške', pogled: 'ponavljajoce' });
   assert.equal(akcijaNasveta(6, s, danes, 'ponavljajoce'), null);
   assert.deepEqual(akcijaNasveta(9, s, danes, 'pregled'), { gumb: 'Odpri Analizo', pogled: 'analiza' });
-  assert.equal(akcijaNasveta(7, s, danes), null);
+  assert.deepEqual(akcijaNasveta(7, s, danes, 'pregled'), { gumb: 'Zapiši željo', pogled: 'zelje', namen: { vrsta: 'zelja' } });
   // Redni stroški imajo id, da nasvet odpre pravilo.
   assert.equal(redniStroskiNaMesec([{ id: 'n', name: 'Netflix', type: 'expense', amount: 14, frequency: 'monthly', active: true }]).postavke[0].id, 'n');
 });
@@ -740,4 +743,78 @@ test('graf Meseci: vsi meseci od prvega vnosa do danes, izbrani mesec ne skrije 
   // Izbrani mesec pred prvim vnosom ali v prihodnosti je tudi v grafu.
   assert.equal(mesecniStolpci(vnosi, '2026-12', '2026-01')[0].ym, '2026-01');
   assert.equal(mesecniStolpci(vnosi, '2026-12', '2027-02').at(-1).ym, '2027-02');
+});
+
+test('redni prenos: z opomnikom ga potrdiš sam, ko je trajni nalog na banki, se vpiše sam', () => {
+  // Avtor 17. 12. 2026: "bi uporabnika spomnil da more preložit in uporabnik samo potrdi če je to naredil ... ko pa
+  // to avtomatizira na banki lahko preklopi na to da mu tudi v aplikaciji samo prenaša".
+  const s = freshState();
+  const trr = s.accounts.find((a) => a.type === 'checking');
+  const varc = s.accounts.find((a) => a.type === 'savings');
+  const pravilo = { id: 'r1', name: 'Najprej sebi', type: 'transfer', amount: 200, accountId: trr.id, transferToAccountId: varc.id, frequency: 'monthly', nextDate: '2026-12-06', anchorDay: 6, active: true, nacin: 'opomnik' };
+  const st = { ...s, recurring: [pravilo] };
+
+  // Opomnik se ne vpiše sam, pokaže se od dneva prenosa naprej.
+  assert.equal(postDueRecurring(st, '2026-12-17').posted.length, 0);
+  assert.deepEqual(opomnikiPrenosov(st, '2026-12-17').map((r) => r.id), ['r1']);
+  assert.equal(opomnikiPrenosov(st, '2026-12-05').length, 0);
+
+  // Preneseno: prenos z današnjim datumom, naslednji opomnik čez mesec.
+  const po = reducer(st, { type: 'recurring/potrdi', id: 'r1', today: '2026-12-17', preneseno: true });
+  const t = po.transactions.at(-1);
+  assert.deepEqual([t.type, t.amount, t.accountId, t.transferToAccountId, t.date, t.recurringId, t.categoryId], ['transfer', 200, trr.id, varc.id, '2026-12-17', 'r1', null]);
+  assert.equal(po.recurring[0].nextDate, '2027-01-06');
+  assert.equal(opomnikiPrenosov(po, '2026-12-17').length, 0);
+  assert.equal(accountBalance(po, varc.id), 200);
+
+  // Preskoči: nič se ne vpiše, datum gre naprej.
+  const preskok = reducer(st, { type: 'recurring/potrdi', id: 'r1', today: '2026-12-17', preneseno: false });
+  assert.equal(preskok.transactions.length, 0);
+  assert.equal(preskok.recurring[0].nextDate, '2027-01-06');
+
+  // Samodejno (trajni nalog na banki): vpiše se sam kot prenos, opomnika ni.
+  const samo = { ...st, recurring: [{ ...pravilo, nacin: 'samodejno' }] };
+  const { posted } = postDueRecurring(samo, '2026-12-17');
+  assert.deepEqual(posted.map((p) => [p.type, p.transferToAccountId, p.categoryId, p.date]), [['transfer', varc.id, null, '2026-12-06']]);
+  assert.equal(opomnikiPrenosov(samo, '2026-12-17').length, 0);
+
+  // Ciljnega računa ni več: nič se ne vpiše, pravilo je med tistimi, ki jih ni bilo mogoče vpisati.
+  const brezCilja = { ...st, recurring: [{ ...pravilo, nacin: 'samodejno', transferToAccountId: 'izbrisan' }] };
+  assert.equal(postDueRecurring(brezCilja, '2026-12-17').posted.length, 0);
+  assert.equal(blockedRecurring(brezCilja, '2026-12-17').length, 1);
+  assert.equal(opomnikiPrenosov({ ...brezCilja, recurring: [{ ...pravilo, transferToAccountId: 'izbrisan' }] }, '2026-12-17').length, 0);
+});
+
+test('dan po plači: naslednji dan po zadnjem prihodku, ta ali naslednji mesec', () => {
+  const prihodek = (date) => tx({ id: date, type: 'income', date, amount: 2000 });
+  assert.equal(danPoPlaci([prihodek('2026-12-05')], '2026-12-17'), '2027-01-06');
+  assert.equal(danPoPlaci([prihodek('2026-11-25')], '2026-12-17'), '2026-12-26');
+  // Plača zadnji dan v mesecu: prenos 1. v mesecu.
+  assert.equal(danPoPlaci([prihodek('2026-11-30')], '2026-12-17'), '2027-01-01');
+  // Šteje zadnji prihodek; brez prihodkov danes.
+  assert.equal(danPoPlaci([prihodek('2026-11-25'), prihodek('2026-12-10')], '2026-12-17'), '2027-01-11');
+  assert.equal(danPoPlaci([], '2026-12-17'), '2026-12-17');
+});
+
+test('seznam želja: odločiš se po 48 urah, opuščene štejejo kot prihranek', () => {
+  const z = { id: 'z', ime: 'Slušalke', znesek: 120, dodano: '2026-12-17T10:00:00.000Z', stanje: 'caka' };
+  assert.deepEqual(stanjeZelje(z, Date.parse('2026-12-17T10:00:00Z')), { preostaloUr: 48, lahko: false });
+  assert.deepEqual(stanjeZelje(z, Date.parse('2026-12-18T16:30:00Z')), { preostaloUr: 18, lahko: false });
+  assert.deepEqual(stanjeZelje(z, Date.parse('2026-12-19T10:00:00Z')), { preostaloUr: 0, lahko: true });
+  // Ura naprave malo zaostaja za časom zapisa: nikoli več kot 48 ur (prej "čez 49 ur").
+  assert.deepEqual(stanjeZelje(z, Date.parse('2026-12-17T09:30:00Z')), { preostaloUr: 48, lahko: false });
+  assert.equal(prihranjenoZZeljami([
+    { ...z, stanje: 'opusceno' }, { ...z, id: 'b', stanje: 'opusceno', znesek: null }, { ...z, id: 'c', stanje: 'kupljeno', znesek: 50 }, { ...z, id: 'd', znesek: 30 },
+  ]), 120);
+
+  // Deluje tudi na kopiji iz časa pred seznamom želja (brez zelje).
+  const brez = { ...freshState() };
+  delete brez.zelje;
+  let st = reducer(brez, { type: 'zelja/add', zelja: z });
+  assert.equal(st.zelje.length, 1);
+  st = reducer(st, { type: 'zelja/update', zelja: { ...z, stanje: 'kupljeno', odlocitev: '2026-12-19' } });
+  assert.equal(st.zelje[0].stanje, 'kupljeno');
+  st = reducer(st, { type: 'zelja/remove', id: 'z' });
+  assert.equal(st.zelje.length, 0);
+  assert.deepEqual(stanjeIzShrambe(JSON.stringify({ ...brez })).zelje, []);
 });

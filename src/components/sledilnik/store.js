@@ -90,6 +90,7 @@ export function freshState() {
     budgets: [],
     goals: [],
     recurring: [],
+    zelje: [],
     settings: {
       currency: 'EUR',
       locale: 'sl-SI',
@@ -246,8 +247,16 @@ export function excelSheets(state) {
     Pogostost: pogostost[r.frequency] ?? r.frequency,
     'Naslednji vpis': r.nextDate ?? '',
     Kategorija: catById[r.categoryId]?.name ?? '',
-    Račun: accById[r.accountId] ?? '',
-    Stanje: r.active ? 'Aktivno' : 'Pavza',
+    Račun: r.type === 'transfer' ? `${accById[r.accountId] ?? ''} → ${accById[r.transferToAccountId] ?? ''}` : accById[r.accountId] ?? '',
+    Stanje: !r.active ? 'Pavza' : r.type === 'transfer' && r.nacin === 'opomnik' ? 'Aktivno, z opomnikom' : 'Aktivno',
+  }));
+
+  const odlocitev = { caka: 'Čaka', kupljeno: 'Kupljeno', opusceno: 'Ne potrebujem' };
+  const zelje = (state.zelje ?? []).map((z) => ({
+    Želja: z.ime,
+    'Cena (EUR)': z.znesek == null ? '' : Number(z.znesek) || 0,
+    Zapisano: (z.dodano ?? '').slice(0, 10),
+    Odločitev: odlocitev[z.stanje] ?? '',
   }));
 
   // Pregled po mesecih na prvem listu, najnovejši zgoraj (avtor, 21. 10. 2026: "excel pregledni obliki").
@@ -269,6 +278,7 @@ export function excelSheets(state) {
     { name: 'Računi', rows: racuni },
     { name: 'Proračun', rows: proracun },
     { name: 'Redni stroški', rows: redni },
+    { name: 'Seznam želja', rows: zelje },
   ].filter((sheet) => sheet.rows.length > 0);
 }
 
@@ -474,13 +484,15 @@ export function postDueRecurring(state, today) {
   const accountIds = new Set((state.accounts ?? []).map((acc) => acc.id));
   const recurring = (state.recurring ?? []).map((rule) => {
     if (!rule.active || !rule.nextDate || rule.nextDate > today) return rule;
-    if (!accountIds.has(rule.accountId) || !(Number(rule.amount) > 0)) return rule;
+    // Prenos z opomnikom se ne vpiše sam: uporabnik ga potrdi, ko denar res prenese (opomnikiPrenosov).
+    if (rule.type === 'transfer' && rule.nacin === 'opomnik') return rule;
+    if (!accountIds.has(rule.accountId) || !(Number(rule.amount) > 0) || brezCiljaPrenosa(rule, accountIds)) return rule;
     const r = { ...rule, anchorDay: rule.anchorDay ?? Number(rule.nextDate.slice(8, 10)) };
     let next = r.nextDate;
     for (let n = 0; next <= today && n < MAX_CATCH_UP; n++) {
       posted.push({
         id: uid(), date: next, type: r.type, amount: Number(r.amount),
-        accountId: r.accountId, transferToAccountId: '', categoryId: r.categoryId || null,
+        accountId: r.accountId, transferToAccountId: r.type === 'transfer' ? r.transferToAccountId : '', categoryId: r.type === 'transfer' ? null : r.categoryId || null,
         payee: r.name, notes: 'Vpisano samodejno (redno)', tags: ['recurring'], recurringId: r.id,
         ...(r.demo ? { demo: true } : {}),
       });
@@ -497,7 +509,50 @@ export function postDueRecurring(state, today) {
 export function blockedRecurring(state, today) {
   const accountIds = new Set((state.accounts ?? []).map((acc) => acc.id));
   return (state.recurring ?? []).filter((r) => r.active && r.nextDate && r.nextDate <= today
-    && (!accountIds.has(r.accountId) || !(Number(r.amount) > 0)));
+    && (!accountIds.has(r.accountId) || !(Number(r.amount) > 0) || brezCiljaPrenosa(r, accountIds)));
+}
+
+// Redni prenos med računi (avtor, 17. 12. 2026: "bi uporabnika spomnil da more preložit in uporabnik samo potrdi če
+// je to naredil (če tega še ni avtomatiziral) ko pa to avtomatizira na banki lahko preklopi na to da mu tudi v
+// aplikaciji samo prenaša"). nacin: 'opomnik' (potrdiš sam) ali 'samodejno' (vpiše se sam kot drugi redni stroški).
+function brezCiljaPrenosa(rule, accountIds) {
+  return rule.type === 'transfer' && (!accountIds.has(rule.transferToAccountId) || rule.transferToAccountId === rule.accountId);
+}
+
+// Prenosi z opomnikom, ki so na vrsti: od dneva prenosa naprej, dokler jih ne potrdiš ali preskočiš.
+export function opomnikiPrenosov(state, today) {
+  const accountIds = new Set((state.accounts ?? []).map((acc) => acc.id));
+  return (state.recurring ?? [])
+    .filter((r) => r.active && r.type === 'transfer' && r.nacin === 'opomnik' && r.nextDate && r.nextDate <= today
+      && accountIds.has(r.accountId) && Number(r.amount) > 0 && !brezCiljaPrenosa(r, accountIds))
+    .sort((a, b) => a.nextDate.localeCompare(b.nextDate));
+}
+
+// Potrditev opomnika: preneseno vpiše prenos z današnjim datumom, sicer se ta prenos preskoči. V obeh primerih gre
+// pravilo na naslednji datum; če je zamujenih več, se naslednji opomnik pokaže takoj.
+export function potrdiOpomnik(state, id, today, preneseno) {
+  const rule = (state.recurring ?? []).find((r) => r.id === id);
+  if (!rule) return state;
+  const r = { ...rule, anchorDay: rule.anchorDay ?? Number(rule.nextDate.slice(8, 10)) };
+  const recurring = state.recurring.map((x) => (x.id === id ? { ...r, nextDate: nextOccurrence(r, r.nextDate) } : x));
+  if (!preneseno) return { ...state, recurring };
+  const prenos = {
+    id: uid(), date: today, type: 'transfer', amount: Number(r.amount),
+    accountId: r.accountId, transferToAccountId: r.transferToAccountId, categoryId: null,
+    payee: r.name, notes: 'Prenos po opomniku (redno)', tags: ['recurring'], recurringId: r.id,
+  };
+  return { ...state, recurring, transactions: [...state.transactions, prenos] };
+}
+
+// Dan po plači (korak 3, trajni nalog): dan za zadnjim prihodkom, letos ta mesec ali, če je že minil, naslednji.
+export function danPoPlaci(transactions, danes) {
+  const zadnji = (transactions ?? []).filter((t) => t.type === 'income').map((t) => t.date).sort().at(-1);
+  if (!zadnji) return danes;
+  const [y, m, d] = zadnji.split('-').map(Number);
+  const dan = new Date(Date.UTC(y, m - 1, d + 1)).getUTCDate();
+  const datum = (ym) => `${ym}-${pad2(Math.min(dan, daysInMonthKey(ym)))}`;
+  const taMesec = datum(danes.slice(0, 7));
+  return taMesec >= danes ? taMesec : datum(shiftMonth(danes.slice(0, 7), 1));
 }
 
 /* ---------- pregled meseca ---------- */
@@ -971,7 +1026,7 @@ export function mesecnoZaCilj(goal, danes) {
 // Prototip z nasveti (avtor, 17. 12. 2026: "če želiš nasvet izvesti te s klikom nanje nesejo v ta del aplikacije kjer
 // to tudi lahko izvedeš"): kaj odpre gumb pri koraku. pogled je stran aplikacije, namen pa obrazec, ki se na njej odpre
 // z že izpolnjenimi polji (vnos, racun, cilj, prenos, meja). zdaj je stran, na kateri si; korak, ki samo odpre stran,
-// na njej ne ponudi ničesar. Korak 7 (seznam želja) v aplikaciji nima mesta, zato je brez gumba.
+// na njej ne ponudi ničesar.
 export function akcijaNasveta(korak, state, danes, zdaj = '') {
   const racuni = state.accounts.filter((a) => !a.archived);
   const jeSklad = (ime) => /sklad|nujn/i.test(ime ?? '');
@@ -995,11 +1050,13 @@ export function akcijaNasveta(korak, state, danes, zdaj = '') {
       const varcevalni = racuni.filter((a) => a.type === 'savings');
       const na = varcevalni.find((a) => !jeSklad(a.name)) ?? varcevalni[0];
       if (!na) return { gumb: 'Odpri varčevalni račun', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { name: 'Varčevanje', type: 'savings' } } };
+      const naVarcevanje = new Set(varcevalni.map((a) => a.id));
+      if ((state.recurring ?? []).some((r) => r.active && r.type === 'transfer' && naVarcevanje.has(r.transferToAccountId))) return stran('ponavljajoce', 'Odpri Redne stroške');
       const iz = racuni.find((a) => a.type === 'checking') ?? racuni.find((a) => a.id !== na.id);
       const prihodki = monthTotals(state.transactions, ym).income || monthTotals(state.transactions, shiftMonth(ym, -1)).income;
       return {
-        gumb: `Prenesi na ${na.name}`, pogled: 'transakcije',
-        namen: { vrsta: 'prenos', predloga: { type: 'transfer', amount: prihodki ? String(round2(prihodki * 0.1)) : '', accountId: iz?.id ?? '', transferToAccountId: na.id, notes: 'Najprej plačaj sebi' } },
+        gumb: 'Nastavi redni prenos', pogled: 'ponavljajoce',
+        namen: { vrsta: 'pravilo', predloga: { name: 'Najprej sebi', type: 'transfer', amount: prihodki ? String(round2(prihodki * 0.1)) : '', accountId: iz?.id ?? '', transferToAccountId: na.id, frequency: 'monthly', nextDate: danPoPlaci(state.transactions, danes), nacin: 'opomnik' } },
       };
     }
     case 4: {
@@ -1012,9 +1069,21 @@ export function akcijaNasveta(korak, state, danes, zdaj = '') {
     }
     case 5: return { gumb: 'Vpiši dolg', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { type: 'loan', notes: 'Obrestna mera: ' } } };
     case 6: return stran('ponavljajoce', 'Odpri Redne stroške');
+    case 7: return { gumb: 'Zapiši željo', pogled: 'zelje', namen: { vrsta: 'zelja' } };
     case 8: return { gumb: 'Dodaj cilj', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: {} } };
     case 9: return stran('analiza', 'Odpri Analizo');
     case 10: return { gumb: 'Zapiši cilj naložbe', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: { notes: 'Za kaj vlagam in koliko let denarja ne bom potreboval: ' } } };
     default: return null;
   }
+}
+
+// Seznam želja (korak 7, pravilo 48 ur; avtor, 17. 12. 2026: "seznam želja lahko dodaš"). Želja čaka 48 ur od
+// zapisa, potem se odločiš: kupljeno ali ne potrebujem. Opuščene z ceno so prihranek.
+export const ZELJA_UR = 48;
+export function stanjeZelje(zelja, zdajMs) {
+  const minilo = (zdajMs - Date.parse(zelja.dodano)) / 3600000;
+  return { preostaloUr: Math.min(ZELJA_UR, Math.max(0, Math.ceil(ZELJA_UR - minilo))), lahko: minilo >= ZELJA_UR };
+}
+export function prihranjenoZZeljami(zelje) {
+  return round2((zelje ?? []).filter((z) => z.stanje === 'opusceno').reduce((s, z) => s + (Number(z.znesek) || 0), 0));
 }

@@ -16,6 +16,7 @@ import Reports from './views/Reports.jsx';
 import Recurring from './views/Recurring.jsx';
 import Insights from './views/Insights.jsx';
 import Settings from './views/Settings.jsx';
+import Zelje from './views/Zelje.jsx';
 import { spremljajSistem } from './tema.js';
 import { pocistiSlike, slikeZaKopijo } from './slike.js';
 
@@ -32,6 +33,7 @@ const NAV = [
   { id: 'porocila',    label: 'Poročila',    icon: 'chart',     more: true },
   { id: 'racuni',      label: 'Računi',      icon: 'card',      more: true },
   { id: 'cilji',       label: 'Cilji',       icon: 'target',    more: true },
+  { id: 'zelje',       label: 'Seznam želja', icon: 'heart',    more: true },
   { id: 'vpogledi',    label: 'Vpogledi',    icon: 'lightbulb', more: true },
   { id: 'nastavitve',  label: 'Nastavitve',  icon: 'settings',  more: true },
 ];
@@ -54,6 +56,7 @@ const ICONS = {
   table:     <><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" /><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10" /></>,
   shield:    <><path d="M12 3 4.75 6v5.5c0 4.5 3.1 8.2 7.25 9.5 4.15-1.3 7.25-5 7.25-9.5V6z" /><path d="m9 12 2.2 2.2L15.5 10" /></>,
   chevron:   <path d="m9.5 6 6 6-6 6" />,
+  heart:     <path d="M12 20s-7.5-4.5-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.5 12 20 12 20z" />,
 };
 
 function NavIcon({ name, size = 20 }) {
@@ -164,6 +167,7 @@ function MoneyTrackerInner({ prototip }) {
       case 'racuni':       return <Accounts state={state} dispatch={dispatch} />;
       case 'proracun':     return <Budget state={state} dispatch={dispatch} />;
       case 'cilji':        return <Goals state={state} dispatch={dispatch} />;
+      case 'zelje':        return <Zelje state={state} dispatch={dispatch} />;
       case 'porocila':     return <Reports state={state} />;
       case 'ponavljajoce': return <Recurring state={state} dispatch={dispatch} />;
       case 'vpogledi':     return <Insights onNav={go} />;
