@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, akcijaNasveta, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, akcijaNasveta, meseciAnalize, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -722,4 +722,19 @@ test('nasvet ob kliku odpre mesto v aplikaciji, kjer ga izvedeš, z izpolnjenim 
   assert.equal(akcijaNasveta(7, s, danes), null);
   // Redni stroški imajo id, da nasvet odpre pravilo.
   assert.equal(redniStroskiNaMesec([{ id: 'n', name: 'Netflix', type: 'expense', amount: 14, frequency: 'monthly', active: true }]).postavke[0].id, 'n');
+});
+
+test('Analiza: meseci za drsenje so od prvega vnosa ali vsaj leto nazaj do tega meseca', () => {
+  // Brez vnosov ali z novejšimi vnosi: zadnjih 12 mesecev, da so dosegljivi vsi stolpci grafa Meseci.
+  const leto = meseciAnalize([], '2026-12');
+  assert.equal(leto.length, 12);
+  assert.equal(leto[0], '2026-01');
+  assert.equal(leto[11], '2026-12');
+  assert.deepEqual(meseciAnalize([tx({ date: '2026-10-03' })], '2026-12'), leto);
+  // Starejši vnosi: od meseca prvega vnosa, tudi čez leto meje.
+  const daljse = meseciAnalize([tx({ date: '2026-05-01' }), tx({ id: 'b', date: '2025-06-30' })], '2026-12');
+  assert.equal(daljse[0], '2025-06');
+  assert.equal(daljse.length, 19);
+  // Vnosi v prihodnosti ne dodajo mesecev za ta mesec.
+  assert.equal(meseciAnalize([tx({ date: '2027-02-01' })], '2026-12').at(-1), '2026-12');
 });
