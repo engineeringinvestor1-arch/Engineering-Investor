@@ -20,7 +20,7 @@ function emptyGoal() {
 
 export default function Goals({ state, dispatch }) {
   const [editing, setEditing] = useState(null);
-  useNamen('cilj', (predloga) => setEditing({ ...emptyGoal(), ...predloga }));
+  useNamen('cilj', (predloga) => setEditing({ ...emptyGoal(), ...predloga }), !!editing);
 
   function save(e) {
     e.preventDefault();

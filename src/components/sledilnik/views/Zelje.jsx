@@ -25,7 +25,7 @@ export default function Zelje({ state, dispatch }) {
     return () => clearInterval(t);
   }, []);
   const zdaj = Date.now();
-  useNamen('zelja', () => setEditing(prazna()));
+  useNamen('zelja', () => setEditing(prazna()), !!editing);
 
   const cakajo = zelje.filter((z) => z.stanje === 'caka').sort((a, b) => a.dodano.localeCompare(b.dodano));
   const odlocene = zelje.filter((z) => z.stanje !== 'caka').sort((a, b) => String(b.odlocitev).localeCompare(String(a.odlocitev)));

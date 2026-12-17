@@ -1077,6 +1077,19 @@ export function akcijaNasveta(korak, state, danes, zdaj = '') {
   }
 }
 
+// Kdaj je korak izveden (avtor, 17. 12. 2026: "odstrani se samo ko ga končaš ali pa zapreš nasvete"): ko shraniš
+// obrazec, ki ga je odprl nasvet, z dejanjem iz "Naredi zdaj". Koraki, ki trajajo (1 opazovanje, 2 proračun,
+// 6 naročnine, 9 tedenski pregled), se končajo z oznako Opravljeno v Vpogledih.
+const KONCA_NASVET = {
+  3: (a) => a.type === 'recurring/add' && a.rule?.type === 'transfer',
+  4: (a) => a.type === 'account/add',
+  5: (a) => a.type === 'account/add',
+  7: (a) => a.type === 'zelja/add',
+  8: (a) => a.type === 'goal/add',
+  10: (a) => a.type === 'goal/add',
+};
+export const koncaNasvet = (korak, action) => Boolean(KONCA_NASVET[korak]?.(action));
+
 // Seznam želja (korak 7, pravilo 48 ur; avtor, 17. 12. 2026: "seznam želja lahko dodaš"). Želja čaka 48 ur od
 // zapisa, potem se odločiš: kupljeno ali ne potrebujem. Opuščene z ceno so prihranek.
 export const ZELJA_UR = 48;

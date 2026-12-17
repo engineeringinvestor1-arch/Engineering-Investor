@@ -49,7 +49,7 @@ export default function Recurring({ state, dispatch }) {
     setError('');
     setEditing(rule);
   }
-  useNamen('pravilo', (predloga) => open({ ...emptyRule(accounts[0]?.id), ...predloga }));
+  useNamen('pravilo', (predloga) => open({ ...emptyRule(accounts[0]?.id), ...predloga }), !!editing);
 
   function save(e) {
     e.preventDefault();

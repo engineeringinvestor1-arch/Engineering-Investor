@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import './sledilnik.css';
-import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate, nastaviKljucShrambe, pripraviPrototip, akcijaNasveta, KLJUC_PROTOTIP } from './store.js';
+import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate, nastaviKljucShrambe, pripraviPrototip, akcijaNasveta, koncaNasvet, KLJUC_PROTOTIP } from './store.js';
 import { NasvetiKontekst } from './NasvetiVAplikaciji.jsx';
 import { reducer } from './reducer.js';
 import { hasDemo } from './demo.js';
@@ -92,6 +92,10 @@ function MoneyTrackerInner({ prototip }) {
   const [kopija, setKopija] = useState(() => zadnjaKopija());
   const [kopijaOpen, setKopijaOpen] = useState(false);
   const [namen, setNamen] = useState(null);
+  // Prototip: nasvet, ki je odprl obrazec (korak in stran, s katere je prišel), in korak, ki naj bo odprt v Vpogledih
+  // po vrnitvi.
+  const [aktivni, setAktivni] = useState(null);
+  const [vrnitev, setVrnitev] = useState(null);
 
   // Brskalnik sme podatke spletne strani ob pomanjkanju prostora izbrisati; trajna shramba to prepreči.
   // Nameščena aplikacija jo na Androidu običajno dobi brez vprašanja.
@@ -133,6 +137,7 @@ function MoneyTrackerInner({ prototip }) {
   // Nov pogled se odpre na vrhu, kot v aplikaciji; brez tega bi ostal na višini prejšnjega.
   function go(id) {
     setView(id);
+    setVrnitev(null);
     setMoreOpen(false);
     window.scrollTo({ top: 0 });
   }
@@ -158,23 +163,7 @@ function MoneyTrackerInner({ prototip }) {
     return () => clearTimeout(t);
   }, [vnos]);
 
-  function renderView() {
-    switch (view) {
-      // Hiter vnos je na vrhu pregleda in transakcij (avtor, 3. 10. 2026: na telefonu pred vsem drugim).
-      case 'pregled':      return <Dashboard state={state} dispatch={dispatch} onNav={go} />;
-      case 'transakcije':  return <Transactions state={state} dispatch={dispatch} />;
-      case 'analiza':      return <Analysis state={state} />;
-      case 'racuni':       return <Accounts state={state} dispatch={dispatch} />;
-      case 'proracun':     return <Budget state={state} dispatch={dispatch} />;
-      case 'cilji':        return <Goals state={state} dispatch={dispatch} />;
-      case 'zelje':        return <Zelje state={state} dispatch={dispatch} />;
-      case 'porocila':     return <Reports state={state} />;
-      case 'ponavljajoce': return <Recurring state={state} dispatch={dispatch} />;
-      case 'vpogledi':     return <Insights onNav={go} />;
-      case 'nastavitve':   return <Settings state={state} dispatch={dispatch} onKopija={shraniKopijo} />;
-      default: return null;
-    }
-  }
+
 
   const daily = NAV.filter((n) => !n.more);
   const more = NAV.filter((n) => n.more);
@@ -200,13 +189,52 @@ function MoneyTrackerInner({ prototip }) {
       const a = akcijaNasveta(korak, state, todayIso(), view);
       if (!a) return;
       if (a.namen?.vrsta === 'vnos') { setVnosOpen(true); return; }
-      if (a.namen) setNamen({ ...a.namen, kdaj: Date.now() });
+      if (a.namen) {
+        setNamen({ ...a.namen, kdaj: Date.now() });
+        setAktivni({ korak, izvor: view });
+      }
       if (a.pogled && a.pogled !== view) go(a.pogled);
     },
     namen,
     porabiNamen: () => setNamen(null),
+    // Obrazec iz nasveta je zaprt brez shranjevanja: nazaj na stran z nasvetom, ki ostane (v Vpogledih isti korak).
+    zaprto: () => {
+      if (!aktivni) return;
+      setAktivni(null);
+      if (aktivni.izvor === view) return;
+      go(aktivni.izvor);
+      if (aktivni.izvor === 'vpogledi') setVrnitev(aktivni.korak - 1);
+    },
+    vrnitev,
   } : null;
 
+  // V prototipu shranjen obrazec iz nasveta konča korak (store.js koncaNasvet): korak se označi kot opravljen in
+  // njegova kartica izgine. Prava aplikacija dobi navaden dispatch.
+  const dispatchStrani = prototip ? (action) => {
+    dispatch(action);
+    if (!aktivni || !koncaNasvet(aktivni.korak, action)) return;
+    const opravljeni = state.settings.nasvetiOpravljeni ?? [];
+    if (!opravljeni.includes(aktivni.korak - 1)) dispatch({ type: 'settings/update', settings: { nasvetiOpravljeni: [...opravljeni, aktivni.korak - 1] } });
+    setAktivni(null);
+  } : dispatch;
+
+  function renderView() {
+    switch (view) {
+      // Hiter vnos je na vrhu pregleda in transakcij (avtor, 3. 10. 2026: na telefonu pred vsem drugim).
+      case 'pregled':      return <Dashboard state={state} dispatch={dispatchStrani} onNav={go} />;
+      case 'transakcije':  return <Transactions state={state} dispatch={dispatchStrani} />;
+      case 'analiza':      return <Analysis state={state} />;
+      case 'racuni':       return <Accounts state={state} dispatch={dispatchStrani} />;
+      case 'proracun':     return <Budget state={state} dispatch={dispatchStrani} />;
+      case 'cilji':        return <Goals state={state} dispatch={dispatchStrani} />;
+      case 'zelje':        return <Zelje state={state} dispatch={dispatchStrani} />;
+      case 'porocila':     return <Reports state={state} />;
+      case 'ponavljajoce': return <Recurring state={state} dispatch={dispatchStrani} />;
+      case 'vpogledi':     return <Insights onNav={go} />;
+      case 'nastavitve':   return <Settings state={state} dispatch={dispatchStrani} onKopija={shraniKopijo} />;
+      default: return null;
+    }
+  }
   function osveziKopijo() {
     if (!confirm('Kopijo v prototipu zamenjam s tvojimi pravimi podatki? Spremembe v prototipu se izgubijo.')) return;
     try { pripraviPrototip(localStorage, true); } catch { /* zasebno okno */ }

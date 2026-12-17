@@ -5,7 +5,7 @@ import { KATALOG } from '../pripomocki.jsx';
 import { monthName, monthOverview, PRIVZETI_PREGLED, pregledPripomockov, preklopiPripomocek, shiftMonth, todayIso, vrstniRedPripomockov } from '../store.js';
 import { usePremikanje } from '../premikanje.js';
 import { ProgressBar } from '../charts.jsx';
-import { NasvetKartica } from '../NasvetiVAplikaciji.jsx';
+import { NasvetKartica, useNasveti } from '../NasvetiVAplikaciji.jsx';
 import OpomnikiPrenosov from '../OpomnikiPrenosov.jsx';
 import { dniOpazovanja, fmtEur, razdelitev503020 } from '../store.js';
 
@@ -131,13 +131,15 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
 }
 
 // Nasvet na pregledu (prototip): v nedeljo tedenski pregled, v prvih 30 dneh opazovanje, sicer "najprej plačaj sebi",
-// ko je ta mesec že prišel prihodek. Samo en nasvet naenkrat, da pregled ostane pregleden.
+// ko je ta mesec že prišel prihodek. Samo en nasvet naenkrat, da pregled ostane pregleden; opravljeni se preskočijo.
 function NasvetPregleda({ state, o, today }) {
+  const n = useNasveti();
+  const odprt = (korak) => !n?.opravljeni.includes(korak - 1);
   const dni = dniOpazovanja(state.transactions, today);
-  if (new Date(`${today}T12:00:00Z`).getUTCDay() === 0) {
+  if (odprt(9) && new Date(`${today}T12:00:00Z`).getUTCDay() === 0) {
     return <NasvetKartica korak={9}>Nedelja je. V desetih minutah preglej stroške tega tedna in naredi en majhen popravek.</NasvetKartica>;
   }
-  if (dni != null && dni <= 30) {
+  if (odprt(1) && dni != null && dni <= 30) {
     return (
       <NasvetKartica korak={1}>
         Vpisuješ <strong>{dni}. dan od 30</strong>. Do konca opazovanja: {30 - dni} {30 - dni === 1 ? 'dan' : 'dni'}.
@@ -145,7 +147,7 @@ function NasvetPregleda({ state, o, today }) {
       </NasvetKartica>
     );
   }
-  if (o.income > 0) {
+  if (odprt(3) && o.income > 0) {
     return (
       <NasvetKartica korak={3}>
         Ta mesec je prišlo <strong>{fmtEur(o.income)}</strong> prihodkov. Če najprej odložiš 10 %, je to {fmtEur(o.income * 0.1)}, pri 20 % pa {fmtEur(razdelitev503020(o.income).varcevanje)}.

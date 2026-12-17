@@ -11,7 +11,7 @@ const barva = (pct, color) => (pct > 100 ? 'var(--sl-bad)' : pct > 80 ? 'var(--s
 export default function Budget({ state, dispatch }) {
   const [month, setMonth] = useState(monthKey(todayIso()));
   const [editing, setEditing] = useState(null);
-  useNamen('meja', ({ categoryId }) => setEditing({ categoryId, limit: '' }));
+  useNamen('meja', ({ categoryId }) => setEditing({ categoryId, limit: '' }), !!editing);
 
   const { from, to } = monthRange(month);
   const monthTx = useMemo(

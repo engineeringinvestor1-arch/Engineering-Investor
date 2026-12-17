@@ -23,9 +23,10 @@ function Tocka({ besedilo }) {
 }
 
 export default function Insights({ onNav }) {
-  const [odprt, setOdprt] = useState(0);
-  // V prototipu: vklop nasvetov po aplikaciji in kljukica "opravljeno" pri vsakem koraku.
+  // V prototipu: vklop nasvetov po aplikaciji in kljukica "opravljeno" pri vsakem koraku. Po vrnitvi iz zaprtega
+  // obrazca je odprt isti korak kot prej.
   const n = useNasveti();
+  const [odprt, setOdprt] = useState(() => n?.vrnitev ?? 0);
   const opravljenih = n ? n.opravljeni.length : 0;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

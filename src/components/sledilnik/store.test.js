@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, akcijaNasveta, danPoPlaci, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, akcijaNasveta, danPoPlaci, koncaNasvet, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -817,4 +817,21 @@ test('seznam želja: odločiš se po 48 urah, opuščene štejejo kot prihranek'
   st = reducer(st, { type: 'zelja/remove', id: 'z' });
   assert.equal(st.zelje.length, 0);
   assert.deepEqual(stanjeIzShrambe(JSON.stringify({ ...brez })).zelje, []);
+});
+
+test('nasvet izgine šele, ko ga izvedeš: shranjen obrazec, ki ga je nasvet odprl', () => {
+  // Avtor 17. 12. 2026: "tudi če ga ne izvršim in samo zaprem samodejno izgine ... odstrani se samo ko ga končaš ali
+  // pa zapreš nasvete". Shranjen obrazec iz koraka "Naredi zdaj" konča korak; zaprt obrazec ga ne.
+  assert.equal(koncaNasvet(3, { type: 'recurring/add', rule: { type: 'transfer' } }), true);
+  assert.equal(koncaNasvet(3, { type: 'recurring/add', rule: { type: 'expense' } }), false);
+  assert.equal(koncaNasvet(4, { type: 'account/add', account: {} }), true);
+  assert.equal(koncaNasvet(5, { type: 'account/add', account: {} }), true);
+  assert.equal(koncaNasvet(7, { type: 'zelja/add', zelja: {} }), true);
+  assert.equal(koncaNasvet(8, { type: 'goal/add', goal: {} }), true);
+  assert.equal(koncaNasvet(10, { type: 'goal/add', goal: {} }), true);
+  // Drugo dejanje ne konča koraka; koraki, ki trajajo (30 dni, proračun, naročnine, tedenski pregled), se končajo z
+  // oznako Opravljeno v Vpogledih.
+  assert.equal(koncaNasvet(8, { type: 'account/add', account: {} }), false);
+  for (const korak of [1, 2, 6, 9]) assert.equal(koncaNasvet(korak, { type: 'tx/add', tx: {} }), false);
+  assert.equal(koncaNasvet(2, { type: 'budget/add', budget: {} }), false);
 });

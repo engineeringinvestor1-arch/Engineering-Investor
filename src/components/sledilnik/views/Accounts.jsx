@@ -38,7 +38,7 @@ const VRSTA = {
 
 export default function Accounts({ state, dispatch }) {
   const [editing, setEditing] = useState(null);
-  useNamen('racun', (predloga) => setEditing({ ...emptyAccount(), ...predloga }));
+  useNamen('racun', (predloga) => setEditing({ ...emptyAccount(), ...predloga }), !!editing);
 
   function save(e) {
     e.preventDefault();
