@@ -1148,7 +1148,9 @@
       "name": "Micron",
       "when": "po zaprtju",
       "quarter": 1,
-      "year": 2027
+      "year": 2027,
+      "actualEps": "39,93 USD (Finnhub), 4,61 USD (Nasdaq)",
+      "actualNote": "ocena 39,39 USD (Finnhub)"
     },
     {
       "id": "jpm-q4-26",
