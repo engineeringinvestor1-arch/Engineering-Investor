@@ -3,7 +3,7 @@ title: "Weekly market analysis: 23 to 27 November 2026"
 description: "Themes: Jensen Huang's return and the stock market's best day since April 2025, the best week of the year, PCE inflation and the GDP revision ahead of the Fed meeting, new US tariffs, consumers ahead of the holidays, attacks on tankers and oil."
 pubDate: 2026-11-29
 category: Trgi
-readingTime: 0
+readingTime: 10
 featured: false
 izvirnik: tedenska-analiza-2026-11-27
 ---

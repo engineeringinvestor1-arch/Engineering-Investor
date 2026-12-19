@@ -3,7 +3,7 @@ title: "Weekly market analysis: 16 to 20 November 2026"
 description: "Themes: the S&P 500 and Dow Jones in a correction, Fed officials call for more hikes, Nvidia after its results and an SEC probe, Anthropic's first days on the stock market, a wave of tech outages and cybersecurity, Trump, Xi and Putin at the APEC summit."
 pubDate: 2026-11-21
 category: Trgi
-readingTime: 0
+readingTime: 12
 featured: false
 izvirnik: tedenska-analiza-2026-11-20
 ---

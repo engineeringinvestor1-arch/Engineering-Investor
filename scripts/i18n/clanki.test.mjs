@@ -76,3 +76,15 @@ test('prevod ima toliko grafov kot izvirnik, vse v angleščini in na strani', (
     }
   }
 });
+
+// 19. 12. 2026: štirje angleški tedenski pregledi (20. 11. do 11. 12. 2026) so bili na strani z napisom
+// "0 min read", ker je v predlogi prevoda ostala ničla. Prevod ima isti čas branja kot izvirnik.
+test('vsak članek ima čas branja, prevod istega kot izvirnik', () => {
+  const cas = (c) => Number(c.glava.readingTime);
+  const napake = izvirniki.filter((c) => !(cas(c) > 0)).map((c) => `${c.id}: ${cas(c)} min`);
+  for (const p of prevodi) {
+    const izvirnik = izvirniki.find((c) => c.id === p.glava.izvirnik);
+    if (izvirnik && cas(p) !== cas(izvirnik)) napake.push(`${p.id}: ${cas(p)} min, izvirnik ${cas(izvirnik)} min`);
+  }
+  assert.deepEqual(napake, []);
+});

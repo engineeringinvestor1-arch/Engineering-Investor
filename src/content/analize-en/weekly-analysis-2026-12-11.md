@@ -3,7 +3,7 @@ title: "Weekly market analysis: 7 to 11 December 2026"
 description: "Themes: the Fed raised interest rates and signalled further hikes, Thursday's fall after inflation data and a halted data centre project, Nvidia's delayed quarterly report, the end of Tesla and SpaceX merger talks, oil after the change of Israeli prime minister, bitcoin back above $50,000; results from Broadcom and Costco."
 pubDate: 2026-12-12
 category: Trgi
-readingTime: 0
+readingTime: 12
 featured: false
 izvirnik: tedenska-analiza-2026-12-11
 ---

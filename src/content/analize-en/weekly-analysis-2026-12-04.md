@@ -3,7 +3,7 @@ title: "Weekly market analysis: 30 November to 4 December 2026"
 description: "Themes: the death of Warren Buffett, the encryption warning and the fall of bitcoin, the drop in jobs and OpenAI on Friday, Nvidia before Congress, ahead of the Fed meeting, Tesla and SpaceX merger talks."
 pubDate: 2026-12-05
 category: Trgi
-readingTime: 0
+readingTime: 11
 featured: false
 izvirnik: tedenska-analiza-2026-12-04
 ---

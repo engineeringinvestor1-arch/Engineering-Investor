@@ -227,7 +227,9 @@
       "title": "Seja ECB - obrestne mere",
       "category": "Centralna banka",
       "region": "EU",
-      "importance": "LOW"
+      "importance": "LOW",
+      "previous": "depozitna mera 2,25 %",
+      "actual": "depozitna mera 2,50 %"
     },
     {
       "id": "us-ppi-sep26",
@@ -586,7 +588,8 @@
       "importance": "LOW",
       "previous": "depozitna mera 2,50 %",
       "forecast": "depozitna mera 2,75 %",
-      "forecastSource": "Nasdaq"
+      "forecastSource": "Nasdaq",
+      "actual": "depozitna mera 2,75 %"
     },
     {
       "id": "us-pce-dec26",
@@ -640,7 +643,8 @@
       "title": "Seja ECB - obrestne mere",
       "category": "Centralna banka",
       "region": "EU",
-      "importance": "LOW"
+      "importance": "LOW",
+      "previous": "depozitna mera 2,75 %"
     },
     {
       "id": "fomc-mar27",
@@ -1149,8 +1153,9 @@
       "when": "po zaprtju",
       "quarter": 1,
       "year": 2027,
-      "actualEps": "39,93 USD (Finnhub), 4,61 USD (Nasdaq)",
-      "actualNote": "ocena 39,39 USD (Finnhub)"
+      "estEps": "39,39 USD",
+      "actualEps": "39,93 USD (Micron), 39,65 USD (Nasdaq)",
+      "actualNote": "prilagojeno, presegel pričakovanja (ocena 39,39 USD, Finnhub); po računovodskih pravilih 41,19 USD"
     },
     {
       "id": "jpm-q4-26",
