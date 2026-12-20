@@ -3,9 +3,9 @@
  * All charts use CSS variables for theming.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CatIcon } from './ikone.jsx';
-import { fmtEur } from './store.js';
+import { fmtEur, gladkaPot, primerjavaDne } from './store.js';
 
 // Barva skupine Ostalo, kot nekategorizirani odhodki drugod v Poročilih.
 const OSTALO = '#64748b';
@@ -38,113 +38,128 @@ export function niceTicks(max, count = 4) {
 /**
  * Poraba skozi mesec: seštevek odhodkov po dnevih za izbrani mesec in mesec prej.
  *
- * Oblika "poudarek": izbrani mesec v poudarjeni barvi z rahlim polnilom in končno piko, mesec prej v sivi
- * kot ozadje za primerjavo. Legenda je vedno prisotna (dve seriji), vrednost izbranega meseca je zapisana
- * ob koncu črte. Kazalec ali puščici levo/desno pokažeta navpično črto in obe vrednosti za tisti dan.
+ * Prenova (avtor, 20. 12. 2026: "bolj kakovosten (boljši, lepši, preglednejši)"). Nad grafom sta zneska obeh mesecev
+ * do izbranega dne in razlika, zato oblaček nikoli ne prekrije črte; brez izbire velja zadnji vpisani dan. Na grafu
+ * ju poveže navpična črta v barvi razlike (zelena manj, oranžna več). Črti sta mehki, a nikoli ne padeta
+ * (store.js gladkaPot), izbrani mesec ima polnilo, ki bledi navzdol. Dan izbereš z dotikom ali potegom po grafu,
+ * ponovni dotik istega dne izbiro počisti; na računalniku z miško ali puščicama.
  *
  * current, previous: [vsota po 1. dnevu, po 2. dnevu, ...]; current je lahko krajši (tekoči mesec).
  */
+const PREJSNJI = 'color-mix(in srgb, var(--sl-ink) 32%, transparent)';
+
+function ZnesekMeseca({ barva, oznaka, znesek }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.74rem', color: 'var(--sl-muted)', whiteSpace: 'nowrap' }}>
+        <span style={{ width: 12, height: 3, borderRadius: 2, background: barva, flex: 'none' }} />{oznaka}
+      </div>
+      <div className="sl-num" style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--sl-ink)', marginTop: 2, letterSpacing: '-0.02em' }}>{znesek}</div>
+    </div>
+  );
+}
+
 export function CumulativeChart({ current, previous, days, currentLabel, previousLabel, format, height = 220 }) {
   const [ref, width] = useWidth();
-  const [hover, setHover] = useState(null);
+  const [izbran, setIzbran] = useState(null);
+  const polnilo = `skozi${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
-  const padL = 52, padR = 76, padT = 12, padB = 26;
+  const padL = 4, padR = 10, padT = 20, padB = 24;
   const innerW = Math.max(0, width - padL - padR);
   const innerH = height - padT - padB;
   const maxVal = Math.max(current.at(-1) ?? 0, previous.at(-1) ?? 0);
-  const ticks = niceTicks(maxVal);
+  const ticks = niceTicks(maxVal, 3);
   const top = ticks.at(-1);
-  const x = (day) => padL + (days > 1 ? ((day - 1) / (days - 1)) * innerW : 0);
+  const x = (day) => padL + (days > 1 ? ((day - 1) / (days - 1)) * innerW : innerW / 2);
   const y = (v) => padT + innerH * (1 - v / top);
-  const linePath = (values) => values.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const pot = (values) => gladkaPot(values.map((v, i) => [x(i + 1), y(v)]));
   const dayTicks = [1, 5, 10, 15, 20, 25, days].filter((d, i, all) => d <= days && all.indexOf(d) === i && (d === days || days - d >= 3));
 
+  const p = primerjavaDne(current, previous, izbran);
   const lastDay = current.length;
-  const endVal = current.at(-1) ?? 0;
   const prevEnd = previous.at(-1) ?? 0;
-  // Oznaka prejšnjega meseca ob koncu črte samo, kadar se ne prekriva z oznako izbranega meseca.
-  const showPrevLabel = previous.length > 0 && (lastDay < days - 2 || Math.abs(y(endVal) - y(prevEnd)) > 16);
+  const barvaRazlike = p.razlika == null || Math.abs(p.razlika) < 0.005 ? 'var(--sl-subtle)' : p.razlika > 0 ? 'var(--sl-warn)' : 'var(--sl-in)';
+  // Znesek celega prejšnjega meseca ob koncu sive črte, kadar ga ne prekrije konec izbranega meseca.
+  const oznakaPrej = previous.length > 1 && (lastDay < previous.length - 5 || Math.abs(y(current.at(-1) ?? 0) - y(prevEnd)) > 16);
 
-  function dayFromPointer(e) {
+  function danIzDotika(e) {
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const day = Math.round(((px - padL) / Math.max(1, innerW)) * (days - 1)) + 1;
+    const day = Math.round(((e.clientX - rect.left - padL) / Math.max(1, innerW)) * (days - 1)) + 1;
     return Math.min(days, Math.max(1, day));
   }
   function onKey(e) {
+    if (e.key === 'Escape') { setIzbran(null); return; }
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    setHover((h) => Math.min(days, Math.max(1, (h ?? lastDay ?? 1) + (e.key === 'ArrowRight' ? 1 : -1))));
+    setIzbran((h) => Math.min(days, Math.max(1, (h ?? p.dan) + (e.key === 'ArrowRight' ? 1 : -1))));
   }
 
-  const hoverCur = hover && hover <= current.length ? current[hover - 1] : null;
-  const hoverPrev = hover && hover <= previous.length ? previous[hover - 1] : null;
-  const tipLeft = hover ? Math.min(Math.max(x(hover) - 80, 0), Math.max(0, width - 170)) : 0;
-  const key = (color, dashed) => ({ display: 'inline-block', width: 16, height: 0, borderTop: `2px ${dashed ? 'dashed' : 'solid'} ${color}`, verticalAlign: 'middle', marginRight: 6 });
-  const summary = `Poraba skozi mesec. ${currentLabel}: ${format(endVal)} do ${lastDay}. dne. ${previousLabel}: ${format(prevEnd)} v celem mesecu.`;
+  // Mesec brez porabe v obeh mesecih nima kaj primerjati.
+  const razlika = p.razlika == null || (!p.zdaj && !p.prej) ? null : Math.abs(p.razlika) < 0.005
+    ? 'enako'
+    : `${p.razlika < 0 ? '▼' : '▲'} ${format(Math.abs(p.razlika))} ${p.razlika < 0 ? 'manj' : 'več'}`;
+  const summary = `Poraba skozi mesec. ${currentLabel}: ${p.zdaj != null ? format(p.zdaj) : 'še ni'} do ${p.dan}. dne.${p.prej != null ? ` ${previousLabel}: ${format(p.prej)} do istega dne, ${format(prevEnd)} v celem mesecu.` : ''}`;
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--sl-muted)', marginBottom: 8 }}>
-        <span><span style={key('var(--sl-accent)')} />{currentLabel}</span>
-        <span><span style={key('var(--sl-subtle)', true)} />{previousLabel}</span>
+      <div role="status" aria-live="polite" style={{ marginBottom: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: 22, marginBottom: 6 }}>
+          <span style={{ fontSize: '0.76rem', color: 'var(--sl-muted)' }}>Do {p.dan}. dne{izbran == null ? '' : ' (izbrano)'}</span>
+          {razlika && (
+            <span className="sl-num" style={{ fontSize: '0.74rem', fontWeight: 600, color: barvaRazlike, background: `color-mix(in srgb, ${barvaRazlike} 13%, transparent)`, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+              {razlika}
+            </span>
+          )}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: previous.length ? '1fr 1fr' : '1fr', gap: 12 }}>
+          <ZnesekMeseca barva="var(--sl-accent)" oznaka={currentLabel} znesek={p.zdaj != null ? format(p.zdaj) : 'še ni'} />
+          {previous.length > 0 && <ZnesekMeseca barva={PREJSNJI} oznaka={previousLabel} znesek={format(p.prej)} />}
+        </div>
       </div>
       <div ref={ref} style={{ position: 'relative', height }}>
         {width > 0 && (
           <svg width={width} height={height} role="img" aria-label={summary} tabIndex={0}
-            onPointerMove={(e) => setHover(dayFromPointer(e))} onPointerLeave={() => setHover(null)}
-            onKeyDown={onKey} onBlur={() => setHover(null)}
-            style={{ display: 'block', outlineOffset: 2, touchAction: 'pan-y' }}>
+            onPointerDown={(e) => { const d = danIzDotika(e); setIzbran((h) => (e.pointerType === 'mouse' || h !== d ? d : null)); }}
+            onPointerMove={(e) => { if (e.pointerType === 'mouse' || e.buttons) setIzbran(danIzDotika(e)); }}
+            onPointerLeave={(e) => { if (e.pointerType === 'mouse') setIzbran(null); }}
+            onKeyDown={onKey} onBlur={() => setIzbran(null)}
+            style={{ display: 'block', outlineOffset: 2, touchAction: 'pan-y', cursor: 'crosshair', WebkitTapHighlightColor: 'transparent' }}>
+            <defs>
+              <linearGradient id={polnilo} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" style={{ stopColor: 'var(--sl-accent)', stopOpacity: 0.26 }} />
+                <stop offset="1" style={{ stopColor: 'var(--sl-accent)', stopOpacity: 0 }} />
+              </linearGradient>
+            </defs>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={padL} x2={padL + innerW} y1={y(t)} y2={y(t)} stroke="var(--sl-line)" strokeWidth="1" />
-                <text x={padL - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize="11" fill="var(--sl-subtle)" style={{ fontVariantNumeric: 'tabular-nums' }}>{format(t)}</text>
+                <line x1={padL} x2={padL + innerW} y1={y(t)} y2={y(t)} stroke={t === 0 ? 'var(--sl-line-strong)' : 'var(--sl-line)'} strokeWidth="1" strokeDasharray={t === 0 ? undefined : '2 4'} />
+                {t > 0 && <text x={padL} y={y(t) - 5} fontSize="10.5" fill="var(--sl-subtle)" style={{ fontVariantNumeric: 'tabular-nums' }}>{format(t)}</text>}
               </g>
             ))}
-            {dayTicks.map((d) => (
-              <text key={d} x={x(d)} y={height - 8} textAnchor="middle" fontSize="11" fill="var(--sl-subtle)">{d}.</text>
+            {dayTicks.map((d, i) => (
+              <text key={d} x={x(d)} y={height - 6} textAnchor={i === 0 ? 'start' : d === days ? 'end' : 'middle'} fontSize="10.5"
+                fill={d === p.dan ? 'var(--sl-ink)' : 'var(--sl-subtle)'}>{d}.</text>
             ))}
 
-            {previous.length > 1 && <path d={linePath(previous)} fill="none" stroke="var(--sl-subtle)" strokeWidth="1.75" strokeDasharray="4 4" strokeLinejoin="round" strokeLinecap="round" />}
+            {previous.length > 1 && <path d={pot(previous)} fill="none" stroke={PREJSNJI} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+            {oznakaPrej && (
+              <text x={x(previous.length)} y={y(prevEnd) - 8} textAnchor="end" fontSize="10.5" fill="var(--sl-subtle)" style={{ fontFamily: 'var(--sl-num)', letterSpacing: '-0.02em' }}>{format(prevEnd)}</text>
+            )}
             {current.length > 1 && (
-              <path d={`${linePath(current)} L${x(lastDay).toFixed(1)},${y(0).toFixed(1)} L${x(1).toFixed(1)},${y(0).toFixed(1)} Z`} fill="var(--sl-accent)" opacity="0.08" />
+              <path d={`${pot(current)} L${x(lastDay).toFixed(1)},${y(0).toFixed(1)} L${x(1).toFixed(1)},${y(0).toFixed(1)} Z`} fill={`url(#${polnilo})`} />
             )}
-            {current.length > 1 && <path d={linePath(current)} fill="none" stroke="var(--sl-accent)" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />}
-            {current.length > 0 && (
-              <>
-                <circle cx={x(lastDay)} cy={y(endVal)} r="5" fill="var(--sl-accent)" stroke="var(--sl-card)" strokeWidth="2.5" />
-                <text x={x(lastDay) + 10} y={y(endVal)} dominantBaseline="middle" fontSize="12" fontWeight="500" fill="var(--sl-ink)" style={{ fontFamily: 'var(--sl-num)', letterSpacing: '-0.03em' }}>{format(endVal)}</text>
-              </>
-            )}
-            {showPrevLabel && (
-              <text x={x(previous.length) + 10} y={y(prevEnd)} dominantBaseline="middle" fontSize="11" fill="var(--sl-subtle)" style={{ fontFamily: 'var(--sl-num)', letterSpacing: '-0.03em' }}>{format(prevEnd)}</text>
-            )}
+            {current.length > 1 && <path d={pot(current)} fill="none" stroke="var(--sl-accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+            {lastDay > 0 && p.dan !== lastDay && <circle cx={x(lastDay)} cy={y(current.at(-1))} r="3.5" fill="var(--sl-accent)" stroke="var(--sl-card)" strokeWidth="2" />}
 
-            {hover && (
-              <g pointerEvents="none">
-                <line x1={x(hover)} x2={x(hover)} y1={padT} y2={padT + innerH} stroke="var(--sl-line-strong)" strokeWidth="1" />
-                {hoverPrev != null && <circle cx={x(hover)} cy={y(hoverPrev)} r="4" fill="var(--sl-subtle)" stroke="var(--sl-card)" strokeWidth="2" />}
-                {hoverCur != null && <circle cx={x(hover)} cy={y(hoverCur)} r="4" fill="var(--sl-accent)" stroke="var(--sl-card)" strokeWidth="2" />}
-              </g>
-            )}
+            <g pointerEvents="none">
+              {izbran != null && <line x1={x(p.dan)} x2={x(p.dan)} y1={padT - 6} y2={padT + innerH} stroke="var(--sl-line-strong)" strokeWidth="1" />}
+              {p.zdaj != null && p.prej != null && Math.abs(y(p.zdaj) - y(p.prej)) > 2 && (
+                <line x1={x(p.dan)} x2={x(p.dan)} y1={y(p.zdaj)} y2={y(p.prej)} stroke={barvaRazlike} strokeWidth="2.5" strokeLinecap="round" />
+              )}
+              {p.prej != null && <circle cx={x(p.dan)} cy={y(p.prej)} r="4" fill="var(--sl-card)" stroke={PREJSNJI} strokeWidth="2.5" />}
+              {p.zdaj != null && <circle cx={x(p.dan)} cy={y(p.zdaj)} r="5.5" fill="var(--sl-accent)" stroke="var(--sl-card)" strokeWidth="2.5" />}
+            </g>
           </svg>
-        )}
-        {hover && (
-          <div role="status" style={{
-            position: 'absolute', top: 4, left: tipLeft, width: 170, pointerEvents: 'none',
-            background: 'var(--sl-card)', border: '1px solid var(--sl-line)', borderRadius: 10,
-            padding: '0.5rem 0.65rem', fontSize: '0.78rem', boxShadow: '0 10px 28px rgba(0,0,0,0.14)', lineHeight: 1.55,
-          }}>
-            <div style={{ color: 'var(--sl-muted)' }}>Do {hover}. dne v mesecu</div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ color: 'var(--sl-muted)' }}><span style={key('var(--sl-accent)')} />{currentLabel}</span>
-              <strong className="sl-num" style={{ color: 'var(--sl-ink)', fontWeight: 500 }}>{hoverCur != null ? format(hoverCur) : 'še ni'}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ color: 'var(--sl-muted)' }}><span style={key('var(--sl-subtle)', true)} />{previousLabel}</span>
-              <strong className="sl-num" style={{ color: 'var(--sl-ink)', fontWeight: 500 }}>{hoverPrev != null ? format(hoverPrev) : 'ni dneva'}</strong>
-            </div>
-          </div>
         )}
       </div>
     </div>

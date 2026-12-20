@@ -428,7 +428,7 @@ function Stevilke({ state, o, ym, onNav }) {
 function SkoziMesec({ o, ym }) {
   return (
     <Card>
-      <SectionHeader title="Poraba skozi mesec" subtitle="Seštevek odhodkov od prvega v mesecu, v primerjavi z mesecem prej" />
+      <SectionHeader title="Poraba skozi mesec" subtitle="Seštevek odhodkov od prvega v mesecu, v primerjavi z mesecem prej. Dotakni se grafa za drug dan." />
       <CumulativeChart
         current={o.current} previous={o.previous} days={Math.max(o.days, o.previous.length)}
         currentLabel={`${cap(monthName(ym))} ${ym.slice(0, 4)}`}

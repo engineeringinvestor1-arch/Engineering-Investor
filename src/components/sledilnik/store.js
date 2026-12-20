@@ -759,6 +759,42 @@ export function tedenskaPoraba(transactions, ym) {
   return tedni.map((t) => ({ ...t, dni: t.do - t.od + 1, value: round2(t.value) }));
 }
 
+// Poraba skozi mesec (avtor, 20. 12. 2026: graf "boljši, lepši, preglednejši"). Znesek tekočega in prejšnjega meseca
+// do izbranega dne in razlika; brez izbire zadnji vpisani dan tekočega meseca. Kadar je prejšnji mesec krajši, velja
+// ves prejšnji mesec. Dan, ki še ni prišel, nima zneska ne razlike. current in previous sta iz cumulativeSpend.
+export function primerjavaDne(current, previous, izbran) {
+  const dan = izbran ?? Math.max(1, current.length);
+  const zdaj = dan <= current.length ? current[dan - 1] : null;
+  const prej = previous.length ? previous[Math.min(dan, previous.length) - 1] : null;
+  return { dan, zdaj, prej, razlika: zdaj != null && prej != null ? round2(zdaj - prej) : null };
+}
+
+// Mehka črta skozi točke [[x, y], ...] po Fritsch in Carlson (monotona kubična krivulja): med dvema točkama ne gre
+// pod nižjo ne nad višjo, zato seštevek porabe na grafu nikoli ne pade in ravni deli ostanejo ravni. Vrne pot za SVG.
+export function gladkaPot(tocke) {
+  const n = tocke.length;
+  if (n === 0) return '';
+  const st = (v) => String(Math.round(v * 10) / 10);
+  if (n === 1) return `M${st(tocke[0][0])},${st(tocke[0][1])}`;
+  const d = tocke.slice(1).map(([x, y], i) => (y - tocke[i][1]) / (x - tocke[i][0]));
+  const m = tocke.map((_, i) => {
+    if (i === 0) return d[0];
+    if (i === n - 1) return d[n - 2];
+    return d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  });
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  let pot = `M${st(tocke[0][0])},${st(tocke[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = tocke[i], [x1, y1] = tocke[i + 1], h = (x1 - x0) / 3;
+    pot += `C${st(x0 + h)},${st(y0 + m[i] * h)} ${st(x1 - h)},${st(y1 - m[i + 1] * h)} ${st(x1)},${st(y1)}`;
+  }
+  return pot;
+}
+
 // Odhodki zadnjih n mesecev do vključno ym, od najstarejšega: [{ ym, value }].
 export function mesecnaPoraba(transactions, ym, n = 6) {
   return Array.from({ length: n }, (_, i) => {

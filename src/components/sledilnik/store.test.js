@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, akcijaNasveta, danPoPlaci, kamGreDenar, koncaNasvet, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, akcijaNasveta, danPoPlaci, gladkaPot, kamGreDenar, primerjavaDne, koncaNasvet, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -878,4 +878,40 @@ test('kam gre denar: mesec brez odhodkov in seštevek brez repov decimalk', () =
   const state = { ...freshState(), transactions: [0.1, 0.2].map((amount, i) => tx({ id: `x${i}`, date: '2026-11-03', amount })) };
   assert.equal(kamGreDenar(state, '2026-11').skupaj, 0.3);
   assert.equal(kamGreDenar(state, '2026-11').kraji[0].value, 0.3);
+});
+
+test('poraba skozi mesec: primerjava na izbrani dan', () => {
+  // Avtor 20. 12. 2026: graf "bolj kakovosten (boljši, lepši, preglednejši)". Vrstica nad grafom pove oba zneska
+  // in razliko za izbrani dan; brez izbire za zadnji dan tekočega meseca.
+  const tekoci = [10, 10, 40, 55];
+  const prejsnji = [0, 20, 20, 60, 60, 90];
+  assert.deepEqual(primerjavaDne(tekoci, prejsnji, null), { dan: 4, zdaj: 55, prej: 60, razlika: -5 });
+  assert.deepEqual(primerjavaDne(tekoci, prejsnji, 2), { dan: 2, zdaj: 10, prej: 20, razlika: -10 });
+  // Dan, ki v tekočem mesecu še ni prišel: znesek ni znan, razlike ni.
+  assert.deepEqual(primerjavaDne(tekoci, prejsnji, 6), { dan: 6, zdaj: null, prej: 90, razlika: null });
+  // Krajši prejšnji mesec (30 dni) na 31. dan: ves prejšnji mesec.
+  assert.deepEqual(primerjavaDne([5, 5, 5], [1, 2], 3), { dan: 3, zdaj: 5, prej: 2, razlika: 3 });
+  // Brez prejšnjega meseca ni razlike; prihodnji mesec brez dni nima zneska.
+  assert.deepEqual(primerjavaDne([7], [], null), { dan: 1, zdaj: 7, prej: null, razlika: null });
+  assert.deepEqual(primerjavaDne([], [3, 4], null), { dan: 1, zdaj: null, prej: 3, razlika: null });
+  // Razlika brez repov decimalk.
+  assert.equal(primerjavaDne([0.3], [0.1], null).razlika, 0.2);
+});
+
+test('poraba skozi mesec: mehka črta ne zaniha čez vrednosti', () => {
+  // Seštevek porabe nikoli ne pada, zato tudi črta med dvema dnevoma ne sme iti pod prejšnji ali nad naslednji znesek.
+  const tocke = [[0, 100], [10, 100], [20, 40], [30, 38], [40, 0], [50, 0]];
+  const pot = gladkaPot(tocke);
+  assert.ok(pot.startsWith('M0,100'));
+  const odseki = [...pot.matchAll(/C([\d.-]+),([\d.-]+) ([\d.-]+),([\d.-]+) ([\d.-]+),([\d.-]+)/g)].map((m) => m.slice(1).map(Number));
+  assert.equal(odseki.length, tocke.length - 1);
+  odseki.forEach(([, y1, , y2, x, y], i) => {
+    const [, ya] = tocke[i];
+    assert.deepEqual([x, y], tocke[i + 1]);
+    for (const yc of [y1, y2]) assert.ok(yc <= Math.max(ya, y) + 1e-9 && yc >= Math.min(ya, y) - 1e-9, `odsek ${i}: ${yc}`);
+  });
+  // Ravni del ostane raven (dnevi brez porabe).
+  assert.deepEqual(odseki[0].slice(0, 4).filter((_, j) => j % 2 === 1), [100, 100]);
+  assert.equal(gladkaPot([[3, 4]]), 'M3,4');
+  assert.equal(gladkaPot([]), '');
 });
