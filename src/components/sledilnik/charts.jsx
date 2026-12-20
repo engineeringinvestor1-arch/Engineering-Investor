@@ -39,8 +39,8 @@ export function niceTicks(max, count = 4) {
  * Poraba skozi mesec: seštevek odhodkov po dnevih za izbrani mesec in mesec prej.
  *
  * Prenova (avtor, 20. 12. 2026: "bolj kakovosten (boljši, lepši, preglednejši)"). Nad grafom sta zneska obeh mesecev
- * do izbranega dne in razlika, zato oblaček nikoli ne prekrije črte; brez izbire velja zadnji vpisani dan. Na grafu
- * ju poveže navpična črta v barvi razlike (zelena manj, oranžna več). Črti sta mehki, a nikoli ne padeta
+ * do izbranega dne in razlika (zelena manj, oranžna več), zato oblaček nikoli ne prekrije črte; brez izbire velja
+ * zadnji vpisani dan. Na grafu ju poveže siva črtkana navpična črta (avtor, 20. 12. 2026). Črti sta mehki, a nikoli ne padeta
  * (store.js gladkaPot), izbrani mesec ima polnilo, ki bledi navzdol. Dan izbereš z dotikom ali potegom po grafu,
  * ponovni dotik istega dne izbiro počisti; na računalniku z miško ali puščicama.
  *
@@ -154,7 +154,7 @@ export function CumulativeChart({ current, previous, days, currentLabel, previou
             <g pointerEvents="none">
               {izbran != null && <line x1={x(p.dan)} x2={x(p.dan)} y1={padT - 6} y2={padT + innerH} stroke="var(--sl-line-strong)" strokeWidth="1" />}
               {p.zdaj != null && p.prej != null && Math.abs(y(p.zdaj) - y(p.prej)) > 2 && (
-                <line x1={x(p.dan)} x2={x(p.dan)} y1={y(p.zdaj)} y2={y(p.prej)} stroke={barvaRazlike} strokeWidth="2.5" strokeLinecap="round" />
+                <line x1={x(p.dan)} x2={x(p.dan)} y1={y(p.zdaj)} y2={y(p.prej)} stroke="var(--sl-subtle)" strokeWidth="1.75" strokeDasharray="3 4" strokeLinecap="round" />
               )}
               {p.prej != null && <circle cx={x(p.dan)} cy={y(p.prej)} r="4" fill="var(--sl-card)" stroke={PREJSNJI} strokeWidth="2.5" />}
               {p.zdaj != null && <circle cx={x(p.dan)} cy={y(p.zdaj)} r="5.5" fill="var(--sl-accent)" stroke="var(--sl-card)" strokeWidth="2.5" />}
