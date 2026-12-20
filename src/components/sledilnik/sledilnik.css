@@ -67,6 +67,11 @@ html[data-theme='light'] {
   --sl-warn: #f0a04b;
   --sl-bad: #f2777a;
 }
+/* Temna tema: kartice brez obrobe (avtor, 20. 12. 2026: "da se linij obrob različnih widgetov ne vidi"). Kartico od
+   ozadja loči njena barva. Svetla tema obrobo obdrži, ker sta tam kartica in ozadje oba bela. */
+[data-theme='dark'] .sl-card,
+[data-theme='dark'] .sl-notice,
+[data-theme='dark'] .sl-nasvet-kartica { border-color: transparent; }
 
 .sl *, .sl *::before, .sl *::after { box-sizing: border-box; }
 .sl button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
