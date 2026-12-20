@@ -2,17 +2,18 @@ import { useRef, useState } from 'react';
 import { Card, Button, Input, Select, Field, Modal, PageHeader, SectionHeader } from '../ui.jsx';
 import { CatIcon } from '../ikone.jsx';
 import { Swatches } from '../QuickAdd.jsx';
-import { cistoIme, fmtEur, importJson, freshState, PALETTE, razdeliKopijo, todayIso, uid } from '../store.js';
+import { cistoIme, fmtDate, fmtEur, importJson, freshState, oznakeSlik, PALETTE, razdeliKopijo, todayIso, uid, zadnjaKopija } from '../store.js';
 import { obnoviSlike } from '../slike.js';
 import { hasDemo } from '../demo.js';
 import { izbranaTema, nastaviTemo } from '../tema.js';
+import { useNasveti } from '../NasvetiVAplikaciji.jsx';
 
 function emptyCategory(type = 'expense') {
   return { id: '', name: '', type, color: PALETTE[0], archived: false };
 }
 
 // Različica aplikacije: ob vsaki objavi enaka številki predpomnilnika v public/aplikacija/sw.js.
-const RAZLICICA = '18 (17. 12. 2026)';
+const RAZLICICA = '19 (20. 12. 2026)';
 
 // Brskalnik, v katerem teče aplikacija. Samsung Internet in Edge se predstavita tudi kot Chrome, zato najprej.
 function brskalnik() {
@@ -28,6 +29,9 @@ export default function Settings({ state, dispatch, onKopija }) {
   const fileRef = useRef(null);
   const [editingCat, setEditingCat] = useState(null);
   const [editingPayee, setEditingPayee] = useState(null);
+  const [ponastavitev, setPonastavitev] = useState(false);
+  const odprtoOb = useRef(0);
+  const vPrototipu = Boolean(useNasveti());
   // Samo svetla ali temna (avtor, 17. 12. 2026: "odstrani možnost videza sistemska"). Kdor izbire še nima ali je
   // imel sistemsko, vidi označeno temo, ki je trenutno prikazana; do prve izbire ta še sledi telefonu.
   const [tema, setTema] = useState(() => {
@@ -56,10 +60,17 @@ export default function Settings({ state, dispatch, onKopija }) {
     e.target.value = '';
   }
 
-  function handleReset() {
-    if (!confirm('Izbrišem VSE podatke (transakcije, računi, kategorije...)? Tega ni mogoče razveljaviti.')) return;
-    if (!confirm('Še enkrat: res želiš ponastaviti vse?')) return;
+  // Ponastavitev vpraša v svojem oknu (avtor, 20. 12. 2026: "se ti odpre še eno okno kjer moraš pritisniti da res
+  // hočeš ponastaviti"). Dotik takoj po odprtju okna ne šteje, da dvojni dotik gumba ne izbriše vsega.
+  function odpriPonastavitev() {
+    odprtoOb.current = Date.now();
+    setPonastavitev(true);
+  }
+
+  function ponastavi() {
+    if (Date.now() - odprtoOb.current < 700) return;
     dispatch({ type: 'state/replace', state: freshState() });
+    setPonastavitev(false);
   }
 
   function saveCategory(e) {
@@ -194,7 +205,7 @@ export default function Settings({ state, dispatch, onKopija }) {
 
       <Card>
         <SectionHeader title="Ponastavitev" subtitle="Izbriše vse podatke na tej napravi. Pred tem shrani varnostno kopijo." />
-        <Button variant="danger" onClick={handleReset}>Ponastavi vse</Button>
+        <Button variant="danger" onClick={odpriPonastavitev}>Ponastavi vse</Button>
       </Card>
 
       {/* Za iskanje napak na telefonu (19. 10. 2026): katera različica je naložena in v katerem brskalniku teče. */}
@@ -203,6 +214,31 @@ export default function Settings({ state, dispatch, onKopija }) {
         Telefon: {window.matchMedia('(prefers-color-scheme: dark)').matches ? 'temni način' : 'svetli način'} · tema aplikacije: {document.documentElement.dataset.theme === 'dark' ? 'temna' : 'svetla'}
         {window.matchMedia('(display-mode: standalone)').matches ? ' · nameščena' : ' · v brskalniku'}
       </div>
+
+      <Modal open={ponastavitev} onClose={() => setPonastavitev(false)} title="Res želiš ponastaviti vse?">
+        {ponastavitev && (
+          <div className="sl-form">
+            <div style={{ fontSize: '0.88rem', lineHeight: 1.6 }}>
+              Izbrisano bo vse, kar je vpisano {vPrototipu ? 'v prototipu; prava aplikacija ostane nespremenjena' : 'na tej napravi'}. Kategorije in pregled se vrnejo na začetno stanje. Tega ni mogoče razveljaviti.
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', fontSize: '0.84rem', color: 'var(--sl-muted)' }}>
+              {[['Transakcije', state.transactions.length], ['Računi', state.accounts.length], ['Cilji', state.goals.length], ['Pravila', state.recurring.length], ['Želje', (state.zelje ?? []).length], ['Slike računov', oznakeSlik(state).length]]
+                .filter(([, v]) => v > 0)
+                .map(([k, v]) => <span key={k}>{k} <strong className="sl-num" style={{ color: 'var(--sl-ink)', fontWeight: 600 }}>{v}</strong></span>)}
+            </div>
+            <div className="sl-hint">
+              {zadnjaKopija() ? `Zadnja varnostna kopija: ${fmtDate(zadnjaKopija())}. Novejših vnosov v njej ni.` : 'Varnostna kopija še ni shranjena. Brez nje podatkov ne bo mogoče vrniti.'}
+            </div>
+            <div className="sl-form-actions">
+              <Button type="button" variant="secondary" onClick={() => { setPonastavitev(false); onKopija(); }}>Najprej shrani kopijo</Button>
+              <div>
+                <Button type="button" variant="secondary" onClick={() => setPonastavitev(false)}>Prekliči</Button>
+                <Button type="button" variant="izbrisi" onClick={ponastavi}>Da, ponastavi vse</Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={!!editingPayee} onClose={() => setEditingPayee(null)} title="Trgovina ali storitev">
         {editingPayee && (

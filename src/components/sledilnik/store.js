@@ -636,6 +636,40 @@ export function payeeBreakdown(transactions, ym, limit = 5) {
   return [...by.values()].sort((x, y) => y.value - x.value || x.name.localeCompare(y.name, 'sl')).slice(0, limit);
 }
 
+// Analiza, "Kam gre denar" (avtor, 20. 12. 2026): vsi odhodki meseca po kategorijah in znotraj njih po trgovinah, ter
+// iste trgovine čez vse kategorije. Za razliko od payeeBreakdown šteje tudi redne stroške in vnose brez trgovine
+// (pokaže njihov opis, sicer "Brez trgovine", ki je vedno zadnja), zato se vsote ujemajo z odhodki meseca.
+const BREZ_TRGOVINE = 'Brez trgovine';
+export function kamGreDenar(state, ym) {
+  const skupine = (vnosi, vsota) => {
+    const by = new Map();
+    for (const t of vnosi) {
+      const name = cistoIme(t.payee) || cistoIme(t.notes) || BREZ_TRGOVINE;
+      const key = payeeKey(name);
+      const row = by.get(key) ?? { name, value: 0, count: 0, poKategoriji: new Map() };
+      row.value += amountOf(t);
+      row.count += 1;
+      row.poKategoriji.set(t.categoryId || '', (row.poKategoriji.get(t.categoryId || '') ?? 0) + amountOf(t));
+      by.set(key, row);
+    }
+    return [...by.values()]
+      .map(({ name, value, count, poKategoriji }) => ({
+        name, value: round2(value), count, share: vsota > 0 ? value / vsota : 0,
+        categoryId: [...poKategoriji.entries()].sort((x, y) => y[1] - x[1])[0][0],
+      }))
+      .sort((x, y) => (x.name === BREZ_TRGOVINE) - (y.name === BREZ_TRGOVINE) || y.value - x.value || x.name.localeCompare(y.name, 'sl'));
+  };
+  const vnosi = state.transactions.filter((t) => t.type === 'expense' && inMonth(t, ym));
+  const skupaj = round2(vnosi.reduce((sum, t) => sum + amountOf(t), 0));
+  return {
+    skupaj,
+    kategorije: categoryBreakdown(state, ym).map((c) => ({
+      ...c, value: round2(c.value), kraji: skupine(vnosi.filter((t) => (t.categoryId || '') === c.id), c.value),
+    })),
+    kraji: skupine(vnosi, skupaj),
+  };
+}
+
 // Redni stroški in prihodki, ki pridejo po današnjem dnevu do vključno untilIso (konec meseca).
 export function upcomingRecurring(state, today, untilIso) {
   const out = [];

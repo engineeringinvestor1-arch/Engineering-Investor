@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
-  accountBalance, akcijaNasveta, danPoPlaci, koncaNasvet, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
+  accountBalance, akcijaNasveta, danPoPlaci, kamGreDenar, koncaNasvet, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
 } from './store.js';
 import { reducer } from './reducer.js';
@@ -834,4 +834,48 @@ test('nasvet izgine šele, ko ga izvedeš: shranjen obrazec, ki ga je nasvet odp
   assert.equal(koncaNasvet(8, { type: 'account/add', account: {} }), false);
   for (const korak of [1, 2, 6, 9]) assert.equal(koncaNasvet(korak, { type: 'tx/add', tx: {} }), false);
   assert.equal(koncaNasvet(2, { type: 'budget/add', budget: {} }), false);
+});
+
+test('kam gre denar: kategorije in znotraj njih trgovine, vsote se ujemajo z odhodki meseca', () => {
+  // Avtor 20. 12. 2026: "pri analizi bi rad videl kam dejansko gre denar".
+  const state = {
+    ...freshState(),
+    categories: [
+      { id: 'hrana', name: 'Hrana', type: 'expense', color: '#0a0' },
+      { id: 'dom', name: 'Stanovanje', type: 'expense', color: '#00a' },
+    ],
+    transactions: [
+      tx({ id: 'a', date: '2026-11-02', amount: 30, payee: 'Hofer' }),
+      tx({ id: 'b', date: '2026-11-09', amount: 20, payee: ' hofer ' }),
+      tx({ id: 'c', date: '2026-11-10', amount: 10, payee: '', notes: 'tržnica' }),
+      tx({ id: 'd', date: '2026-11-11', amount: 5, payee: '', notes: '' }),
+      tx({ id: 'e', date: '2026-11-01', amount: 100, categoryId: 'dom', payee: 'Najemnina', recurringId: 'r1' }),
+      tx({ id: 'f', date: '2026-11-12', amount: 15, categoryId: null, payee: 'Hofer' }),
+      // Prihodek, prenos in drug mesec niso odhodki novembra.
+      tx({ id: 'g', date: '2026-11-12', amount: 900, type: 'income' }),
+      tx({ id: 'h', date: '2026-11-12', amount: 50, type: 'transfer' }),
+      tx({ id: 'i', date: '2026-10-12', amount: 70 }),
+    ],
+  };
+  const k = kamGreDenar(state, '2026-11');
+  assert.equal(k.skupaj, 180);
+  assert.equal(k.skupaj, monthTotals(state.transactions, '2026-11').expense);
+  assert.deepEqual(k.kategorije.map((c) => [c.name, c.value]), [['Stanovanje', 100], ['Hrana', 65], ['Brez kategorije', 15]]);
+  // Redni strošek se šteje, ker je denar res odšel; "Hofer" in "hofer" sta ista trgovina; vnos brez trgovine ima
+  // opis, vnos brez obojega je zadnji, da vsota kategorije vedno drži.
+  const hrana = k.kategorije[1];
+  assert.deepEqual(hrana.kraji.map((p) => [p.name, p.value, p.count]), [['Hofer', 50, 2], ['tržnica', 10, 1], ['Brez trgovine', 5, 1]]);
+  assert.equal(Math.round(hrana.kraji[0].share * 100), 77);
+  for (const c of k.kategorije) assert.equal(c.kraji.reduce((s, p) => s + p.value, 0), c.value);
+  // Po trgovinah: ista trgovina čez vse kategorije skupaj, z barvo kategorije, v kateri je porabljeno največ.
+  assert.deepEqual(k.kraji.map((p) => [p.name, p.value, p.count]), [['Najemnina', 100, 1], ['Hofer', 65, 3], ['tržnica', 10, 1], ['Brez trgovine', 5, 1]]);
+  assert.equal(k.kraji[1].categoryId, 'hrana');
+  assert.equal(k.kraji.reduce((s, p) => s + p.value, 0), k.skupaj);
+});
+
+test('kam gre denar: mesec brez odhodkov in seštevek brez repov decimalk', () => {
+  assert.deepEqual(kamGreDenar(freshState(), '2026-11'), { skupaj: 0, kategorije: [], kraji: [] });
+  const state = { ...freshState(), transactions: [0.1, 0.2].map((amount, i) => tx({ id: `x${i}`, date: '2026-11-03', amount })) };
+  assert.equal(kamGreDenar(state, '2026-11').skupaj, 0.3);
+  assert.equal(kamGreDenar(state, '2026-11').kraji[0].value, 0.3);
 });

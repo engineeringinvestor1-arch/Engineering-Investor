@@ -229,6 +229,9 @@ button.sl-row:active { background: var(--sl-field-hover); }
 .sl-btn--ghost:hover { background: var(--sl-field); color: var(--sl-ink); }
 .sl-btn--danger { background: transparent; color: var(--sl-bad); border-color: color-mix(in srgb, var(--sl-bad) 35%, transparent); }
 .sl-btn--danger:hover { background: color-mix(in srgb, var(--sl-bad) 8%, transparent); }
+/* Potrditev, ki je ni mogoče razveljaviti: polna rdeča, enaka v obeh temah, da je napis čitljiv. */
+.sl-btn--izbrisi { background: #c0392b; color: #fff; }
+.sl-btn--izbrisi:hover { background: #a93226; }
 .sl-link { background: none; border: none; padding: 0; color: var(--sl-accent); cursor: pointer; font: inherit; font-weight: 500; }
 
 .sl-input, .sl-select {

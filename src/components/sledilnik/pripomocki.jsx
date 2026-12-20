@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Card, SectionHeader, Button, Stats } from './ui.jsx';
-import { CumulativeChart, PieChart, ProgressBar } from './charts.jsx';
+import { CumulativeChart, PieChart, ProgressBar, StackedBar } from './charts.jsx';
 import { CatIcon } from './ikone.jsx';
 import {
-  accountBalance, ACCOUNT_TYPE_LABEL, dnevnaPoraba, fmtDate, fmtEur, mesecniStolpci, monthName, stopnjePorabe, tedenskaPoraba, totalBalance,
+  accountBalance, ACCOUNT_TYPE_LABEL, dnevnaPoraba, fmtDate, fmtEur, kamGreDenar, mesecniStolpci, monthName, stopnjePorabe, tedenskaPoraba, totalBalance,
 } from './store.js';
 
 /**
@@ -39,6 +39,117 @@ const Znak = ({ good }) => <span aria-hidden="true" style={{ color: good ? 'var(
 function minuloDni(ym, today, dni) {
   const currentYm = today.slice(0, 7);
   return ym === currentYm ? Number(today.slice(8, 10)) : ym < currentYm ? dni : 0;
+}
+
+/* ---------- kam gre denar (pogled Analiza) ---------- */
+
+// Vsi odhodki meseca po kategorijah ali po trgovinah (avtor, 20. 12. 2026: "pri analizi bi rad videl kam dejansko
+// gre denar"). Črta kaže deleže kategorij; dotik barve ali vrstice razpre trgovine te kategorije. Vidnih je prvih
+// pet vrstic, da je koledar pod njimi še blizu. Izračun s preizkusom je kamGreDenar v store.js.
+const VIDNIH = 5;
+
+export function KamGreDenar({ state, ym }) {
+  const [nacin, setNacin] = useState('kategorije');
+  const [odprta, setOdprta] = useState(null);
+  const [vse, setVse] = useState(false);
+  const k = useMemo(() => kamGreDenar(state, ym), [state, ym]);
+  const catById = useMemo(() => Object.fromEntries(state.categories.map((c) => [c.id, c])), [state.categories]);
+  const ikona = (id) => catById[id] || { name: 'Brez kategorije', color: '#64748b' };
+  const poKategorijah = nacin === 'kategorije';
+  const vrstice = poKategorijah ? k.kategorije : k.kraji;
+  const prva = k.kategorije[0];
+  const odstotek = (delez) => (delez > 0 && delez < 0.01 ? 'pod 1 %' : `${(delez * 100).toFixed(0)} %`);
+
+  function preklopi(id) {
+    setNacin(id);
+    setOdprta(null);
+    setVse(false);
+  }
+  function izCrte(i) {
+    setOdprta(i == null ? null : k.kategorije[i].id);
+    if (i >= VIDNIH) setVse(true);
+  }
+
+  if (!prva) {
+    return (
+      <Card>
+        <SectionHeader title="Kam gre denar" />
+        <div className="sl-muted" style={{ fontSize: '0.88rem' }}>V {monthName(ym, 'loc')} ni odhodkov.</div>
+      </Card>
+    );
+  }
+  const izbrana = k.kategorije.findIndex((c) => c.id === odprta);
+  return (
+    <Card padding="1rem 1rem 0.25rem">
+      <SectionHeader title="Kam gre denar" subtitle={`Največ: ${prva.name}, ${fmtEur(prva.value)} od ${fmtEur(k.skupaj)} (${odstotek(prva.share)}).`} />
+      <div className="sl-seg" role="group" aria-label="Prikaz odhodkov" style={{ display: 'flex', marginBottom: 14 }}>
+        {[['kategorije', 'Po kategorijah'], ['trgovine', 'Po trgovinah']].map(([id, ime]) => (
+          <button key={id} type="button" aria-pressed={nacin === id} onClick={() => preklopi(id)}>{ime}</button>
+        ))}
+      </div>
+      {poKategorijah && (
+        <div style={{ marginBottom: 8 }}>
+          <StackedBar segments={k.kategorije.map((c) => ({ value: c.value, color: c.color, label: c.name }))} height={12}
+            izbran={izbrana < 0 ? null : izbrana} onPick={izCrte} />
+        </div>
+      )}
+      <div key={nacin} className="sl-list sl-fadein" style={bleed}>
+        {(vse ? vrstice : vrstice.slice(0, VIDNIH)).map((v) => {
+          const znesek = (
+            <div style={{ textAlign: 'right' }}>
+              <div className="sl-row-amount">{fmtEur(v.value)}</div>
+              <div className="sl-row-sub">{odstotek(v.share)}</div>
+            </div>
+          );
+          if (!poKategorijah) {
+            return (
+              <div key={v.name} className="sl-row">
+                <CatIcon category={ikona(v.categoryId)} />
+                <div style={{ minWidth: 0 }}>
+                  <div className="sl-row-title">{v.name}</div>
+                  <div className="sl-row-sub">{ikona(v.categoryId).name} · {v.count}×</div>
+                </div>
+                {znesek}
+              </div>
+            );
+          }
+          const open = odprta === v.id;
+          return (
+            <div key={v.id || 'brez'} className="sl-row-wrap">
+              <button type="button" className="sl-row" aria-expanded={open} onClick={() => setOdprta(open ? null : v.id)}>
+                <CatIcon category={ikona(v.id)} />
+                <div style={{ minWidth: 0 }}>
+                  <div className="sl-row-title">{v.name}</div>
+                  <div className="sl-row-sub">{v.kraji.slice(0, 2).map((p) => p.name).join(', ')}{v.kraji.length > 2 ? ` in še ${v.kraji.length - 2}` : ''}</div>
+                </div>
+                {znesek}
+              </button>
+              <div className="sl-expand" data-open={open}>
+                <div>
+                  <div style={{ padding: '0 1rem 0.8rem 58px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+                    {v.kraji.map((p) => (
+                      <div key={p.name} style={{ fontSize: '0.82rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name} <span className="sl-subtle">{p.count}×</span></span>
+                          <span className="sl-row-amount" style={{ fontSize: '0.82rem' }}>{fmtEur(p.value, true)}</span>
+                        </div>
+                        <div className="sl-bar" style={{ marginTop: 5 }}><div style={{ width: `${Math.max(2, p.share * 100)}%`, background: v.color }} /></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {vrstice.length > VIDNIH && (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '0.35rem 0 0.5rem' }}>
+          <Button variant="ghost" size="sm" aria-expanded={vse} onClick={() => setVse(!vse)}>{vse ? 'Pokaži manj' : `Pokaži vse (${vrstice.length})`}</Button>
+        </div>
+      )}
+    </Card>
+  );
 }
 
 /* ---------- koledar, tedni, meseci (tudi v pogledu Analiza) ---------- */

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { PageHeader, Button } from '../ui.jsx';
-import { KoledarPorabe, TedniMeseca, ZadnjiMeseci } from '../pripomocki.jsx';
+import { KamGreDenar, KoledarPorabe, TedniMeseca, ZadnjiMeseci } from '../pripomocki.jsx';
 import { monthName, monthOverview, shiftMonth, todayIso } from '../store.js';
 
 /**
  * Analiza (avtor, 18. 10. 2026: "koledar za hiter pregled, kateri dan si največ zapravil, in primerjava
  * tednov in mesecev"). Koledar, tedni in meseci so v pripomocki.jsx, ker jih je mogoče dodati tudi na
  * pregled; izračuni so v store.js (dnevnaPoraba, stopnjePorabe, tedenskaPoraba, mesecnaPoraba) s preizkusi.
+ * Na vrhu je "Kam gre denar" (avtor, 20. 12. 2026): kategorije in trgovine izbranega meseca.
  */
 
 const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -37,6 +38,7 @@ export default function Analysis({ state }) {
           </div>
         )}
       />
+      <div key={`kam-${ym}`} className="sl-fadein"><KamGreDenar state={state} ym={ym} /></div>
       <div key={`koledar-${ym}`} className="sl-fadein"><KoledarPorabe state={state} ym={ym} today={today} /></div>
       {/* Graf Meseci ostane na mestu, ko izbereš drug mesec; na novo se pokažejo samo tedni (avtor, 17. 12. 2026). */}
       <div className="sl-grid2">
