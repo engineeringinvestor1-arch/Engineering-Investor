@@ -673,7 +673,7 @@ test('prava aplikacija ostane brez prototipa, prototip je na svoji strani brez n
   const beri = (pot) => readFileSync(new URL(pot, import.meta.url), 'utf8');
   const prava = beri('../../pages/aplikacija/index.astro');
   const prototip = beri('../../pages/aplikacija/prototip.astro');
-  assert.ok(prava.includes('<MoneyTracker client:only="react" />'), 'prava aplikacija brez nasvetov');
+  assert.ok(prava.includes('<MoneyTracker client:only="react" />'), 'prava aplikacija dela na pravih podatkih');
   assert.ok(prototip.includes('<MoneyTracker client:only="react" prototip />'));
   assert.ok(!prototip.includes('rel="manifest"') && !prototip.includes('serviceWorker.register'), 'prototip ni za namestitev in ne posega v delo brez povezave');
   assert.ok(prototip.includes('noindex'));
@@ -914,4 +914,16 @@ test('poraba skozi mesec: mehka črta ne zaniha čez vrednosti', () => {
   assert.deepEqual(odseki[0].slice(0, 4).filter((_, j) => j % 2 === 1), [100, 100]);
   assert.equal(gladkaPot([[3, 4]]), 'M3,4');
   assert.equal(gladkaPot([]), '');
+});
+
+test('nasveti so v pravi aplikaciji, prototip ostane samo kopija podatkov', () => {
+  // Avtor 20. 12. 2026: "objavi skupaj z nasveti vse". Kartice, akcije in kljukice opravljenih veljajo povsod;
+  // ločeno ostanejo samo shramba kopije, pasica prototipa in čiščenje slik.
+  const beri = (pot) => readFileSync(new URL(pot, import.meta.url), 'utf8');
+  const mt = beri('./MoneyTracker.jsx');
+  assert.ok(!/const nasveti = prototip/.test(mt), 'nasveti niso vezani na prototip');
+  assert.ok(!/const dispatchStrani = prototip/.test(mt), 'shranjen obrazec iz nasveta konča korak tudi v pravi aplikaciji');
+  // Nastavitve prototip prepoznajo po oznaki, ne po tem, ali so nasveti, sicer bi okno za ponastavitev v pravi
+  // aplikaciji pisalo, da se briše samo kopija.
+  assert.match(beri('./views/Settings.jsx'), /useNasveti\(\)\?\.prototip/);
 });

@@ -23,7 +23,7 @@ function Tocka({ besedilo }) {
 }
 
 export default function Insights({ onNav }) {
-  // V prototipu: vklop nasvetov po aplikaciji in kljukica "opravljeno" pri vsakem koraku. Po vrnitvi iz zaprtega
+  // Vklop nasvetov po aplikaciji in kljukica "opravljeno" pri vsakem koraku. Po vrnitvi iz zaprtega
   // obrazca je odprt isti korak kot prej.
   const n = useNasveti();
   const [odprt, setOdprt] = useState(() => n?.vrnitev ?? 0);
@@ -67,7 +67,7 @@ export default function Insights({ onNav }) {
                       <div className="sl-nasvet-naredi"><strong>Naredi zdaj:</strong> {korak.naredi}</div>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         {n ? (
-                          // V prototipu gumb odpre mesto, kjer korak izvedeš, z izpolnjenim obrazcem (store.js akcijaNasveta).
+                          // Gumb odpre mesto, kjer korak izvedeš, z izpolnjenim obrazcem (store.js akcijaNasveta).
                           n.akcija(i + 1) && <Button size="sm" onClick={() => n.izvedi(i + 1)}>{n.akcija(i + 1).gumb}</Button>
                         ) : korak.pogled && onNav && (
                           <Button variant="secondary" size="sm" onClick={() => onNav(korak.pogled)}>{korak.gumb}</Button>

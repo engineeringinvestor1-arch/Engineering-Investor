@@ -31,7 +31,7 @@ export default function Settings({ state, dispatch, onKopija }) {
   const [editingPayee, setEditingPayee] = useState(null);
   const [ponastavitev, setPonastavitev] = useState(false);
   const odprtoOb = useRef(0);
-  const vPrototipu = Boolean(useNasveti());
+  const vPrototipu = Boolean(useNasveti()?.prototip);
   // Samo svetla ali temna (avtor, 17. 12. 2026: "odstrani možnost videza sistemska"). Kdor izbire še nima ali je
   // imel sistemsko, vidi označeno temo, ki je trenutno prikazana; do prve izbire ta še sledi telefonu.
   const [tema, setTema] = useState(() => {

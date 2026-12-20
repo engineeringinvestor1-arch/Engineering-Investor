@@ -172,8 +172,10 @@ function MoneyTrackerInner({ prototip }) {
   const inMore = !TABS.includes(view);
   const kopijaBesedilo = `Zadnja varnostna kopija: ${kopija ? fmtDate(kopija) : 'še nobene'}.`;
 
-  // Nasveti po aplikaciji samo v prototipu; izklop in vklop z enim gumbom (settings.nasveti).
-  const nasveti = prototip ? {
+  // Nasveti po aplikaciji (v pravi aplikaciji od 20. 12. 2026, prej samo v prototipu); izklop in vklop z enim
+  // gumbom (settings.nasveti). prototip pove Nastavitvam, da se briše samo kopija.
+  const nasveti = {
+    prototip,
     vklopljeni: state.settings.nasveti !== false,
     izklopi: () => dispatch({ type: 'settings/update', settings: { nasveti: false } }),
     vklopi: () => dispatch({ type: 'settings/update', settings: { nasveti: true } }),
@@ -206,17 +208,17 @@ function MoneyTrackerInner({ prototip }) {
       if (aktivni.izvor === 'vpogledi') setVrnitev(aktivni.korak - 1);
     },
     vrnitev,
-  } : null;
+  };
 
-  // V prototipu shranjen obrazec iz nasveta konča korak (store.js koncaNasvet): korak se označi kot opravljen in
-  // njegova kartica izgine. Prava aplikacija dobi navaden dispatch.
-  const dispatchStrani = prototip ? (action) => {
+  // Shranjen obrazec iz nasveta konča korak (store.js koncaNasvet): korak se označi kot opravljen in njegova kartica
+  // izgine.
+  const dispatchStrani = (action) => {
     dispatch(action);
     if (!aktivni || !koncaNasvet(aktivni.korak, action)) return;
     const opravljeni = state.settings.nasvetiOpravljeni ?? [];
     if (!opravljeni.includes(aktivni.korak - 1)) dispatch({ type: 'settings/update', settings: { nasvetiOpravljeni: [...opravljeni, aktivni.korak - 1] } });
     setAktivni(null);
-  } : dispatch;
+  };
 
   function renderView() {
     switch (view) {
@@ -279,7 +281,7 @@ function MoneyTrackerInner({ prototip }) {
           <div className="sl-content">
             {prototip && (
               <div className="sl-notice" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-                <div><strong>Prototip z nasveti.</strong> Delaš na kopiji svojih podatkov, prava aplikacija ostane nespremenjena.</div>
+                <div><strong>Prototip.</strong> Delaš na kopiji svojih podatkov, prava aplikacija ostane nespremenjena.</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <Button variant="secondary" size="sm" onClick={osveziKopijo}>Osveži kopijo</Button>
                   <a className="sl-btn sl-btn--secondary sl-btn--sm" href="/aplikacija/" style={{ textDecoration: 'none' }}>Prava aplikacija</a>
