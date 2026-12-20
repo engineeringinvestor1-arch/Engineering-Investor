@@ -67,9 +67,11 @@ html[data-theme='light'] {
   --sl-warn: #f0a04b;
   --sl-bad: #f2777a;
 }
-/* Temna tema: kartice brez obrobe (avtor, 20. 12. 2026: "da se linij obrob različnih widgetov ne vidi"). Kartico od
-   ozadja loči njena barva. Svetla tema obrobo obdrži, ker sta tam kartica in ozadje oba bela. */
-[data-theme='dark'] .sl-card,
+/* Temna tema: kartice se zlijejo z ozadjem (avtor, 20. 12. 2026: "da se linij obrob različnih widgetov ne vidi" in
+   "tudi kartice želim da se zlijejo z ozadjem"). Kartica dobi barvo ozadja tudi kot spremenljivko, da se pike na grafu,
+   izbrani gumbi in polja v njej ujemajo z novim ozadjem. Obvestila in nasveti ostanejo malo svetlejši, ker morajo
+   pritegniti pogled; nimajo pa obrobe. Svetla tema ostane, kot je. */
+[data-theme='dark'] .sl-card { --sl-card: var(--sl-bg); border-color: transparent; }
 [data-theme='dark'] .sl-notice,
 [data-theme='dark'] .sl-nasvet-kartica { border-color: transparent; }
 
