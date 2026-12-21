@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { demoData, hasDemo, removeDemo } from './demo.js';
+import { demoData, hasDemo, prevediDemo, removeDemo } from './demo.js';
 import { reducer } from './reducer.js';
 import { freshState, monthOverview, postDueRecurring } from './store.js';
 
@@ -71,4 +71,26 @@ test('redni strošek iz testnega pravila je tudi sam testni in izgine z njim', (
   const { state, posted } = postDueRecurring(s, '2026-10-06');
   assert.deepEqual(posted.map((t) => [t.payee, t.demo]), [['Fitnes', true]]);
   assert.deepEqual(removeDemo(state).transactions.map((t) => t.id), ['moj']);
+});
+
+test('angleščina: testni podatki z angleškimi imeni in angleškimi kategorijami, zneski enaki', () => {
+  const en = freshState('en');
+  const s = demoData(en, TODAY, 'en');
+  const imena = new Set(s.transactions.map((t) => t.payee));
+  for (const ime of ['Rent', 'Salary', 'Gym', 'Lidl', 'Spotify']) assert.ok(imena.has(ime), ime);
+  for (const ime of ['Najemnina', 'Plača', 'Fitnes']) assert.ok(!imena.has(ime), ime);
+  const hrana = en.categories.find((c) => c.name === 'Groceries & household').id;
+  assert.ok(s.transactions.some((t) => t.payee === 'Lidl' && t.categoryId === hrana), 'kategorija po angleškem imenu');
+  const sl = demoData(freshState('sl'), TODAY, 'sl');
+  assert.deepEqual(s.transactions.map((t) => t.amount), sl.transactions.map((t) => t.amount));
+});
+
+test('angleščina: ob menjavi jezika se prevedejo samo testni vnosi, pravila in trgovine', () => {
+  const s = demoData(own(), TODAY, 'sl');
+  const en = prevediDemo(s, 'en');
+  assert.ok(en.transactions.some((t) => t.demo && t.payee === 'Rent'));
+  assert.ok(en.recurring.some((r) => r.name === 'Salary'));
+  assert.ok(en.payees.some((p) => p.demo && p.name === 'Café'));
+  assert.equal(en.transactions.find((t) => t.id === 'moj').payee, 'Hofer', 'svoj vnos ostane');
+  assert.deepEqual(prevediDemo(en, 'sl'), s);
 });

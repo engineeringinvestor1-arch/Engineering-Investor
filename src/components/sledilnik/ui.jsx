@@ -5,6 +5,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { T } from './jezik.js';
+
+// Prevod z odebeljenim delom: <Krepko besedilo={T('Od <b>{znesek}</b> prihodkov')} /> odebeli del med <b> in </b>.
+// Brez innerHTML: besedilo se samo razdeli, zato vpisana imena ne morejo dodati drugih oznak.
+export function Krepko({ besedilo }) {
+  return besedilo.split(/<b>(.*?)<\/b>/).map((del, i) => (i % 2 ? <strong key={i}>{del}</strong> : del));
+}
 
 const cx = (...names) => names.filter(Boolean).join(' ');
 
@@ -222,7 +229,7 @@ export function Modal({ open, onClose, title, children, width = 520 }) {
     <Sheet open={open} onClose={onClose} label={title} width={width}>
       <div className="sl-dialog-head">
         <h3 className="sl-dialog-title">{title}</h3>
-        <button type="button" className="sl-iconbtn" onClick={onClose} aria-label="Zapri">{ZAPRI}</button>
+        <button type="button" className="sl-iconbtn" onClick={onClose} aria-label={T('Zapri')}>{ZAPRI}</button>
       </div>
       {children}
     </Sheet>
@@ -268,7 +275,7 @@ export function Notice({ tone = 'info', children, action, onClose }) {
       </span>
       <div className="sl-notice-body">{children}</div>
       {action}
-      {onClose && <button type="button" className="sl-iconbtn" style={{ width: 30, height: 30 }} onClick={onClose} aria-label="Zapri obvestilo">{ZAPRI}</button>}
+      {onClose && <button type="button" className="sl-iconbtn" style={{ width: 30, height: 30 }} onClick={onClose} aria-label={T('Zapri obvestilo')}>{ZAPRI}</button>}
     </div>
   );
 }

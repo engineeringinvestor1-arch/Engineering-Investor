@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from './ui.jsx';
 import { uid } from './store.js';
 import { pomanjsaj, preberiSliko, shraniSliko } from './slike.js';
+import { T } from './jezik.js';
 
 const FOTO = (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -11,7 +12,7 @@ const FOTO = (
 );
 
 // Ime prenesene slike: racun-trgovina-datum.jpg, brez znakov, ki jih telefon v imenu datoteke ne mara.
-const imeDatoteke = (ime, datum) => `racun-${String(ime || 'slika').toLocaleLowerCase('sl-SI').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}-${datum || ''}.jpg`;
+const imeDatoteke = (ime, datum) => `${T('racun')}-${String(ime || T('slika')).toLocaleLowerCase('sl-SI').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}-${datum || ''}.jpg`;
 
 /**
  * Slike računa pri transakciji (avtor, 4. 11. 2026: "dodaj še ikono za dodajanje slik kjer bi lahko dodal
@@ -61,7 +62,7 @@ export default function SlikeRacuna({ oznake, onChange, ime, datum }) {
         nove.push(id);
       }
     } catch {
-      setNapaka('Slike ni bilo mogoče shraniti. Poskusi znova.');
+      setNapaka(T('Slike ni bilo mogoče shraniti. Poskusi znova.'));
     }
     if (nove.length) onChange([...oznake, ...nove]);
     setDelam(false);
@@ -71,23 +72,23 @@ export default function SlikeRacuna({ oznake, onChange, ime, datum }) {
     <>
       <div className="sl-slike">
         {oznake.map((id) => (
-          <button key={id} type="button" className="sl-slika" onClick={() => setOgled(id)} aria-label="Odpri sliko računa">
+          <button key={id} type="button" className="sl-slika" onClick={() => setOgled(id)} aria-label={T('Odpri sliko računa')}>
             {naslovi[id] ? <img src={naslovi[id]} alt="" /> : null}
           </button>
         ))}
         <button type="button" className="sl-slika sl-slika--dodaj" onClick={() => vhod.current?.click()} disabled={delam}>
-          {FOTO}<span>{delam ? 'Shranjujem' : 'Dodaj sliko'}</span>
+          {FOTO}<span>{delam ? T('Shranjujem') : T('Dodaj sliko')}</span>
         </button>
         <input ref={vhod} type="file" accept="image/*" multiple hidden onChange={dodaj} />
       </div>
       {napaka && <div className="sl-hint" style={{ color: 'var(--sl-bad)' }}>{napaka}</div>}
 
-      <Modal open={!!ogled} onClose={() => setOgled(null)} title="Slika računa">
-        {ogled && naslovi[ogled] && <img src={naslovi[ogled]} alt="Slika računa" style={{ display: 'block', width: '100%', borderRadius: 12 }} />}
+      <Modal open={!!ogled} onClose={() => setOgled(null)} title={T('Slika računa')}>
+        {ogled && naslovi[ogled] && <img src={naslovi[ogled]} alt={T('Slika računa')} style={{ display: 'block', width: '100%', borderRadius: 12 }} />}
         <div className="sl-form-actions" style={{ marginTop: '0.9rem' }}>
-          <Button type="button" variant="danger" onClick={() => { onChange(oznake.filter((x) => x !== ogled)); setOgled(null); }}>Odstrani</Button>
+          <Button type="button" variant="danger" onClick={() => { onChange(oznake.filter((x) => x !== ogled)); setOgled(null); }}>{T('Odstrani')}</Button>
           <div>
-            <a className="sl-btn sl-btn--primary sl-btn--md" href={naslovi[ogled] || undefined} download={imeDatoteke(ime, datum)} style={{ textDecoration: 'none' }}>Prenesi</a>
+            <a className="sl-btn sl-btn--primary sl-btn--md" href={naslovi[ogled] || undefined} download={imeDatoteke(ime, datum)} style={{ textDecoration: 'none' }}>{T('Prenesi')}</a>
           </div>
         </div>
       </Modal>

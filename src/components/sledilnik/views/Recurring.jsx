@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Card, Button, Input, Select, Field, Modal, PageHeader, Empty, Notice, Tag } from '../ui.jsx';
+import { Card, Button, Input, Select, Field, Modal, PageHeader, Empty, Notice, Tag, Krepko } from '../ui.jsx';
 import { CatIcon } from '../ikone.jsx';
 import { blockedRecurring, fmtEur, fmtDate, isoDay, nextOccurrence, redniStroskiNaMesec, todayIso, uid } from '../store.js';
 import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
 import OpomnikiPrenosov from '../OpomnikiPrenosov.jsx';
+import { T, zaPrevod, mnozina } from '../jezik.js';
 
 const FREQS = [
-  { id: 'monthly', label: 'Mesečno' },
-  { id: 'weekly',  label: 'Tedensko' },
-  { id: 'yearly',  label: 'Letno' },
+  { id: 'monthly', label: zaPrevod('Mesečno') },
+  { id: 'weekly',  label: zaPrevod('Tedensko') },
+  { id: 'yearly',  label: zaPrevod('Letno') },
 ];
 
 // Začetek pravila sme biti največ leto dni nazaj: toliko zamujenih vpisov je še smiselno nadoknaditi,
@@ -54,14 +55,14 @@ export default function Recurring({ state, dispatch }) {
   function save(e) {
     e.preventDefault();
     const amount = Math.abs(Number(String(editing.amount).replace(',', '.'))) || 0;
-    if (!editing.name.trim()) return setError('Vpiši ime.');
-    if (!(amount > 0)) return setError('Vpiši znesek, večji od nič.');
-    if (!editing.accountId) return setError('Izberi račun.');
+    if (!editing.name.trim()) return setError(T('Vpiši ime.'));
+    if (!(amount > 0)) return setError(T('Vpiši znesek, večji od nič.'));
+    if (!editing.accountId) return setError(T('Izberi račun.'));
     const prenos = editing.type === 'transfer';
-    if (prenos && !editing.transferToAccountId) return setError('Izberi račun, na katerega preneseš.');
-    if (prenos && editing.transferToAccountId === editing.accountId) return setError('Računa morata biti različna.');
-    if (!editing.nextDate) return setError('Izberi datum.');
-    if (editing.nextDate < earliestStart()) return setError('Datum je lahko največ leto dni nazaj.');
+    if (prenos && !editing.transferToAccountId) return setError(T('Izberi račun, na katerega preneseš.'));
+    if (prenos && editing.transferToAccountId === editing.accountId) return setError(T('Računa morata biti različna.'));
+    if (!editing.nextDate) return setError(T('Izberi datum.'));
+    if (editing.nextDate < earliestStart()) return setError(T('Datum je lahko največ leto dni nazaj.'));
     const rule = {
       ...editing,
       id: editing.id || uid(),
@@ -79,7 +80,7 @@ export default function Recurring({ state, dispatch }) {
   }
 
   function remove(id) {
-    if (!confirm('Izbrišem to pravilo? Že vpisane transakcije ostanejo.')) return;
+    if (!confirm(T('Izbrišem to pravilo? Že vpisane transakcije ostanejo.'))) return;
     dispatch({ type: 'recurring/remove', id });
     setEditing(null);
   }
@@ -102,23 +103,23 @@ export default function Recurring({ state, dispatch }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <PageHeader
-        title="Redni stroški"
-        subtitle={`${state.recurring.length} pravil · mesečno neto ${fmtEur(-monthlyTotal)} · vpišejo se sami na svoj dan`}
-        action={<Button size="sm" onClick={() => open(emptyRule(accounts[0]?.id))}>Novo pravilo</Button>}
+        title={T('Redni stroški')}
+        subtitle={`${mnozina(state.recurring.length, ['{n} pravilo', '{n} pravili', '{n} pravila', '{n} pravil'], ['{n} rule', '{n} rules'])} · ${T('mesečno neto {znesek}', { znesek: fmtEur(-monthlyTotal) })} · ${T('vpišejo se sami na svoj dan')}`}
+        action={<Button size="sm" onClick={() => open(emptyRule(accounts[0]?.id))}>{T('Novo pravilo')}</Button>}
       />
       <OpomnikiPrenosov state={state} dispatch={dispatch} />
       <NasvetRednih recurring={state.recurring} onOdpri={(id) => { const r = state.recurring.find((x) => x.id === id); if (r) open({ ...r, amount: String(r.amount) }); }} />
 
       {blocked.length > 0 && (
         <Notice tone="warn">
-          <strong>Teh pravil ni bilo mogoče vpisati ({blocked.length})</strong>
+          <strong>{T('Teh pravil ni bilo mogoče vpisati ({n})', { n: blocked.length })}</strong>
           <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {blocked.map((r) => (
               <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <span>
-                  <strong>{r.name}</strong> ({fmtDate(r.nextDate)}): {Number(r.amount) > 0 ? 'račun ne obstaja več' : 'znesek ni vpisan'}
+                  <strong>{r.name}</strong> ({fmtDate(r.nextDate)}): {Number(r.amount) > 0 ? T('račun ne obstaja več') : T('znesek ni vpisan')}
                 </span>
-                <Button size="sm" variant="secondary" onClick={() => open({ ...r, amount: String(r.amount) })}>Uredi</Button>
+                <Button size="sm" variant="secondary" onClick={() => open({ ...r, amount: String(r.amount) })}>{T('Uredi')}</Button>
               </div>
             ))}
           </div>
@@ -127,9 +128,9 @@ export default function Recurring({ state, dispatch }) {
 
       {state.recurring.length === 0 ? (
         <Empty
-          title="Še ni rednih stroškov"
-          description="Najemnina, naročnine, zavarovanje, kredit, plača, prenos na varčevanje: vpišeš enkrat, potem se vpisujejo sami na svoj dan."
-          action={<Button onClick={() => open(emptyRule(accounts[0]?.id))}>Novo pravilo</Button>}
+          title={T('Še ni rednih stroškov')}
+          description={T('Najemnina, naročnine, zavarovanje, kredit, plača, prenos na varčevanje: vpišeš enkrat, potem se vpisujejo sami na svoj dan.')}
+          action={<Button onClick={() => open(emptyRule(accounts[0]?.id))}>{T('Novo pravilo')}</Button>}
         />
       ) : (
         <Card padding="0" style={{ overflow: 'hidden' }}>
@@ -146,10 +147,10 @@ export default function Recurring({ state, dispatch }) {
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 0 }}>
                       <span className="sl-row-title">{r.name}</span>
-                      {!r.active && <Tag>Pavza</Tag>}
+                      {!r.active && <Tag>{T('Pavza')}</Tag>}
                     </div>
                     <div className="sl-row-sub">
-                      {FREQS.find((f) => f.id === r.frequency)?.label} · {r.active ? `${opomnik ? 'opomnik' : 'naslednjič'} ${fmtDate(r.nextDate)}` : 'se ne vpisuje'} · {acc?.name || 'brez računa'}{prenos ? ` → ${na?.name || 'brez računa'}` : ''}{cat ? ` · ${cat.name}` : ''}
+                      {T(FREQS.find((f) => f.id === r.frequency)?.label ?? '')} · {r.active ? `${opomnik ? T('opomnik') : T('naslednjič')} ${fmtDate(r.nextDate)}` : T('se ne vpisuje')} · {acc?.name || T('brez računa')}{prenos ? ` → ${na?.name || T('brez računa')}` : ''}{cat ? ` · ${cat.name}` : ''}
                     </div>
                   </div>
                   <span className={`sl-row-amount${r.type === 'income' ? ' sl-in' : ''}`} style={prenos ? { color: 'var(--sl-muted)' } : undefined}>
@@ -162,74 +163,74 @@ export default function Recurring({ state, dispatch }) {
         </Card>
       )}
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Uredi pravilo' : 'Novo redno pravilo'}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? T('Uredi pravilo') : T('Novo redno pravilo')}>
         {editing && (
           <form onSubmit={save} className="sl-form">
-            <Field label="Ime">
-              <Input required autoFocus={!editing.id} value={editing.name} placeholder="npr. Najemnina, Plača, Spotify"
+            <Field label={T('Ime')}>
+              <Input required autoFocus={!editing.id} value={editing.name} placeholder={T('npr. Najemnina, Plača, Spotify')}
                 onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </Field>
             <div className="sl-form-2">
-              <Field label="Vrsta">
+              <Field label={T('Vrsta')}>
                 <Select value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value, categoryId: '', nacin: e.target.value === 'transfer' ? editing.nacin || 'opomnik' : editing.nacin })}>
-                  <option value="expense">Odhodek</option>
-                  <option value="income">Prihodek</option>
-                  <option value="transfer">Prenos</option>
+                  <option value="expense">{T('Odhodek')}</option>
+                  <option value="income">{T('Prihodek')}</option>
+                  <option value="transfer">{T('Prenos')}</option>
                 </Select>
               </Field>
-              <Field label="Znesek (€)">
+              <Field label={T('Znesek (€)')}>
                 <Input type="number" step="0.01" min="0" required inputMode="decimal" className="sl-num" value={editing.amount}
                   onChange={(e) => setEditing({ ...editing, amount: e.target.value })} />
               </Field>
             </div>
             <div className="sl-form-2">
-              <Field label="Kako pogosto">
+              <Field label={T('Kako pogosto')}>
                 <Select value={editing.frequency} onChange={(e) => setEditing({ ...editing, frequency: e.target.value })}>
-                  {FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                  {FREQS.map((f) => <option key={f.id} value={f.id}>{T(f.label)}</option>)}
                 </Select>
               </Field>
-              <Field label={editing.type === 'transfer' && (editing.nacin || 'opomnik') === 'opomnik' ? 'Naslednji opomnik' : 'Naslednji vpis'}>
+              <Field label={editing.type === 'transfer' && (editing.nacin || 'opomnik') === 'opomnik' ? T('Naslednji opomnik') : T('Naslednji vpis')}>
                 <Input type="date" required value={editing.nextDate} min={earliestStart()}
                   onChange={(e) => setEditing({ ...editing, nextDate: e.target.value })} />
               </Field>
             </div>
             <div className="sl-hint" style={{ marginTop: -4 }}>
               {editing.type === 'transfer' && (editing.nacin || 'opomnik') === 'opomnik'
-                ? 'Na ta dan te aplikacija opomni, potem po izbranem ritmu.'
-                : 'Na ta dan se vpiše samo, potem po izbranem ritmu. Če izbereš datum v preteklosti, se vpišejo tudi zamujeni, največ za leto nazaj.'}
+                ? T('Na ta dan te aplikacija opomni, potem po izbranem ritmu.')
+                : T('Na ta dan se vpiše samo, potem po izbranem ritmu. Če izbereš datum v preteklosti, se vpišejo tudi zamujeni, največ za leto nazaj.')}
             </div>
-            <Field label={editing.type === 'transfer' ? 'Iz računa' : 'Račun'}>
+            <Field label={editing.type === 'transfer' ? T('Iz računa') : T('Račun')}>
               <Select required value={editing.accountId}
                 onChange={(e) => setEditing({ ...editing, accountId: e.target.value })}>
-                <option value="">Izberi</option>
+                <option value="">{T('Izberi')}</option>
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </Select>
             </Field>
             {editing.type === 'transfer' ? (
               <>
-                <Field label="Na račun">
+                <Field label={T('Na račun')}>
                   <Select required value={editing.transferToAccountId || ''}
                     onChange={(e) => setEditing({ ...editing, transferToAccountId: e.target.value })}>
-                    <option value="">Izberi</option>
+                    <option value="">{T('Izberi')}</option>
                     {accounts.filter((a) => a.id !== editing.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </Select>
                 </Field>
                 {/* Avtor, 17. 12. 2026: opomnik, dokler prenos ni avtomatiziran na banki, potem se vpisuje sam. */}
-                <Field label="Kako se vpiše">
+                <Field label={T('Kako se vpiše')}>
                   <Select value={editing.nacin || 'opomnik'} onChange={(e) => setEditing({ ...editing, nacin: e.target.value })}>
-                    <option value="opomnik">Opomni me, potrdim sam</option>
-                    <option value="samodejno">Vpiše se samo (trajni nalog na banki)</option>
+                    <option value="opomnik">{T('Opomni me, potrdim sam')}</option>
+                    <option value="samodejno">{T('Vpiše se samo (trajni nalog na banki)')}</option>
                   </Select>
                 </Field>
                 <div className="sl-hint" style={{ marginTop: -4 }}>
-                  Dokler na banki nimaš trajnega naloga, izberi opomnik: na dan prenosa te aplikacija spomni, ti pa potrdiš, ko denar preneseš. Ko trajni nalog nastaviš, izberi Vpiše se samo.
+                  {T('Dokler na banki nimaš trajnega naloga, izberi opomnik: na dan prenosa te aplikacija spomni, ti pa potrdiš, ko denar preneseš. Ko trajni nalog nastaviš, izberi Vpiše se samo.')}
                 </div>
               </>
             ) : (
-              <Field label="Kategorija">
+              <Field label={T('Kategorija')}>
                 <Select value={editing.categoryId || ''}
                   onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}>
-                  <option value="">Brez</option>
+                  <option value="">{T('Brez')}</option>
                   {cats.filter((c) => c.type === editing.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </Select>
               </Field>
@@ -237,19 +238,19 @@ export default function Recurring({ state, dispatch }) {
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.9rem' }}>
               <input type="checkbox" checked={editing.active} style={{ width: 18, height: 18, accentColor: 'var(--sl-accent)' }}
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })} />
-              Aktivno (odkljukaj za pavzo)
+              {T('Aktivno (odkljukaj za pavzo)')}
             </label>
             {error && <div role="alert" style={{ color: 'var(--sl-warn)', fontSize: '0.85rem', fontWeight: 600 }}>{error}</div>}
             <div className="sl-form-actions">
               {editing.id ? (
                 <div>
-                  <Button type="button" variant="danger" onClick={() => remove(editing.id)}>Izbriši</Button>
-                  <Button type="button" variant="ghost" onClick={() => skipNext(editing)}>Preskoči naslednji vpis</Button>
+                  <Button type="button" variant="danger" onClick={() => remove(editing.id)}>{T('Izbriši')}</Button>
+                  <Button type="button" variant="ghost" onClick={() => skipNext(editing)}>{T('Preskoči naslednji vpis')}</Button>
                 </div>
               ) : <span />}
               <div>
-                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>Prekliči</Button>
-                <Button type="submit">Shrani</Button>
+                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>{T('Prekliči')}</Button>
+                <Button type="submit">{T('Shrani')}</Button>
               </div>
             </div>
           </form>
@@ -262,11 +263,10 @@ export default function Recurring({ state, dispatch }) {
 // Nasvet 6 (prototip): koliko stanejo redni stroški na mesec in na leto.
 function NasvetRednih({ recurring, onOdpri }) {
   const r = redniStroskiNaMesec(recurring);
-  if (!r.postavke.length) return <NasvetKartica korak={6}>Ko dodaš naročnine in druge redne stroške, ti tu pokažem, koliko stanejo na leto.</NasvetKartica>;
+  if (!r.postavke.length) return <NasvetKartica korak={6}>{T('Ko dodaš naročnine in druge redne stroške, ti tu pokažem, koliko stanejo na leto.')}</NasvetKartica>;
   return (
     <NasvetKartica korak={6}>
-      Tvoji redni stroški: <strong>{fmtEur(r.naMesec)} na mesec</strong>, kar je <strong>{fmtEur(r.naLeto)} na leto</strong>.
-      Odpri naročnino in jo izbriši ali daj na pavzo, če je ne rabiš:
+      <Krepko besedilo={T('Tvoji redni stroški: <b>{mesec} na mesec</b>, kar je <b>{leto} na leto</b>. Odpri naročnino in jo izbriši ali daj na pavzo, če je ne rabiš:', { mesec: fmtEur(r.naMesec), leto: fmtEur(r.naLeto) })} />
       <div className="sl-nasvet-izbire">
         {r.postavke.slice(0, 3).map((p) => (
           <button key={p.id} type="button" className="sl-chip" onClick={() => onOdpri(p.id)}>{p.ime} · {fmtEur(p.naMesec)}</button>

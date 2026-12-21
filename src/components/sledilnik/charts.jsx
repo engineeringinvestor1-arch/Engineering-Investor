@@ -6,6 +6,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CatIcon } from './ikone.jsx';
 import { fmtEur, gladkaPot, primerjavaDne } from './store.js';
+import { T, mnozina, odstotek, zaporedna } from './jezik.js';
 
 // Barva skupine Ostalo, kot nekategorizirani odhodki drugod v Poročilih.
 const OSTALO = '#64748b';
@@ -96,15 +97,16 @@ export function CumulativeChart({ current, previous, days, currentLabel, previou
 
   // Mesec brez porabe v obeh mesecih nima kaj primerjati.
   const razlika = p.razlika == null || (!p.zdaj && !p.prej) ? null : Math.abs(p.razlika) < 0.005
-    ? 'enako'
-    : `${p.razlika < 0 ? '▼' : '▲'} ${format(Math.abs(p.razlika))} ${p.razlika < 0 ? 'manj' : 'več'}`;
-  const summary = `Poraba skozi mesec. ${currentLabel}: ${p.zdaj != null ? format(p.zdaj) : 'še ni'} do ${p.dan}. dne.${p.prej != null ? ` ${previousLabel}: ${format(p.prej)} do istega dne, ${format(prevEnd)} v celem mesecu.` : ''}`;
+    ? T('enako')
+    : `${p.razlika < 0 ? '▼' : '▲'} ${format(Math.abs(p.razlika))} ${p.razlika < 0 ? T('manj') : T('več')}`;
+  const summary = T('Poraba skozi mesec. {mesec}: {znesek} do {dan}. dne.', { mesec: currentLabel, znesek: p.zdaj != null ? format(p.zdaj) : T('še ni'), dan: p.dan })
+    + (p.prej != null ? ` ${T('{mesec}: {znesek} do istega dne, {skupaj} v celem mesecu.', { mesec: previousLabel, znesek: format(p.prej), skupaj: format(prevEnd) })}` : '');
 
   return (
     <div>
       <div role="status" aria-live="polite" style={{ marginBottom: 6 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: 22, marginBottom: 6 }}>
-          <span style={{ fontSize: '0.76rem', color: 'var(--sl-muted)' }}>Do {p.dan}. dne{izbran == null ? '' : ' (izbrano)'}</span>
+          <span style={{ fontSize: '0.76rem', color: 'var(--sl-muted)' }}>{T('Do {dan}. dne', { dan: p.dan })}{izbran == null ? '' : ` ${T('(izbrano)')}`}</span>
           {razlika && (
             <span className="sl-num" style={{ fontSize: '0.74rem', fontWeight: 600, color: barvaRazlike, background: `color-mix(in srgb, ${barvaRazlike} 13%, transparent)`, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>
               {razlika}
@@ -112,7 +114,7 @@ export function CumulativeChart({ current, previous, days, currentLabel, previou
           )}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: previous.length ? '1fr 1fr' : '1fr', gap: 12 }}>
-          <ZnesekMeseca barva="var(--sl-accent)" oznaka={currentLabel} znesek={p.zdaj != null ? format(p.zdaj) : 'še ni'} />
+          <ZnesekMeseca barva="var(--sl-accent)" oznaka={currentLabel} znesek={p.zdaj != null ? format(p.zdaj) : T('še ni')} />
           {previous.length > 0 && <ZnesekMeseca barva={PREJSNJI} oznaka={previousLabel} znesek={format(p.prej)} />}
         </div>
       </div>
@@ -138,7 +140,7 @@ export function CumulativeChart({ current, previous, days, currentLabel, previou
             ))}
             {dayTicks.map((d, i) => (
               <text key={d} x={x(d)} y={height - 6} textAnchor={i === 0 ? 'start' : d === days ? 'end' : 'middle'} fontSize="10.5"
-                fill={d === p.dan ? 'var(--sl-ink)' : 'var(--sl-subtle)'}>{d}.</text>
+                fill={d === p.dan ? 'var(--sl-ink)' : 'var(--sl-subtle)'}>{zaporedna(d)}</text>
             ))}
 
             {previous.length > 1 && <path d={pot(previous)} fill="none" stroke={PREJSNJI} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
@@ -191,7 +193,7 @@ export function PieChart({ data, size = 200, thickness = 32, centerLabel, center
   }
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Tortni graf"
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={T('Tortni graf')}
       onClick={onPick ? dotik : undefined} style={onPick ? { cursor: 'pointer' } : undefined}>
       <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--sl-field)" strokeWidth={thickness} />
       {total > 0 && data.map((d, i) => {
@@ -338,7 +340,7 @@ export function StackedBar({ segments, height = 10, izbran = null, onPick }) {
   );
   if (!onPick || deli.length === 0) return crta;
   return (
-    <button type="button" onClick={dotik} aria-label="Pokaži kategorijo dela črte"
+    <button type="button" onClick={dotik} aria-label={T('Pokaži kategorijo dela črte')}
       style={{ display: 'block', width: '100%', padding: '8px 0', margin: '-8px 0', background: 'none', border: 'none', cursor: 'pointer' }}>
       {crta}
     </button>
@@ -350,26 +352,25 @@ export function StackedBar({ segments, height = 10, izbran = null, onPick }) {
  * Zgoraj prihodki, pod njimi odhodki od največjega navzdol, spodaj kar ostane. Barvni del črte je kategorija,
  * siva črta pred njim denar, ki je po njej še ostal. Izračun s preizkusom je denarniTok v store.js.
  */
-const kategorij = (n) => (n === 2 ? 'kategoriji' : n === 3 || n === 4 ? 'kategorije' : 'kategorij');
 
 export function DenarniTok({ tok }) {
   const razpon = tok.max - tok.min || 1;
   const x = (v) => ((v - tok.min) / razpon) * 100;
-  const delez = (v) => (tok.prihodki > 0 ? `${Math.round((Math.abs(v) / tok.prihodki) * 100)} %` : '');
+  const delez = (v) => (tok.prihodki > 0 ? odstotek(Math.round((Math.abs(v) / tok.prihodki) * 100)) : '');
   const plus = tok.ostane >= 0;
   const konec = plus ? 'var(--sl-in)' : 'var(--sl-warn)';
 
   const vrstice = [
-    { kljuc: 'prihodki', ikona: { name: 'Prihodki', color: 'var(--sl-in)', type: 'income' }, ime: 'Prihodki', znesek: `+${fmtEur(tok.prihodki)}`, barva: 'var(--sl-in)', deli: [[0, tok.prihodki, 'var(--sl-in)']] },
+    { kljuc: 'prihodki', ikona: { name: 'Prihodki', color: 'var(--sl-in)', type: 'income' }, ime: T('Prihodki'), znesek: `+${fmtEur(tok.prihodki)}`, barva: 'var(--sl-in)', deli: [[0, tok.prihodki, 'var(--sl-in)']] },
     ...tok.koraki.map((k) => ({
       kljuc: k.id,
       ikona: k.count ? { name: 'Ostalo', color: OSTALO } : { name: k.label, color: k.color },
-      ime: k.count ? `Ostalo (${k.count} ${kategorij(k.count)})` : k.label,
+      ime: k.count ? mnozina(k.count, ['Ostalo ({n} kategorija)', 'Ostalo ({n} kategoriji)', 'Ostalo ({n} kategorije)', 'Ostalo ({n} kategorij)'], ['Other ({n} category)', 'Other ({n} categories)']) : k.label,
       znesek: `−${fmtEur(k.value)}`,
       delez: delez(k.value),
       deli: [...(k.do > 0 ? [[0, k.do, 'var(--sl-line-strong)']] : []), [k.do, k.od, k.color || OSTALO]],
     })),
-    { kljuc: 'ostane', ime: plus ? 'Ostane' : 'Manjka', znesek: `${plus ? '+' : '−'}${fmtEur(Math.abs(tok.ostane))}`, barva: konec, delez: delez(tok.ostane), deli: [[0, tok.ostane, konec]] },
+    { kljuc: 'ostane', ime: plus ? T('Ostane') : T('Manjka'), znesek: `${plus ? '+' : '−'}${fmtEur(Math.abs(tok.ostane))}`, barva: konec, delez: delez(tok.ostane), deli: [[0, tok.ostane, konec]] },
   ];
 
   return (
@@ -392,7 +393,7 @@ export function DenarniTok({ tok }) {
           </div>
         </div>
       ))}
-      <div className="sl-hint">Siva črta kaže, koliko denarja je še ostalo po vsaki kategoriji.</div>
+      <div className="sl-hint">{T('Siva črta kaže, koliko denarja je še ostalo po vsaki kategoriji.')}</div>
     </div>
   );
 }

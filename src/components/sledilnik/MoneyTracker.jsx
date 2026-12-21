@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import './sledilnik.css';
-import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate, nastaviKljucShrambe, pripraviPrototip, akcijaNasveta, koncaNasvet, KLJUC_PROTOTIP } from './store.js';
+import { loadState, saveState, fmtEur, postDueRecurring, todayIso, exportJson, exportXlsx, zadnjaKopija, potrebnaKopija, fmtDate, fmtDanMesec, nastaviKljucShrambe, pripraviPrototip, akcijaNasveta, koncaNasvet, KLJUC_PROTOTIP, KLJUC_PODATKOV } from './store.js';
 import { NasvetiKontekst } from './NasvetiVAplikaciji.jsx';
 import { reducer } from './reducer.js';
 import { hasDemo } from './demo.js';
@@ -19,23 +19,24 @@ import Settings from './views/Settings.jsx';
 import Zelje from './views/Zelje.jsx';
 import { spremljajSistem } from './tema.js';
 import { pocistiSlike, slikeZaKopijo } from './slike.js';
+import { T, zaPrevod, pripraviJezik, izberiJezik, trenutniJezik } from './jezik.js';
 
 // Vsakdanji pogledi so spredaj, redkeje rabljeni pod "Več" (avtor, 3. 10. 2026: sledilnik naj bo enostaven;
 // devet enakovrednih pogledov je bilo preveč). Nič ni odstranjeno, samo razvrščeno.
 // Na telefonu je v spodnji vrstici TABS z gumbom + za vnos na sredini; vse drugo je pod "Več", Redni
 // stroški in Proračun na vrhu (avtor, 18. 10. 2026: "kot na predlogu").
 const NAV = [
-  { id: 'pregled',     label: 'Pregled',     icon: 'dashboard' },
-  { id: 'transakcije', label: 'Transakcije', icon: 'list' },
-  { id: 'analiza',     label: 'Analiza',     icon: 'calendar' },
-  { id: 'ponavljajoce', label: 'Redni stroški', icon: 'repeat' },
-  { id: 'proracun',    label: 'Proračun',    icon: 'budget' },
-  { id: 'porocila',    label: 'Poročila',    icon: 'chart',     more: true },
-  { id: 'racuni',      label: 'Računi',      icon: 'card',      more: true },
-  { id: 'cilji',       label: 'Cilji',       icon: 'target',    more: true },
-  { id: 'zelje',       label: 'Seznam želja', icon: 'heart',    more: true },
-  { id: 'vpogledi',    label: 'Vpogledi',    icon: 'lightbulb', more: true },
-  { id: 'nastavitve',  label: 'Nastavitve',  icon: 'settings',  more: true },
+  { id: 'pregled',     label: zaPrevod('Pregled'),     icon: 'dashboard' },
+  { id: 'transakcije', label: zaPrevod('Transakcije'), icon: 'list' },
+  { id: 'analiza',     label: zaPrevod('Analiza'),     icon: 'calendar' },
+  { id: 'ponavljajoce', label: zaPrevod('Redni stroški'), icon: 'repeat' },
+  { id: 'proracun',    label: zaPrevod('Proračun'),    icon: 'budget' },
+  { id: 'porocila',    label: zaPrevod('Poročila'),    icon: 'chart',     more: true },
+  { id: 'racuni',      label: zaPrevod('Računi'),      icon: 'card',      more: true },
+  { id: 'cilji',       label: zaPrevod('Cilji'),       icon: 'target',    more: true },
+  { id: 'zelje',       label: zaPrevod('Seznam želja'), icon: 'heart',    more: true },
+  { id: 'vpogledi',    label: zaPrevod('Vpogledi'),    icon: 'lightbulb', more: true },
+  { id: 'nastavitve',  label: zaPrevod('Nastavitve'),  icon: 'settings',  more: true },
 ];
 const TABS = ['pregled', 'transakcije', 'analiza'];
 
@@ -74,6 +75,8 @@ function NavIcon({ name, size = 20 }) {
 // svojim ključem (store.js), ne briše slik računov in pravo aplikacijo pusti nedotaknjeno.
 export default function MoneyTracker({ prototip = false }) {
   useState(() => {
+    // Jezik pred nalaganjem podatkov: nov uporabnik dobi angleška imena kategorij in računov (jezik.js).
+    pripraviJezik(KLJUC_PODATKOV);
     if (!prototip) return null;
     nastaviKljucShrambe(KLJUC_PROTOTIP);
     try { pripraviPrototip(localStorage); } catch { /* zasebno okno: prototip začne prazen */ }
@@ -96,6 +99,14 @@ function MoneyTrackerInner({ prototip }) {
   // po vrnitvi.
   const [aktivni, setAktivni] = useState(null);
   const [vrnitev, setVrnitev] = useState(null);
+  const [jezik, setJezik] = useState(() => trenutniJezik());
+
+  // Menjava jezika v Nastavitvah: velja takoj, privzeta imena se prevedejo, vsi pogledi se izrišejo na novo.
+  function zamenjajJezik(j) {
+    izberiJezik(j);
+    dispatch({ type: 'jezik/prevedi', jezik: j });
+    setJezik(j);
+  }
 
   // Brskalnik sme podatke spletne strani ob pomanjkanju prostora izbrisati; trajna shramba to prepreči.
   // Nameščena aplikacija jo na Androidu običajno dobi brez vprašanja.
@@ -121,7 +132,7 @@ function MoneyTrackerInner({ prototip }) {
     try {
       slike = await slikeZaKopijo(state);
     } catch {
-      alert('Slik računov ni bilo mogoče dodati v kopijo. Kopija vsebuje vse vnose brez slik.');
+      alert(T('Slik računov ni bilo mogoče dodati v kopijo. Kopija vsebuje vse vnose brez slik.'));
     }
     exportJson(state, slike);
     setKopija(zadnjaKopija());
@@ -170,7 +181,7 @@ function MoneyTrackerInner({ prototip }) {
   const tabs = TABS.map((id) => NAV.find((n) => n.id === id));
   const vec = NAV.filter((n) => !TABS.includes(n.id));
   const inMore = !TABS.includes(view);
-  const kopijaBesedilo = `Zadnja varnostna kopija: ${kopija ? fmtDate(kopija) : 'še nobene'}.`;
+  const kopijaBesedilo = T('Zadnja varnostna kopija: {datum}.', { datum: kopija ? fmtDate(kopija) : T('še nobene') });
 
   // Nasveti po aplikaciji (v pravi aplikaciji od 20. 12. 2026, prej samo v prototipu); izklop in vklop z enim
   // gumbom (settings.nasveti). prototip pove Nastavitvam, da se briše samo kopija.
@@ -233,47 +244,47 @@ function MoneyTrackerInner({ prototip }) {
       case 'porocila':     return <Reports state={state} />;
       case 'ponavljajoce': return <Recurring state={state} dispatch={dispatchStrani} />;
       case 'vpogledi':     return <Insights onNav={go} />;
-      case 'nastavitve':   return <Settings state={state} dispatch={dispatchStrani} onKopija={shraniKopijo} />;
+      case 'nastavitve':   return <Settings state={state} dispatch={dispatchStrani} onKopija={shraniKopijo} jezik={jezik} onJezik={zamenjajJezik} />;
       default: return null;
     }
   }
   function osveziKopijo() {
-    if (!confirm('Kopijo v prototipu zamenjam s tvojimi pravimi podatki? Spremembe v prototipu se izgubijo.')) return;
+    if (!confirm(T('Kopijo v prototipu zamenjam s tvojimi pravimi podatki? Spremembe v prototipu se izgubijo.'))) return;
     try { pripraviPrototip(localStorage, true); } catch { /* zasebno okno */ }
     location.reload();
   }
 
   return (
     <NasvetiKontekst.Provider value={nasveti}>
-    <div className="sl">
+    <div className="sl" key={jezik}>
       <div className="sl-shell">
         <aside className="sl-side">
           <div className="sl-brand">
             <span className="sl-brand-mark"><NavIcon name="chart" size={18} /></span>
             <div>
-              <div className="sl-brand-name">Sledilnik financ</div>
+              <div className="sl-brand-name">{T('Sledilnik financ')}</div>
               <div className="sl-brand-sub">Engineering Investor</div>
             </div>
           </div>
-          <nav aria-label="Pogledi">
+          <nav aria-label={T('Pogledi')}>
             {daily.map((n) => (
               <button key={n.id} className="sl-side-link" aria-current={view === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
-                <NavIcon name={n.icon} />{n.label}
+                <NavIcon name={n.icon} />{T(n.label)}
               </button>
             ))}
-            <div className="sl-side-group">Več</div>
+            <div className="sl-side-group">{T('Več')}</div>
             {more.map((n) => (
               <button key={n.id} className="sl-side-link" aria-current={view === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
-                <NavIcon name={n.icon} />{n.label}
+                <NavIcon name={n.icon} />{T(n.label)}
               </button>
             ))}
           </nav>
           <div className="sl-side-foot sl-card" style={{ padding: '0.8rem 0.85rem', fontSize: '0.78rem', color: 'var(--sl-muted)', lineHeight: 1.5 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--sl-ink)', marginBottom: 2 }}>
-              <NavIcon name="lock" size={15} />Samo na tej napravi
+              <NavIcon name="lock" size={15} />{T('Samo na tej napravi')}
             </div>
             {kopijaBesedilo}{' '}
-            <button className="sl-link" onClick={shraniKopijo}>Shrani kopijo</button>
+            <button className="sl-link" onClick={shraniKopijo}>{T('Shrani kopijo')}</button>
           </div>
         </aside>
 
@@ -281,29 +292,29 @@ function MoneyTrackerInner({ prototip }) {
           <div className="sl-content">
             {prototip && (
               <div className="sl-notice" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-                <div><strong>Prototip.</strong> Delaš na kopiji svojih podatkov, prava aplikacija ostane nespremenjena.</div>
+                <div><strong>{T('Prototip.')}</strong> {T('Delaš na kopiji svojih podatkov, prava aplikacija ostane nespremenjena.')}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <Button variant="secondary" size="sm" onClick={osveziKopijo}>Osveži kopijo</Button>
-                  <a className="sl-btn sl-btn--secondary sl-btn--sm" href="/aplikacija/" style={{ textDecoration: 'none' }}>Prava aplikacija</a>
+                  <Button variant="secondary" size="sm" onClick={osveziKopijo}>{T('Osveži kopijo')}</Button>
+                  <a className="sl-btn sl-btn--secondary sl-btn--sm" href="/aplikacija/" style={{ textDecoration: 'none' }}>{T('Prava aplikacija')}</a>
                 </div>
               </div>
             )}
             {potrebnaKopija(state, kopija) && (
-              <Notice tone="warn" action={<Button variant="secondary" size="sm" onClick={shraniKopijo}>Shrani kopijo</Button>}>
-                <strong>Podatki so samo na tem telefonu.</strong> {kopija ? `Zadnja varnostna kopija je bila ${fmtDate(kopija)}.` : 'Varnostne kopije še nisi shranil.'}
+              <Notice tone="warn" action={<Button variant="secondary" size="sm" onClick={shraniKopijo}>{T('Shrani kopijo')}</Button>}>
+                <strong>{T('Podatki so samo na tem telefonu.')}</strong> {kopija ? T('Zadnja varnostna kopija je bila {datum}.', { datum: fmtDate(kopija) }) : T('Varnostne kopije še nisi shranil.')}
               </Notice>
             )}
             {hasDemo(state) && (
-              <Notice tone="info" action={<Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'demo/remove' })}>Odstrani</Button>}>
-                <strong>Prikazani so testni podatki.</strong> Tvoji vnosi so med njimi in ostanejo, ko testne odstraniš.
+              <Notice tone="info" action={<Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'demo/remove' })}>{T('Odstrani')}</Button>}>
+                <strong>{T('Prikazani so testni podatki.')}</strong> {T('Tvoji vnosi so med njimi in ostanejo, ko testne odstraniš.')}
               </Notice>
             )}
             {autoPosted.length > 0 && (
               <Notice tone="good" onClose={() => setAutoPosted([])}>
-                <strong>Redni stroški so vpisani sami ({autoPosted.length}):</strong>{' '}
-                {autoPosted.slice(0, 6).map((t) => `${t.payee} ${fmtEur(t.amount, true)} (${Number(t.date.slice(8, 10))}. ${Number(t.date.slice(5, 7))}.)`).join(', ')}
-                {autoPosted.length > 6 && ` in še ${autoPosted.length - 6}`}.{' '}
-                <button className="sl-link" onClick={() => { go('ponavljajoce'); setAutoPosted([]); }}>Uredi pravila</button>
+                <strong>{T('Redni stroški so vpisani sami ({n}):', { n: autoPosted.length })}</strong>{' '}
+                {autoPosted.slice(0, 6).map((t) => `${t.payee} ${fmtEur(t.amount, true)} (${fmtDanMesec(t.date)})`).join(', ')}
+                {autoPosted.length > 6 && T(' in še {n}', { n: autoPosted.length - 6 })}.{' '}
+                <button className="sl-link" onClick={() => { go('ponavljajoce'); setAutoPosted([]); }}>{T('Uredi pravila')}</button>
               </Notice>
             )}
             {/* Nov pogled se pokaže z rahlim prehodom (ključ: ob menjavi se izriše na novo). */}
@@ -312,46 +323,46 @@ function MoneyTrackerInner({ prototip }) {
         </main>
       </div>
 
-      <nav className="sl-tabs" aria-label="Pogledi">
+      <nav className="sl-tabs" aria-label={T('Pogledi')}>
         {tabs.map((n, i) => (
           <span key={n.id} style={{ display: 'contents' }}>
             {i === 2 && (
-              <button className="sl-tab sl-tab-add" aria-label="Nov vnos" aria-haspopup="dialog" onClick={() => setVnosOpen(true)}>
+              <button className="sl-tab sl-tab-add" aria-label={T('Nov vnos')} aria-haspopup="dialog" onClick={() => setVnosOpen(true)}>
                 <span className="sl-fab"><NavIcon name="plus" size={24} /></span>
               </button>
             )}
             <button className="sl-tab" aria-current={view === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
-              <NavIcon name={n.icon} size={21} />{n.label}
+              <NavIcon name={n.icon} size={21} />{T(n.label)}
             </button>
           </span>
         ))}
         <button className="sl-tab" aria-current={inMore ? 'page' : undefined} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-          <NavIcon name="more" size={21} />Več
+          <NavIcon name="more" size={21} />{T('Več')}
         </button>
       </nav>
 
-      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="Več">
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title={T('Več')}>
         <div className="sl-card sl-list">
           {vec.map((n) => (
             <button key={n.id} className="sl-row" onClick={() => go(n.id)} style={view === n.id ? { color: 'var(--sl-accent)' } : undefined}>
               <span className="sl-ico" style={{ background: 'var(--sl-field)', color: view === n.id ? 'var(--sl-accent)' : 'var(--sl-ink)' }}><NavIcon name={n.icon} /></span>
-              <span className="sl-row-title" style={{ color: 'inherit' }}>{n.label}</span>
+              <span className="sl-row-title" style={{ color: 'inherit' }}>{T(n.label)}</span>
               <span className="sl-subtle"><NavIcon name="chevron" size={18} /></span>
             </button>
           ))}
         </div>
         <div style={{ marginTop: '0.9rem', display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem', color: 'var(--sl-muted)', lineHeight: 1.5 }}>
           <NavIcon name="lock" size={16} />
-          <span style={{ flex: 1 }}>Podatki so samo na tej napravi. {kopijaBesedilo}</span>
-          <Button variant="secondary" size="sm" onClick={shraniKopijo}>Shrani kopijo</Button>
+          <span style={{ flex: 1 }}>{T('Podatki so samo na tej napravi.')} {kopijaBesedilo}</span>
+          <Button variant="secondary" size="sm" onClick={shraniKopijo}>{T('Shrani kopijo')}</Button>
         </div>
       </Modal>
 
-      <Modal open={kopijaOpen} onClose={() => setKopijaOpen(false)} title="Shrani kopijo">
+      <Modal open={kopijaOpen} onClose={() => setKopijaOpen(false)} title={T('Shrani kopijo')}>
         <div className="sl-card sl-list">
           {[
-            ['table', 'Excel', 'Preglednica za ogled in tiskanje', '.xlsx', shraniExcel],
-            ['shield', 'Varnostna kopija', 'Za obnovo na tem ali novem telefonu', '.json', shraniJson],
+            ['table', 'Excel', T('Preglednica za ogled in tiskanje'), '.xlsx', shraniExcel],
+            ['shield', T('Varnostna kopija'), T('Za obnovo na tem ali novem telefonu'), '.json', shraniJson],
           ].map(([ikona, ime, opis, koncnica, akcija]) => (
             <button key={koncnica} className="sl-row" onClick={akcija}>
               <span className="sl-ico" style={{ background: 'var(--sl-field)', color: 'var(--sl-ink)' }}><NavIcon name={ikona} /></span>
@@ -364,7 +375,7 @@ function MoneyTrackerInner({ prototip }) {
           ))}
         </div>
         <p className="sl-hint" style={{ margin: '0.75rem 0 0' }}>
-          Excel ima liste Po mesecih, Transakcije, Računi, Proračun in Redni stroški. Nazaj v aplikacijo se uvozi samo varnostna kopija. {kopijaBesedilo}
+          {T('Excel ima liste Po mesecih, Transakcije, Računi, Proračun in Redni stroški. Nazaj v aplikacijo se uvozi samo varnostna kopija.')} {kopijaBesedilo}
         </p>
       </Modal>
 
@@ -372,10 +383,10 @@ function MoneyTrackerInner({ prototip }) {
       {vnos && (
         <div key={vnos.id} className="sl-toast" role="status">
           <span style={{ flex: 1, minWidth: 0 }}>
-            <strong style={{ fontWeight: 600 }}>Dodano:</strong>{' '}
+            <strong style={{ fontWeight: 600 }}>{T('Dodano:')}</strong>{' '}
             {[vnos.payee, state.categories.find((c) => c.id === vnos.categoryId)?.name, fmtEur(vnos.amount, true)].filter(Boolean).join(' · ')}
           </span>
-          <button className="sl-link" onClick={() => { dispatch({ type: 'tx/remove', id: vnos.id }); setVnos(null); }}>Razveljavi</button>
+          <button className="sl-link" onClick={() => { dispatch({ type: 'tx/remove', id: vnos.id }); setVnos(null); }}>{T('Razveljavi')}</button>
         </div>
       )}
     </div>

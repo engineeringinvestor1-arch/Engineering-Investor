@@ -6,6 +6,7 @@
  * (negativni rdeči), širina stolpcev po vsebini, filter na listu z zastavico filter in vrstica Skupaj s formulo
  * na listu z zastavico skupaj. Liste pripravi excelSheets v store.js; stolpec z "(EUR)" v imenu je znesek.
  */
+import { T } from './jezik.js';
 
 const enc = new TextEncoder();
 
@@ -124,7 +125,7 @@ function list({ rows, filter, skupaj }, prvi) {
     const vsota = (h) => Math.round(rows.reduce((s, r) => s + (Number(r[h]) || 0), 0) * 100) / 100;
     vrstice.push(`<row r="${z}">${glava.map((h, i) => {
       const ref = `${stolpec(i)}${z}`;
-      if (i === 0) return celica(ref, 'Skupaj', false, S.krepko);
+      if (i === 0) return celica(ref, T('Skupaj'), false, S.krepko);
       return zneski[i] ? `<c r="${ref}" s="${S.krepakZnesek}"><f>SUM(${stolpec(i)}2:${stolpec(i)}${zadnji})</f><v>${vsota(h)}</v></c>` : '';
     }).join('')}</row>`);
   }

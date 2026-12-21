@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Card, Button, Input, Select, Field, Modal, Notice, PageHeader, Empty } from '../ui.jsx';
+import { Card, Button, Input, Select, Field, Modal, Notice, PageHeader, Empty, Krepko } from '../ui.jsx';
 import { Swatches } from '../QuickAdd.jsx';
-import { fmtEur, accountBalance, parseStanje, skladZaNujnePrimere, uskladitevStanja, zacetnoZaStanje, ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL, PALETTE, uid, todayIso } from '../store.js';
+import { fmtEur, accountBalance, parseStanje, skladZaNujnePrimere, uskladitevStanja, zacetnoZaStanje, ACCOUNT_TYPES, oznakaVrsteRacuna, PALETTE, uid, todayIso } from '../store.js';
 import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
+import { T, mnozina } from '../jezik.js';
 
 function emptyAccount() {
   return {
@@ -45,7 +46,7 @@ export default function Accounts({ state, dispatch }) {
     if (!editing.name) return;
     const { stanje, napaka, nacin, ...racun } = editing;
     const vpisano = parseStanje(stanje);
-    if (vpisano === null) return setEditing({ ...editing, napaka: 'Znesek ni veljaven. Primer: 1569,04' });
+    if (vpisano === null) return setEditing({ ...editing, napaka: T('Znesek ni veljaven. Primer: 1569,04') });
     const trenutno = jeDolg(editing.type) ? -Math.abs(vpisano) : vpisano;
     // Razlika pri računu z vnosi je privzeto uskladitev (vnos v kategoriji Uskladitev), ne novo začetno stanje.
     const uskladitev = editing.id && imaVnose(editing.id) && nacin !== 'zacetno' ? uskladitevStanja(state, editing.id, trenutno, todayIso()) : null;
@@ -74,10 +75,10 @@ export default function Accounts({ state, dispatch }) {
   function remove(id) {
     const used = state.transactions.some((t) => t.accountId === id || t.transferToAccountId === id);
     if (used) {
-      if (!confirm('Račun je vezan na obstoječe transakcije. Arhiviram ga (transakcije ostanejo).')) return;
+      if (!confirm(T('Račun je vezan na obstoječe transakcije. Arhiviram ga (transakcije ostanejo).'))) return;
       dispatch({ type: 'account/update', account: { ...state.accounts.find((a) => a.id === id), archived: true } });
     } else {
-      if (!confirm('Izbrišem račun?')) return;
+      if (!confirm(T('Izbrišem račun?'))) return;
       dispatch({ type: 'account/remove', id });
     }
     setEditing(null);
@@ -89,14 +90,14 @@ export default function Accounts({ state, dispatch }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <PageHeader
-        title="Računi"
-        subtitle={`${aliveAccounts.length} aktivnih · skupaj ${fmtEur(aliveAccounts.reduce((s, a) => s + accountBalance(state, a.id), 0))}`}
-        action={<Button size="sm" onClick={() => setEditing(emptyAccount())}>Nov račun</Button>}
+        title={T('Računi')}
+        subtitle={T('{n} aktivnih · skupaj {znesek}', { n: aliveAccounts.length, znesek: fmtEur(aliveAccounts.reduce((s, a) => s + accountBalance(state, a.id), 0)) })}
+        action={<Button size="sm" onClick={() => setEditing(emptyAccount())}>{T('Nov račun')}</Button>}
       />
       <NasvetRacunov state={state} />
 
       {aliveAccounts.length === 0 && (
-        <Empty title="Še ni računov" description="Dodaj svoj prvi račun: tekoči, varčevalni, gotovina, kreditna kartica ali posojilo." action={<Button onClick={() => setEditing(emptyAccount())}>Nov račun</Button>} />
+        <Empty title={T('Še ni računov')} description={T('Dodaj svoj prvi račun: tekoči, varčevalni, gotovina, kreditna kartica ali posojilo.')} action={<Button onClick={() => setEditing(emptyAccount())}>{T('Nov račun')}</Button>} />
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.85rem' }}>
@@ -113,14 +114,14 @@ export default function Accounts({ state, dispatch }) {
                 </span>
                 <div style={{ minWidth: 0 }}>
                   <div className="sl-row-title">{a.name}</div>
-                  <div className="sl-row-sub">{ACCOUNT_TYPE_LABEL[a.type]}</div>
+                  <div className="sl-row-sub">{oznakaVrsteRacuna(a.type)}</div>
                 </div>
               </div>
               <div>
                 <div className="sl-num" style={{ fontSize: '1.5rem', fontWeight: 500, color: isDebt ? 'var(--sl-warn)' : bal >= 0 ? 'var(--sl-ink)' : 'var(--sl-bad)' }}>
                   {fmtEur(isDebt ? -Math.abs(bal) : bal)}
                 </div>
-                <div className="sl-row-sub">{txCount} transakcij</div>
+                <div className="sl-row-sub">{mnozina(txCount, ['{n} transakcija', '{n} transakciji', '{n} transakcije', '{n} transakcij'], ['{n} transaction', '{n} transactions'])}</div>
               </div>
             </button>
           );
@@ -130,7 +131,7 @@ export default function Accounts({ state, dispatch }) {
       {archivedAccounts.length > 0 && (
         <details>
           <summary className="sl-label" style={{ cursor: 'pointer' }}>
-            Arhivirani ({archivedAccounts.length})
+            {T('Arhivirani ({n})', { n: archivedAccounts.length })}
           </summary>
           <Card padding="0" style={{ marginTop: '0.75rem', overflow: 'hidden' }}>
             <div className="sl-list">
@@ -138,7 +139,7 @@ export default function Accounts({ state, dispatch }) {
                 <div key={a.id} className="sl-row" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
                   <span className="sl-muted">{a.name}</span>
                   <Button variant="ghost" size="sm" onClick={() => dispatch({ type: 'account/update', account: { ...a, archived: false } })}>
-                    Obnovi
+                    {T('Obnovi')}
                   </Button>
                 </div>
               ))}
@@ -147,58 +148,57 @@ export default function Accounts({ state, dispatch }) {
         </details>
       )}
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Uredi račun' : 'Nov račun'}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? T('Uredi račun') : T('Nov račun')}>
         {editing && (
           <form onSubmit={save} className="sl-form">
-            <Field label="Ime">
-              <Input required value={editing.name} placeholder="npr. NLB tekoči"
+            <Field label={T('Ime')}>
+              <Input required value={editing.name} placeholder={T('npr. NLB tekoči')}
                 onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </Field>
             <div className="sl-form-2">
-              <Field label="Vrsta">
+              <Field label={T('Vrsta')}>
                 <Select value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value })}>
-                  {ACCOUNT_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                  {ACCOUNT_TYPES.map((t) => <option key={t.id} value={t.id}>{T(t.label)}</option>)}
                 </Select>
               </Field>
-              <Field label={jeDolg(editing.type) ? 'Trenutni dolg (€)' : 'Trenutno stanje (€)'}
-                hint={editing.napaka || `${jeDolg(editing.type) ? 'Dolg' : 'Stanje'} danes. Vsak nov vnos ga od zdaj spremeni.`}>
-                <Input inputMode="decimal" autoComplete="off" className="sl-num" value={editing.stanje} placeholder="0,00"
+              <Field label={jeDolg(editing.type) ? T('Trenutni dolg (€)') : T('Trenutno stanje (€)')}
+                hint={editing.napaka || (jeDolg(editing.type) ? T('Dolg danes. Vsak nov vnos ga od zdaj spremeni.') : T('Stanje danes. Vsak nov vnos ga od zdaj spremeni.'))}>
+                <Input inputMode="decimal" autoComplete="off" className="sl-num" value={editing.stanje} placeholder={T('0,00')}
                   onChange={(e) => setEditing({ ...editing, stanje: e.target.value, napaka: '' })} />
               </Field>
             </div>
             {/* Da je jasno, da popravek stanja ne spremeni vpisanega (avtor, 4. 11. 2026). */}
             {editing.id && imaVnose(editing.id) && razlika === 0 && (
               <Notice tone="info">
-                <strong>Se stanje ne ujema z banko?</strong> V Trenutno stanje vpiši znesek z banke. Vnosi ostanejo, kot so,
-                razliko pa zapišeš kot uskladitev.
+                <strong>{T('Se stanje ne ujema z banko?')}</strong> {T('V Trenutno stanje vpiši znesek z banke. Vnosi ostanejo, kot so, razliko pa zapišeš kot uskladitev.')}
               </Notice>
             )}
             {razlika !== 0 && (
-              <Field label={`Razlika ${razlika > 0 ? '+' : '−'}${fmtEur(Math.abs(razlika), true)} glede na aplikacijo`}
+              <Field label={T('Razlika {znesek} glede na aplikacijo', { znesek: `${razlika > 0 ? '+' : '−'}${fmtEur(Math.abs(razlika), true)}` })}
                 hint={nacin === 'uskladitev'
-                  ? 'Razlika se zapiše kot vnos v kategoriji Uskladitev (pozabljen račun, zaokrožen znesek) in šteje v porabo.'
-                  : 'Razlika se ne zapiše kot vnos. Izberi, če je bilo narobe že začetno stanje.'}>
-                <div className="sl-seg" role="group" aria-label="Kaj naj bo z razliko" style={{ display: 'flex' }}>
-                  {[['uskladitev', 'Kot uskladitev'], ['zacetno', 'Kot začetno stanje']].map(([id, ime]) => (
+                  ? T('Razlika se zapiše kot vnos v kategoriji Uskladitev (pozabljen račun, zaokrožen znesek) in šteje v porabo.')
+                  : T('Razlika se ne zapiše kot vnos. Izberi, če je bilo narobe že začetno stanje.')}>
+                <div className="sl-seg" role="group" aria-label={T('Kaj naj bo z razliko')} style={{ display: 'flex' }}>
+                  {[['uskladitev', T('Kot uskladitev')], ['zacetno', T('Kot začetno stanje')]].map(([id, ime]) => (
                     <button key={id} type="button" aria-pressed={nacin === id} onClick={() => setEditing({ ...editing, nacin: id })}>{ime}</button>
                   ))}
                 </div>
               </Field>
             )}
-            <Field label="Barva">
+            <Field label={T('Barva')}>
               <Swatches value={editing.color} onChange={(color) => setEditing({ ...editing, color })} />
             </Field>
-            <Field label="Opombe">
+            <Field label={T('Opombe')}>
               <Input value={editing.notes || ''}
                 onChange={(e) => setEditing({ ...editing, notes: e.target.value })} />
             </Field>
             <div className="sl-form-actions">
               {editing.id ? (
-                <Button type="button" variant="danger" onClick={() => remove(editing.id)}>Izbriši</Button>
+                <Button type="button" variant="danger" onClick={() => remove(editing.id)}>{T('Izbriši')}</Button>
               ) : <span />}
               <div>
-                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>Prekliči</Button>
-                <Button type="submit">Shrani</Button>
+                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>{T('Prekliči')}</Button>
+                <Button type="submit">{T('Shrani')}</Button>
               </div>
             </div>
           </form>
@@ -219,14 +219,14 @@ function NasvetRacunov({ state }) {
     <>
       {dolgovi.length > 0 && (
         <NasvetKartica korak={5}>
-          Tvoji dolgovi: {dolgovi.map((d) => `${d.ime} ${fmtEur(d.znesek)}`).join(', ')}. Najprej odplačaj tistega z najvišjo obrestno mero.
+          {T('Tvoji dolgovi: {seznam}. Najprej odplačaj tistega z najvišjo obrestno mero.', { seznam: dolgovi.map((d) => `${d.ime} ${fmtEur(d.znesek)}`).join(', ') })}
         </NasvetKartica>
       )}
       <NasvetKartica korak={4}>
-        Prvi cilj je <strong>{fmtEur(1000)}</strong>.{' '}
+        <Krepko besedilo={T('Prvi cilj je <b>{znesek}</b>.', { znesek: fmtEur(1000) })} />{' '}
         {sklad
-          ? <>Končni sklad: <strong>{fmtEur(sklad.od)} do {fmtEur(sklad.do)}</strong>, to je 3 do 6 tvojih mesečnih stroškov (povprečno {fmtEur(sklad.povprecje)} na mesec, brez naložb).</>
-          : 'Ko imaš vpisane stroške za cel mesec, ti tu izračunam še končni cilj.'}
+          ? <Krepko besedilo={T('Končni sklad: <b>{najmanj} do {najvec}</b>, to je 3 do 6 tvojih mesečnih stroškov (povprečno {povprecje} na mesec, brez naložb).', { najmanj: fmtEur(sklad.od), najvec: fmtEur(sklad.do), povprecje: fmtEur(sklad.povprecje) })} />
+          : T('Ko imaš vpisane stroške za cel mesec, ti tu izračunam še končni cilj.')}
       </NasvetKartica>
     </>
   );

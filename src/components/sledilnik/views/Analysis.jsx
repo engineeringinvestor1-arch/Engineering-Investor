@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { PageHeader, Button } from '../ui.jsx';
 import { KamGreDenar, KoledarPorabe, TedniMeseca, ZadnjiMeseci } from '../pripomocki.jsx';
 import { monthName, monthOverview, shiftMonth, todayIso } from '../store.js';
+import { T } from '../jezik.js';
 
 /**
  * Analiza (avtor, 18. 10. 2026: "koledar za hiter pregled, kateri dan si največ zapravil, in primerjava
@@ -28,13 +29,13 @@ export default function Analysis({ state }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <PageHeader
-        title="Analiza"
+        title={T('Analiza')}
         subtitle={`${cap(monthName(ym))} ${ym.slice(0, 4)}`}
         action={(
           <div className="sl-monthbar-nav">
-            {ym !== currentYm && <Button variant="ghost" size="sm" onClick={() => changeMonth(currentYm)}>Ta mesec</Button>}
-            <button type="button" className="sl-iconbtn" aria-label="Prejšnji mesec" onClick={() => changeMonth(shiftMonth(ym, -1))}><Chevron dir="left" /></button>
-            <button type="button" className="sl-iconbtn" aria-label="Naslednji mesec" disabled={ym >= currentYm} onClick={() => changeMonth(shiftMonth(ym, 1))}><Chevron /></button>
+            {ym !== currentYm && <Button variant="ghost" size="sm" onClick={() => changeMonth(currentYm)}>{T('Ta mesec')}</Button>}
+            <button type="button" className="sl-iconbtn" aria-label={T('Prejšnji mesec')} onClick={() => changeMonth(shiftMonth(ym, -1))}><Chevron dir="left" /></button>
+            <button type="button" className="sl-iconbtn" aria-label={T('Naslednji mesec')} disabled={ym >= currentYm} onClick={() => changeMonth(shiftMonth(ym, 1))}><Chevron /></button>
           </div>
         )}
       />

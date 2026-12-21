@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Empty, Button, Modal } from '../ui.jsx';
+import { Empty, Button, Modal, Krepko } from '../ui.jsx';
 import QuickAdd from '../QuickAdd.jsx';
 import { KATALOG } from '../pripomocki.jsx';
 import { monthName, monthOverview, PRIVZETI_PREGLED, pregledPripomockov, preklopiPripomocek, shiftMonth, todayIso, vrstniRedPripomockov } from '../store.js';
@@ -8,6 +8,7 @@ import { ProgressBar } from '../charts.jsx';
 import { NasvetKartica, useNasveti } from '../NasvetiVAplikaciji.jsx';
 import OpomnikiPrenosov from '../OpomnikiPrenosov.jsx';
 import { dniOpazovanja, fmtEur, razdelitev503020 } from '../store.js';
+import { T, mnozina } from '../jezik.js';
 
 /**
  * Pregled meseca (avtor, 3. 10. 2026: sledilnik naj bo enostaven in naj dobro pokaže vse, kar potrebuješ).
@@ -49,10 +50,10 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
     <div className="sl-monthbar">
       <h1 className="sl-pagetitle">{cap(monthName(ym))} <span className="sl-subtle" style={{ fontWeight: 500 }}>{ym.slice(0, 4)}</span></h1>
       <div className="sl-monthbar-nav">
-        {ym !== currentYm && <Button variant="ghost" size="sm" onClick={() => changeMonth(currentYm)}>Ta mesec</Button>}
-        <button type="button" className="sl-iconbtn" aria-label="Prejšnji mesec" onClick={() => changeMonth(shiftMonth(ym, -1))}><Chevron dir="left" /></button>
-        <button type="button" className="sl-iconbtn" aria-label="Naslednji mesec" disabled={ym >= currentYm} onClick={() => changeMonth(shiftMonth(ym, 1))}><Chevron /></button>
-        {state.transactions.length > 0 && <button type="button" className="sl-iconbtn" aria-label="Prilagodi pregled" title="Prilagodi pregled" onClick={() => setPrilagodi(true)}>{PRILAGODI}</button>}
+        {ym !== currentYm && <Button variant="ghost" size="sm" onClick={() => changeMonth(currentYm)}>{T('Ta mesec')}</Button>}
+        <button type="button" className="sl-iconbtn" aria-label={T('Prejšnji mesec')} onClick={() => changeMonth(shiftMonth(ym, -1))}><Chevron dir="left" /></button>
+        <button type="button" className="sl-iconbtn" aria-label={T('Naslednji mesec')} disabled={ym >= currentYm} onClick={() => changeMonth(shiftMonth(ym, 1))}><Chevron /></button>
+        {state.transactions.length > 0 && <button type="button" className="sl-iconbtn" aria-label={T('Prilagodi pregled')} title={T('Prilagodi pregled')} onClick={() => setPrilagodi(true)}>{PRILAGODI}</button>}
       </div>
     </div>
   );
@@ -63,9 +64,9 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
         {monthBar}
         {quick}
         <Empty
-          title="Začni s prvim nakupom"
-          description="Na telefonu pritisni gumb + spodaj, na računalniku vpiši znesek zgoraj, nato izberi kategorijo. Če dodaš še trgovino, si jo sledilnik zapomni in jo naslednjič izbereš z enim dotikom."
-          action={<Button variant="secondary" onClick={() => dispatch({ type: 'demo/load', today })}>Poglej s testnimi podatki</Button>}
+          title={T('Začni s prvim nakupom')}
+          description={T('Na telefonu pritisni gumb + spodaj, na računalniku vpiši znesek zgoraj, nato izberi kategorijo. Če dodaš še trgovino, si jo sledilnik zapomni in jo naslednjič izbereš z enim dotikom.')}
+          action={<Button variant="secondary" onClick={() => dispatch({ type: 'demo/load', today })}>{T('Poglej s testnimi podatki')}</Button>}
         />
       </div>
     );
@@ -79,7 +80,7 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
       {ym === currentYm && <NasvetPregleda state={state} o={o} today={today} />}
 
       {izbira.length === 0 ? (
-        <Empty title="Pregled je prazen" description="Izberi, kaj želiš videti takoj ob odprtju aplikacije." action={<Button onClick={() => setPrilagodi(true)}>Prilagodi pregled</Button>} />
+        <Empty title={T('Pregled je prazen')} description={T('Izberi, kaj želiš videti takoj ob odprtju aplikacije.')} action={<Button onClick={() => setPrilagodi(true)}>{T('Prilagodi pregled')}</Button>} />
       ) : (
         <div key={ym} className="sl-widgets sl-fadein">
           {izbira.map((id) => {
@@ -91,13 +92,13 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
 
       {izbira.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <Button variant="secondary" size="sm" onClick={() => setPrilagodi(true)}>{PRILAGODI} Prilagodi pregled</Button>
+          <Button variant="secondary" size="sm" onClick={() => setPrilagodi(true)}>{PRILAGODI} {T('Prilagodi pregled')}</Button>
         </div>
       )}
 
-      <Modal open={prilagodi} onClose={() => setPrilagodi(false)} title="Prilagodi pregled" width={760}>
+      <Modal open={prilagodi} onClose={() => setPrilagodi(false)} title={T('Prilagodi pregled')} width={760}>
         <div className="sl-hint" style={{ marginBottom: 12, fontSize: '0.82rem' }}>
-          Obkljukaj, kaj želiš videti na pregledu. Za drugačen vrstni red kartico pridrži in jo povleci gor ali dol.
+          {T('Obkljukaj, kaj želiš videti na pregledu. Za drugačen vrstni red kartico pridrži in jo povleci gor ali dol.')}
         </div>
         <div ref={premikanje.vsebnik} className={premikanje.vlecem ? 'sl-katalog sl-katalog--vlecem' : 'sl-katalog'}>
           {premikanje.red.map((id) => {
@@ -105,12 +106,12 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
             const on = izbira.includes(id);
             const preklopi = () => { if (!premikanje.poVleki()) shrani(preklopiPripomocek(izbira, id)); };
             return (
-              <div key={id} data-premik={id} className={premikanje.vlecem === id ? 'sl-kat sl-kat--vlecem' : 'sl-kat'} role="checkbox" aria-checked={on} aria-label={w.naslov} tabIndex={0}
+              <div key={id} data-premik={id} className={premikanje.vlecem === id ? 'sl-kat sl-kat--vlecem' : 'sl-kat'} role="checkbox" aria-checked={on} aria-label={T(w.naslov)} tabIndex={0}
                 onClick={preklopi} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); preklopi(); } }}>
                 <div className="sl-kat-head">
                   <div style={{ minWidth: 0 }}>
-                    <div className="sl-kat-title">{w.naslov}</div>
-                    <div className="sl-kat-sub">{w.opis}</div>
+                    <div className="sl-kat-title">{T(w.naslov)}</div>
+                    <div className="sl-kat-sub">{T(w.opis)}</div>
                   </div>
                   <span className="sl-check" aria-hidden="true">{on && KLJUKICA}</span>
                 </div>
@@ -122,8 +123,8 @@ export default function Dashboard({ state, dispatch, onNav, quickAdd = true }) {
           })}
         </div>
         <div className="sl-form-actions" style={{ marginTop: 14 }}>
-          <Button variant="ghost" onClick={() => dispatch({ type: 'settings/update', settings: { pregled: PRIVZETI_PREGLED, vrstniRed: null } })}>Privzeta izbira</Button>
-          <div><Button onClick={() => setPrilagodi(false)}>Končano</Button></div>
+          <Button variant="ghost" onClick={() => dispatch({ type: 'settings/update', settings: { pregled: PRIVZETI_PREGLED, vrstniRed: null } })}>{T('Privzeta izbira')}</Button>
+          <div><Button onClick={() => setPrilagodi(false)}>{T('Končano')}</Button></div>
         </div>
       </Modal>
     </div>
@@ -137,12 +138,12 @@ function NasvetPregleda({ state, o, today }) {
   const odprt = (korak) => !n?.opravljeni.includes(korak - 1);
   const dni = dniOpazovanja(state.transactions, today);
   if (odprt(9) && new Date(`${today}T12:00:00Z`).getUTCDay() === 0) {
-    return <NasvetKartica korak={9}>Nedelja je. V desetih minutah preglej stroške tega tedna in naredi en majhen popravek.</NasvetKartica>;
+    return <NasvetKartica korak={9}>{T('Nedelja je. V desetih minutah preglej stroške tega tedna in naredi en majhen popravek.')}</NasvetKartica>;
   }
   if (odprt(1) && dni != null && dni <= 30) {
     return (
       <NasvetKartica korak={1}>
-        Vpisuješ <strong>{dni}. dan od 30</strong>. Do konca opazovanja: {30 - dni} {30 - dni === 1 ? 'dan' : 'dni'}.
+        <Krepko besedilo={T('Vpisuješ <b>{dan}. dan od 30</b>. Do konca opazovanja: {koliko}.', { dan: dni, koliko: mnozina(30 - dni, ['{n} dan', '{n} dneva', '{n} dnevi', '{n} dni'], ['{n} day', '{n} days']) })} />
         <div style={{ marginTop: 8 }}><ProgressBar value={dni} max={30} /></div>
       </NasvetKartica>
     );
@@ -150,7 +151,7 @@ function NasvetPregleda({ state, o, today }) {
   if (odprt(3) && o.income > 0) {
     return (
       <NasvetKartica korak={3}>
-        Ta mesec je prišlo <strong>{fmtEur(o.income)}</strong> prihodkov. Če najprej odložiš 10 %, je to {fmtEur(o.income * 0.1)}, pri 20 % pa {fmtEur(razdelitev503020(o.income).varcevanje)}.
+        <Krepko besedilo={T('Ta mesec je prišlo <b>{znesek}</b> prihodkov. Če najprej odložiš 10 %, je to {deset}, pri 20 % pa {dvajset}.', { znesek: fmtEur(o.income), deset: fmtEur(o.income * 0.1), dvajset: fmtEur(razdelitev503020(o.income).varcevanje) })} />
       </NasvetKartica>
     );
   }

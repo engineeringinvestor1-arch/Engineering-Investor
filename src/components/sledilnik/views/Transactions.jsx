@@ -4,13 +4,16 @@ import { CatIcon } from '../ikone.jsx';
 import { fmtEur, findPayee, todayIso, uid } from '../store.js';
 import QuickAdd from '../QuickAdd.jsx';
 import SlikeRacuna from '../SlikeRacuna.jsx';
+import { T, zaPrevod, mnozina, oblikaDatuma, trenutniJezik } from '../jezik.js';
 
-const slik = (n) => (n === 1 ? 'slika računa' : n === 2 ? '2 sliki računa' : n <= 4 ? `${n} slike računa` : `${n} slik računa`);
+const slik = (n) => (n === 1 ? T('slika računa') : mnozina(n, ['{n} slika računa', '{n} sliki računa', '{n} slike računa', '{n} slik računa'], ['{n} receipt photo', '{n} receipt photos']));
+// Kratica vrste kategorije v izbiri filtra: slovensko P in O, angleško I in E.
+const KRATICA = { sl: { income: 'P', expense: 'O' }, en: { income: 'I', expense: 'E' } };
 
 const TYPES = [
-  { id: 'expense',  label: 'Odhodek' },
-  { id: 'income',   label: 'Prihodek' },
-  { id: 'transfer', label: 'Prenos' },
+  { id: 'expense',  label: zaPrevod('Odhodek') },
+  { id: 'income',   label: zaPrevod('Prihodek') },
+  { id: 'transfer', label: zaPrevod('Prenos') },
 ];
 
 function emptyTx() {
@@ -29,11 +32,10 @@ function emptyTx() {
 }
 
 // Naslov skupine vnosov enega dne: "Sobota, 17. oktober" (leto samo, če ni letošnje).
-const dnevFmt = new Intl.DateTimeFormat('sl-SI', { weekday: 'long', day: 'numeric', month: 'long' });
-const dnevLetoFmt = new Intl.DateTimeFormat('sl-SI', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 function dan(iso) {
   const d = new Date(`${iso}T12:00:00`);
-  const text = (iso.slice(0, 4) === todayIso().slice(0, 4) ? dnevFmt : dnevLetoFmt).format(d);
+  const letos = iso.slice(0, 4) === todayIso().slice(0, 4);
+  const text = oblikaDatuma({ weekday: 'long', day: 'numeric', month: 'long', ...(letos ? {} : { year: 'numeric' }) }).format(d);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -73,7 +75,7 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
   }
 
   function remove(id) {
-    if (!confirm('Izbrišem transakcijo?')) return;
+    if (!confirm(T('Izbrišem transakcijo?'))) return;
     dispatch({ type: 'tx/remove', id });
     setEditing(null);
   }
@@ -106,39 +108,39 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <PageHeader
-        title="Transakcije"
-        subtitle={`${filtered.length} vnosov · prihodki ${fmtEur(totalIn)} · odhodki ${fmtEur(totalOut)}`}
-        action={<Button variant="secondary" size="sm" onClick={openNew}>Podroben vnos ali prenos</Button>}
+        title={T('Transakcije')}
+        subtitle={`${mnozina(filtered.length, ['{n} vnos', '{n} vnosa', '{n} vnosi', '{n} vnosov'], ['{n} entry', '{n} entries'])} · ${T('prihodki {znesek}', { znesek: fmtEur(totalIn) })} · ${T('odhodki {znesek}', { znesek: fmtEur(totalOut) })}`}
+        action={<Button variant="secondary" size="sm" onClick={openNew}>{T('Podroben vnos ali prenos')}</Button>}
       />
 
       {quickAdd && <QuickAdd state={state} dispatch={dispatch} />}
 
       <Card padding="0.75rem">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <Input type="search" placeholder="Išči po vnosih" aria-label="Iskanje po trgovini, opombi ali kategoriji" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />
-          {anyFilter && <Button variant="ghost" size="sm" onClick={() => setFilter(PRAZEN_FILTER)}>Počisti</Button>}
+          <Input type="search" placeholder={T('Išči po vnosih')} aria-label={T('Iskanje po trgovini, opombi ali kategoriji')} value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />
+          {anyFilter && <Button variant="ghost" size="sm" onClick={() => setFilter(PRAZEN_FILTER)}>{T('Počisti')}</Button>}
         </div>
         <details open={moreFilters || undefined} style={{ marginTop: 8 }}>
-          <summary className="sl-label" style={{ cursor: 'pointer', padding: '0.2rem 0.25rem' }}>Več filtrov</summary>
+          <summary className="sl-label" style={{ cursor: 'pointer', padding: '0.2rem 0.25rem' }}>{T('Več filtrov')}</summary>
           <div className="sl-filters">
-            <Select value={filter.type} aria-label="Vrsta" onChange={(e) => setFilter({ ...filter, type: e.target.value })}>
-              <option value="all">Vse vrste</option>
-              {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            <Select value={filter.type} aria-label={T('Vrsta')} onChange={(e) => setFilter({ ...filter, type: e.target.value })}>
+              <option value="all">{T('Vse vrste')}</option>
+              {TYPES.map((t) => <option key={t.id} value={t.id}>{T(t.label)}</option>)}
             </Select>
-            <Select value={filter.accountId} aria-label="Račun" onChange={(e) => setFilter({ ...filter, accountId: e.target.value })}>
-              <option value="all">Vsi računi</option>
+            <Select value={filter.accountId} aria-label={T('Račun')} onChange={(e) => setFilter({ ...filter, accountId: e.target.value })}>
+              <option value="all">{T('Vsi računi')}</option>
               {accountsAlive.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </Select>
-            <Select className="sl-span" value={filter.categoryId} aria-label="Kategorija" onChange={(e) => setFilter({ ...filter, categoryId: e.target.value })}>
-              <option value="all">Vse kategorije</option>
-              {cats.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.type === 'income' ? 'P' : 'O'})</option>)}
+            <Select className="sl-span" value={filter.categoryId} aria-label={T('Kategorija')} onChange={(e) => setFilter({ ...filter, categoryId: e.target.value })}>
+              <option value="all">{T('Vse kategorije')}</option>
+              {cats.map((c) => <option key={c.id} value={c.id}>{c.name} ({KRATICA[trenutniJezik()][c.type === 'income' ? 'income' : 'expense']})</option>)}
             </Select>
             {/* Obdobje v svoji vrstici z napisoma (avtor, 19. 10. 2026): prazno polje za datum na telefonu ne pokaže ničesar. */}
             <div className="sl-od-do">
-              <span>Od</span>
-              <Input type="date" value={filter.from} aria-label="Od datuma" max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} />
-              <span>do</span>
-              <Input type="date" value={filter.to} aria-label="Do datuma" min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} />
+              <span>{T('Od')}</span>
+              <Input type="date" value={filter.from} aria-label={T('Od datuma')} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} />
+              <span>{T('do')}</span>
+              <Input type="date" value={filter.to} aria-label={T('Do datuma')} min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} />
             </div>
           </div>
         </details>
@@ -146,9 +148,9 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
 
       {filtered.length === 0 ? (
         <Empty
-          title={state.transactions.length === 0 ? 'Še ni transakcij' : 'Ni zadetkov'}
-          description={state.transactions.length === 0 ? 'Vnesi prvi prihodek ali odhodek.' : 'Spremeni iskanje ali filtre.'}
-          action={state.transactions.length === 0 && <Button onClick={openNew}>Nova transakcija</Button>}
+          title={state.transactions.length === 0 ? T('Še ni transakcij') : T('Ni zadetkov')}
+          description={state.transactions.length === 0 ? T('Vnesi prvi prihodek ali odhodek.') : T('Spremeni iskanje ali filtre.')}
+          action={state.transactions.length === 0 && <Button onClick={openNew}>{T('Nova transakcija')}</Button>}
         />
       ) : (
         <Card padding="0" style={{ overflow: 'hidden' }}>
@@ -159,7 +161,7 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
               const dst = state.accounts.find((a) => a.id === t.transferToAccountId);
               const newDay = i === 0 || filtered[i - 1].date !== t.date;
               const sub = [
-                t.type === 'transfer' ? 'Prenos' : cat && t.payee ? cat.name : null,
+                t.type === 'transfer' ? T('Prenos') : cat && t.payee ? cat.name : null,
                 `${acc?.name || '-'}${t.type === 'transfer' && dst ? ` → ${dst.name}` : ''}`,
                 t.notes || null,
                 t.slike?.length ? slik(t.slike.length) : null,
@@ -170,7 +172,7 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
                   <button type="button" className="sl-row" onClick={() => setEditing({ ...t, amount: String(t.amount) })}>
                     <CatIcon category={cat} type={t.type} kind={t.type === 'transfer' ? 'transfer' : undefined} />
                     <div style={{ minWidth: 0 }}>
-                      <div className="sl-row-title">{t.payee || cat?.name || (t.type === 'transfer' ? 'Prenos' : 'Transakcija')}</div>
+                      <div className="sl-row-title">{t.payee || cat?.name || (t.type === 'transfer' ? T('Prenos') : T('Transakcija'))}</div>
                       <div className="sl-row-sub">{sub}</div>
                     </div>
                     <span className={`sl-row-amount${t.type === 'income' ? ' sl-in' : ''}`} style={t.type === 'transfer' ? { color: 'var(--sl-muted)' } : undefined}>
@@ -184,58 +186,58 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
         </Card>
       )}
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Uredi transakcijo' : 'Nova transakcija'}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? T('Uredi transakcijo') : T('Nova transakcija')}>
         {editing && (
           <form onSubmit={save} className="sl-form">
-            <div className="sl-seg" role="group" aria-label="Vrsta" style={{ display: 'flex' }}>
+            <div className="sl-seg" role="group" aria-label={T('Vrsta')} style={{ display: 'flex' }}>
               {TYPES.map((t) => (
                 <button key={t.id} type="button" aria-pressed={editing.type === t.id} onClick={() => setEditing({ ...editing, type: t.id, categoryId: '' })}>
-                  {t.label}
+                  {T(t.label)}
                 </button>
               ))}
             </div>
 
             <div className="sl-form-2">
-              <Field label="Znesek (€)">
+              <Field label={T('Znesek (€)')}>
                 <Input type="number" step="0.01" min="0" required inputMode="decimal" value={editing.amount} className="sl-num"
                   onChange={(e) => setEditing({ ...editing, amount: e.target.value })} />
               </Field>
-              <Field label="Datum">
+              <Field label={T('Datum')}>
                 <Input type="date" required value={editing.date}
                   onChange={(e) => setEditing({ ...editing, date: e.target.value })} />
               </Field>
             </div>
 
-            <Field label={editing.type === 'transfer' ? 'Iz računa' : 'Račun'}>
+            <Field label={editing.type === 'transfer' ? T('Iz računa') : T('Račun')}>
               <Select required value={editing.accountId}
                 onChange={(e) => setEditing({ ...editing, accountId: e.target.value })}>
-                <option value="">Izberi račun</option>
+                <option value="">{T('Izberi račun')}</option>
                 {accountsAlive.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </Select>
             </Field>
 
             {editing.type === 'transfer' && (
-              <Field label="Na račun">
+              <Field label={T('Na račun')}>
                 <Select required value={editing.transferToAccountId}
                   onChange={(e) => setEditing({ ...editing, transferToAccountId: e.target.value })}>
-                  <option value="">Izberi račun</option>
+                  <option value="">{T('Izberi račun')}</option>
                   {accountsAlive.filter((a) => a.id !== editing.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </Select>
               </Field>
             )}
 
             {editing.type !== 'transfer' && (
-              <Field label="Kategorija">
+              <Field label={T('Kategorija')}>
                 <Select value={editing.categoryId}
                   onChange={(e) => setEditing({ ...editing, categoryId: e.target.value })}>
-                  <option value="">Brez</option>
+                  <option value="">{T('Brez')}</option>
                   {cats.filter((c) => c.type === editing.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </Select>
               </Field>
             )}
 
-            <Field label="Plačnik ali prejemnik">
-              <Input value={editing.payee} placeholder="npr. Mercator, Plača Acme d.o.o." list="tracker-payees"
+            <Field label={T('Plačnik ali prejemnik')}>
+              <Input value={editing.payee} placeholder={T('npr. Mercator, Plača Acme d.o.o.')} list="tracker-payees"
                 onChange={(e) => {
                   // Znana trgovina prinese svojo kategorijo, enako kot pri hitrem vnosu.
                   const known = findPayee(state.payees, e.target.value, editing.type);
@@ -247,13 +249,13 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
               </datalist>
             </Field>
 
-            <Field label="Opombe">
+            <Field label={T('Opombe')}>
               <Input value={editing.notes}
                 onChange={(e) => setEditing({ ...editing, notes: e.target.value })} />
             </Field>
 
             {editing.type !== 'transfer' && (
-              <Field label="Slike računa" hint="Za garancijo ali vračilo. Slike so na tem telefonu in v varnostni kopiji (.json).">
+              <Field label={T('Slike računa')} hint={T('Za garancijo ali vračilo. Slike so na tem telefonu in v varnostni kopiji (.json).')}>
                 <SlikeRacuna oznake={editing.slike || []} ime={editing.payee} datum={editing.date}
                   onChange={(slike) => setEditing((e) => ({ ...e, slike }))} />
               </Field>
@@ -261,11 +263,11 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
 
             <div className="sl-form-actions">
               {editing.id ? (
-                <Button type="button" variant="danger" onClick={() => remove(editing.id)}>Izbriši</Button>
+                <Button type="button" variant="danger" onClick={() => remove(editing.id)}>{T('Izbriši')}</Button>
               ) : <span />}
               <div>
-                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>Prekliči</Button>
-                <Button type="submit">Shrani</Button>
+                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>{T('Prekliči')}</Button>
+                <Button type="submit">{T('Shrani')}</Button>
               </div>
             </div>
           </form>

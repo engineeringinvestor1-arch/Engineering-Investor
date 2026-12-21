@@ -4,8 +4,9 @@
 // zaslon in deluje brez povezave; podatki ostanejo v brskalniku telefona.
 //
 // Stran je skrita: ni v meniju, ne v zemljevidu strani (astro.config.mjs) in iskalnikom je prepovedana.
-// Nima glave in noge strani, ker je nameščena aplikacija samostojna. Besedila so za poskusni mesec samo
-// v slovenščini; prevod pride, ko gre izdelek na trg.
+// Nima glave in noge strani, ker je nameščena aplikacija samostojna. Besedila so v slovenščini in angleščini
+// (src/components/sledilnik/jezik.js, avtor 21. 12. 2026): nov uporabnik dobi angleščino, kdor že ima podatke,
+// ostane pri slovenščini; jezik se zamenja v Nastavitvah. Angleško ime je Finance Tracker (manifest-en).
 import '../../styles/global.css';
 import MoneyTracker from '../../components/sledilnik/MoneyTracker.jsx';
 ---
@@ -25,6 +26,22 @@ import MoneyTracker from '../../components/sledilnik/MoneyTracker.jsx';
          sam potemni in svetla tema je siva (avtor, 19. 10. 2026: "želim da je svetla tema bela"). -->
     <meta name="color-scheme" content="light dark" />
     <link rel="manifest" href="/aplikacija/manifest.webmanifest" />
+    <!-- Jezik pred prvim izrisom: izbira v Nastavitvah, sicer slovensko, kdor že ima podatke, sicer angleško.
+         Isto pravilo je zacetniJezik v src/components/sledilnik/jezik.js. Angleški manifest da ime Finance Tracker. -->
+    <script is:inline>
+      (function () {
+        let jezik = null, podatki = null;
+        try { jezik = localStorage.getItem('sledilnik-jezik'); podatki = localStorage.getItem('ei-tracker-v1'); } catch (e) { /* zasebno okno */ }
+        if (jezik !== 'sl' && jezik !== 'en') jezik = podatki != null ? 'sl' : 'en';
+        if (jezik !== 'en') return;
+        document.documentElement.lang = 'en';
+        document.title = 'Finance Tracker';
+        const manifest = document.querySelector('link[rel="manifest"]');
+        if (manifest) manifest.setAttribute('href', '/aplikacija/manifest-en.webmanifest');
+        const opis = document.querySelector('meta[name="description"]');
+        if (opis) opis.setAttribute('content', 'Personal finance on your phone. Your data stays on the device.');
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/aplikacija/ikona-v2-192.png" />
     <!-- Tema brez utripa ob odprtju: izbira v Nastavitvah aplikacije (svetla, temna, sistemska), sicer

@@ -6,6 +6,7 @@
  */
 
 import { nepotrebneSlike, oznakeSlik, velikostSlike } from './store.js';
+import { T } from './jezik.js';
 
 const BAZA = 'sledilnik-slike';
 const SHRAMBA = 'slike';
@@ -46,7 +47,7 @@ export async function pomanjsaj(file) {
   platno.getContext('2d').drawImage(slika, 0, 0, w, h);
   slika.close?.();
   return new Promise((resolve, reject) => {
-    platno.toBlob((b) => (b ? resolve(b) : reject(new Error('Slike ni bilo mogoče pripraviti.'))), 'image/jpeg', 0.82);
+    platno.toBlob((b) => (b ? resolve(b) : reject(new Error(T('Slike ni bilo mogoče pripraviti.')))), 'image/jpeg', 0.82);
   });
 }
 

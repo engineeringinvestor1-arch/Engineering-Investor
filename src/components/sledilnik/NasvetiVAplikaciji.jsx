@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { Button } from './ui.jsx';
-import { NASVETI } from './nasveti.js';
+import { nasveti } from './nasveti.js';
+import { T } from './jezik.js';
 
 /**
  * Nasveti po aplikaciji (prototip, avtor 17. 12. 2026: "poskusi te nasvete nekako implementirati v samo aplikacijo
@@ -45,7 +46,7 @@ export function useNamen(vrsta, odpri, odprto = false) {
 export function NasvetKartica({ korak, children }) {
   const n = useNasveti();
   if (!n?.vklopljeni || n.opravljeni.includes(korak - 1)) return null;
-  const nasvet = NASVETI[korak - 1];
+  const nasvet = nasveti()[korak - 1];
   const akcija = n.akcija(korak);
   const izvedi = akcija ? () => n.izvedi(korak) : undefined;
   return (
@@ -54,14 +55,14 @@ export function NasvetKartica({ korak, children }) {
         <div className="sl-nasvet-kartica-glava">
           <span className="sl-nasvet-st" aria-hidden="true">{korak}</span>
           <span className="sl-nasvet-kartica-naslov">{nasvet.naslov}</span>
-          <span className="sl-nasvet-kartica-oznaka">Nasvet</span>
+          <span className="sl-nasvet-kartica-oznaka">{T('Nasvet')}</span>
         </div>
         {children && <div className="sl-nasvet-kartica-vsebina">{children}</div>}
-        <div className="sl-nasvet-kartica-naredi"><strong>Naredi zdaj:</strong> {nasvet.naredi}</div>
+        <div className="sl-nasvet-kartica-naredi"><strong>{T('Naredi zdaj:')}</strong> {nasvet.naredi}</div>
       </div>
       <div className="sl-nasvet-kartica-gumbi">
         {akcija && <Button size="sm" onClick={izvedi}>{akcija.gumb}</Button>}
-        <Button variant="ghost" size="sm" onClick={n.izklopi}>Izklopi nasvete</Button>
+        <Button variant="ghost" size="sm" onClick={n.izklopi}>{T('Izklopi nasvete')}</Button>
       </div>
     </div>
   );

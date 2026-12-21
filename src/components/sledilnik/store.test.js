@@ -11,6 +11,10 @@ import {
 } from './store.js';
 import { reducer } from './reducer.js';
 import { crc32, xlsx } from './excel.js';
+import { nastaviJezik } from './jezik.js';
+// Preizkusi angleške različice (prevodi, jezik.js, nasveti) tečejo s temi, da seznam v package.json ostane, kot je.
+import './jezik.test.js';
+import { fmtDanMesec, fmtDate, fmtEur, kratekMesec, oznakaVrsteRacuna, prevediPrivzeta } from './store.js';
 
 const tx = (over) => ({ id: 't', type: 'expense', date: '2026-10-03', amount: 23.4, accountId: 'trr', categoryId: 'hrana', payee: 'Hofer', ...over });
 
@@ -926,4 +930,95 @@ test('nasveti so v pravi aplikaciji, prototip ostane samo kopija podatkov', () =
   // Nastavitve prototip prepoznajo po oznaki, ne po tem, ali so nasveti, sicer bi okno za ponastavitev v pravi
   // aplikaciji pisalo, da se briše samo kopija.
   assert.match(beri('./views/Settings.jsx'), /useNasveti\(\)\?\.prototip/);
+});
+
+/* ---------- angleška različica (avtor, 21. 12. 2026) ---------- */
+
+const vJeziku = (jezik, fn) => {
+  nastaviJezik(jezik);
+  try { return fn(); } finally { nastaviJezik('sl'); }
+};
+
+test('angleščina: nov uporabnik dobi angleška imena kategorij in računov, vrste in barve so enake', () => {
+  const sl = freshState('sl');
+  const en = freshState('en');
+  assert.deepEqual(en.accounts.map((a) => [a.name, a.type]), [['Current account', 'checking'], ['Savings', 'savings'], ['Cash', 'cash']]);
+  assert.deepEqual(sl.accounts.map((a) => a.name), ['TRR', 'Varčevanje', 'Gotovina']);
+  assert.deepEqual(en.categories.map((c) => [c.type, c.color]), sl.categories.map((c) => [c.type, c.color]));
+  assert.ok(en.categories.some((c) => c.name === 'Groceries & household'));
+  assert.equal(freshState().accounts[0].name, 'TRR', 'brez izbire slovensko');
+});
+
+test('angleščina: menjava jezika prevede samo privzeta imena, nazaj se vrnejo enaka', () => {
+  const sl = freshState('sl');
+  const moja = { id: 'moja', type: 'expense', name: 'Hišni ljubljenčki', color: '#000000', archived: false };
+  const prihodek = { id: 'p-stan', type: 'income', name: 'Stanovanje', color: '#111111', archived: false };
+  const mojRacun = { id: 'nlb', name: 'NLB tekoči', type: 'checking', startingBalance: 0 };
+  const zacetno = { ...sl, categories: [...sl.categories, moja, prihodek], accounts: [...sl.accounts, mojRacun] };
+
+  const en = prevediPrivzeta(zacetno, 'en');
+  assert.deepEqual(en.categories.slice(0, sl.categories.length).map((c) => c.name), freshState('en').categories.map((c) => c.name));
+  assert.equal(en.categories.find((c) => c.id === 'moja'), moja, 'svoja kategorija ostane nespremenjena');
+  assert.equal(en.categories.find((c) => c.id === 'p-stan').name, 'Stanovanje', 'privzeto ime odhodkov pri prihodku ni privzeto');
+  assert.equal(en.accounts.find((a) => a.id === 'nlb'), mojRacun);
+  assert.deepEqual(en.accounts.slice(0, 3).map((a) => a.name), ['Current account', 'Savings', 'Cash']);
+  assert.deepEqual(prevediPrivzeta(en, 'sl'), zacetno);
+  assert.equal(prevediPrivzeta(zacetno, 'sl').categories[0], zacetno.categories[0], 'brez spremembe isti predmet');
+});
+
+test('angleščina: kategorija Uskladitev se ob menjavi jezika prevede', () => {
+  const s = { ...freshState('sl'), accounts: [{ id: 'trr', name: 'TRR', type: 'checking', startingBalance: 100 }] };
+  const u = uskladitevStanja(s, 'trr', 90, '2026-12-21');
+  const zKategorijo = { ...s, categories: [...s.categories, u.kategorija] };
+  assert.equal(u.kategorija.name, 'Uskladitev');
+  assert.equal(prevediPrivzeta(zKategorijo, 'en').categories.at(-1).name, 'Balance adjustment');
+  assert.equal(vJeziku('en', () => uskladitevStanja(s, 'trr', 90, '2026-12-21')).kategorija.name, 'Balance adjustment');
+});
+
+test('angleščina: privzete kategorije imajo v obeh jezikih enake ikone', () => {
+  const sl = freshState('sl');
+  const en = freshState('en');
+  sl.categories.forEach((c, i) => assert.equal(ikonaKategorije(en.categories[i]), ikonaKategorije(c), `${c.name} / ${en.categories[i].name}`));
+  assert.equal(ikonaKategorije({ name: 'Balance adjustment', type: 'expense' }), ikonaKategorije({ name: 'Uskladitev', type: 'expense' }));
+});
+
+test('angleščina: zneski, datumi, meseci in vrste računov v angleški obliki', () => {
+  vJeziku('en', () => {
+    assert.equal(fmtEur(1528), '€1,528');
+    assert.equal(fmtEur(12.4, true), '€12.40');
+    assert.equal(fmtDate('2026-12-20'), '20 Dec 2026');
+    assert.equal(fmtDanMesec('2026-12-05'), '5 Dec');
+    assert.equal(kratekMesec('2026-12'), 'Dec', 'oznaka meseca v grafu poročil');
+    assert.equal(monthName('2026-12'), 'December');
+    assert.equal(monthName('2026-12', 'loc'), 'December');
+    assert.equal(oznakaVrsteRacuna('checking'), 'Current account');
+    assert.equal(obdobjePorocila(3, '2026-12-21').vObdobju, 'in the last 3 months');
+  });
+  assert.equal(fmtDanMesec('2026-12-05'), '5. 12.');
+  assert.equal(kratekMesec('2026-12'), '12.');
+  assert.equal(kratekMesec('2026-03'), '03.', 'kot do zdaj');
+  assert.equal(monthName('2026-12', 'loc'), 'decembru');
+  assert.equal(oznakaVrsteRacuna('checking'), 'TRR / tekoči račun');
+  assert.equal(oznakaVrsteRacuna('neznana'), 'neznana');
+});
+
+test('angleščina: znesek z ločilom tisočic v angleški in slovenski obliki', () => {
+  assert.equal(parseAmount('1,234.56'), 1234.56);
+  assert.equal(parseAmount('1.234,56'), 1234.56);
+  assert.equal(parseAmount('12.40'), 12.4);
+  assert.equal(parseStanje('-1,234.56'), -1234.56);
+  assert.equal(parseStanje('1.569,04'), 1569.04);
+  for (const bad of ['1,234', '1,234.5.6', '1.234,56.7']) assert.equal(parseAmount(bad), null, bad);
+});
+
+test('angleščina: izvoz v Excel z angleškimi listi in stolpci, zneski ostanejo števila', () => {
+  const state = { ...freshState('en'), transactions: [tx({ id: 'a', date: '2026-10-02', amount: 23.4 })] };
+  vJeziku('en', () => {
+    const listi = excelSheets(state);
+    assert.deepEqual(listi.slice(0, 2).map((l) => l.name), ['By month', 'Transactions']);
+    assert.deepEqual(listi[0].rows[0], { Month: 'October 2026', 'Income (EUR)': 0, 'Expenses (EUR)': 23.4, 'Left (EUR)': -23.4 });
+    const d = odpriZip(xlsx(listi));
+    assert.ok(d['xl/worksheets/sheet1.xml'].includes('<t>Total</t>'), 'vrstica Total');
+    assert.ok(d['xl/worksheets/sheet1.xml'].includes('<c r="C2" s="3"><v>23.4</v></c>'), 'znesek kot število');
+  });
 });

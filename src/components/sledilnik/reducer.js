@@ -2,8 +2,8 @@
  * Money tracker reducer. Plain JS (no JSX) so it can be tested with `node --test`.
  */
 
-import { postDueRecurring, potrdiOpomnik, rememberPayee, withPayees } from './store.js';
-import { demoData, removeDemo } from './demo.js';
+import { postDueRecurring, potrdiOpomnik, prevediPrivzeta, rememberPayee, withPayees } from './store.js';
+import { demoData, prevediDemo, removeDemo } from './demo.js';
 
 export function reducer(state, action) {
   switch (action.type) {
@@ -28,6 +28,10 @@ export function reducer(state, action) {
       return demoData(state, action.today);
     case 'demo/remove':
       return removeDemo(state);
+
+    // Menjava jezika v Nastavitvah: privzeta imena kategorij in računov ter testni vnosi v izbranem jeziku.
+    case 'jezik/prevedi':
+      return prevediDemo(prevediPrivzeta(state, action.jezik), action.jezik);
 
     // Nastavitve, na primer izbira pripomočkov na pregledu (settings.pregled).
     case 'settings/update':

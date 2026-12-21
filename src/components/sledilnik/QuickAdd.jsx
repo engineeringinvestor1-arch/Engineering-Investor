@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, Modal, Sheet } from './ui.jsx';
 import { CatIcon } from './ikone.jsx';
-import { cistoIme, fmtEur, findPayee, PALETTE, parseAmount, payeeKey, suggestPayees, todayIso, topPayees, uid, yesterdayIso } from './store.js';
+import { cistoIme, fmtDanMesec, fmtEur, findPayee, PALETTE, parseAmount, payeeKey, suggestPayees, todayIso, topPayees, uid, yesterdayIso } from './store.js';
+import { T, trenutniJezik } from './jezik.js';
 
 /**
  * Hiter vnos: znesek in en klik.
@@ -75,26 +76,26 @@ function useVnos({ state, dispatch, onAdded, focusAmount = () => {} }) {
     setAccountId(accId);
     setSuggestOpen(false);
     setActiveIdx(-1);
-    setHint(amount ? 'Izberi kategorijo.' : 'Vpiši znesek.');
+    setHint(amount ? T('Izberi kategorijo.') : T('Vpiši znesek.'));
     if (!amount) focusAmount();
   }
 
   function pickCategory(c) {
     if (amount && accountId) return commit({ payee: payeeText, catId: c.id, accId: accountId });
     setCategoryId(c.id);
-    setHint('Vpiši znesek.');
+    setHint(T('Vpiši znesek.'));
     focusAmount();
   }
 
   function submit(e) {
     e?.preventDefault();
     if (!amount) {
-      setHint(amountText.trim() ? 'Znesek ni veljaven. Primer: 12,50' : 'Vpiši znesek.');
+      setHint(amountText.trim() ? T('Znesek ni veljaven. Primer: 12,50') : T('Vpiši znesek.'));
       focusAmount();
       return;
     }
-    if (!accountId) return setHint('Najprej dodaj račun v pogledu Računi.');
-    if (!shownCategoryId) return setHint('Izberi kategorijo.');
+    if (!accountId) return setHint(T('Najprej dodaj račun v pogledu Računi.'));
+    if (!shownCategoryId) return setHint(T('Izberi kategorijo.'));
     commit({ payee: payeeText, catId: shownCategoryId, accId: accountId });
   }
 
@@ -137,7 +138,7 @@ function useVnos({ state, dispatch, onAdded, focusAmount = () => {} }) {
     // Enako kot klik na kategorijo: ob veljavnem znesku shrani takoj.
     if (amount && accountId) return commit({ payee: payeeText, catId: cat.id, accId: accountId });
     setCategoryId(cat.id);
-    setHint('Vpiši znesek.');
+    setHint(T('Vpiši znesek.'));
     focusAmount();
   }
 
@@ -166,7 +167,7 @@ function useVnos({ state, dispatch, onAdded, focusAmount = () => {} }) {
 function NotesInput({ v }) {
   return (
     <input
-      className="sl-input" autoComplete="off" enterKeyHint="done" aria-label="Opomba" placeholder="Opomba (ni obvezno)"
+      className="sl-input" autoComplete="off" enterKeyHint="done" aria-label={T('Opomba')} placeholder={T('Opomba (ni obvezno)')}
       value={v.notesText} onChange={(e) => v.setNotesText(e.target.value)}
     />
   );
@@ -176,8 +177,8 @@ function PayeeInput({ v }) {
   return (
     <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
       <input
-        className="sl-input" autoComplete="off" aria-label={v.type === 'expense' ? 'Trgovina ali storitev' : 'Plačnik'}
-        placeholder={v.type === 'expense' ? 'Trgovina (ni obvezno)' : 'Plačnik (ni obvezno)'}
+        className="sl-input" autoComplete="off" aria-label={v.type === 'expense' ? T('Trgovina ali storitev') : T('Plačnik')}
+        placeholder={v.type === 'expense' ? T('Trgovina (ni obvezno)') : T('Plačnik (ni obvezno)')}
         value={v.payeeText}
         onChange={(e) => v.typePayee(e.target.value)}
         onFocus={() => v.setSuggestOpen(true)}
@@ -208,8 +209,8 @@ function PayeeChips({ v }) {
       {v.top.map((p) => (
         <button key={p.id} type="button" onClick={() => v.pickPayee(p)} data-payee={p.name} className="sl-chip sl-chip--plain"
           aria-pressed={v.known?.id === p.id}
-          aria-label={`${p.name}, ${v.catById[p.categoryId]?.name || 'brez kategorije'}`}
-          title={v.catById[p.categoryId]?.name || 'Brez kategorije'}>
+          aria-label={`${p.name}, ${v.catById[p.categoryId]?.name || T('brez kategorije')}`}
+          title={v.catById[p.categoryId]?.name || T('Brez kategorije')}>
           <span className="sl-dot" style={{ background: v.catById[p.categoryId]?.color || 'var(--sl-subtle)' }} />
           {p.name}
         </button>
@@ -220,21 +221,21 @@ function PayeeChips({ v }) {
 
 function NovaKategorija({ v, amount }) {
   return (
-    <Modal open={!!v.newCat} onClose={() => v.setNewCat(null)} title={v.type === 'expense' ? 'Nova kategorija odhodkov' : 'Nova kategorija prihodkov'} width={420}>
+    <Modal open={!!v.newCat} onClose={() => v.setNewCat(null)} title={v.type === 'expense' ? T('Nova kategorija odhodkov') : T('Nova kategorija prihodkov')} width={420}>
       {v.newCat && (
         <form onSubmit={v.saveNewCategory} className="sl-form">
-          <Field label="Ime">
-            <Input required autoFocus value={v.newCat.name} placeholder="npr. Hišni ljubljenčki"
+          <Field label={T('Ime')}>
+            <Input required autoFocus value={v.newCat.name} placeholder={T('npr. Hišni ljubljenčki')}
               onChange={(e) => v.setNewCat({ ...v.newCat, name: e.target.value })} />
           </Field>
-          <Field label="Barva">
+          <Field label={T('Barva')}>
             <Swatches value={v.newCat.color} onChange={(color) => v.setNewCat({ ...v.newCat, color })} />
           </Field>
           <div className="sl-form-actions">
             <span />
             <div>
-              <Button type="button" variant="secondary" onClick={() => v.setNewCat(null)}>Prekliči</Button>
-              <Button type="submit">{amount ? 'Dodaj in shrani vnos' : 'Dodaj'}</Button>
+              <Button type="button" variant="secondary" onClick={() => v.setNewCat(null)}>{T('Prekliči')}</Button>
+              <Button type="submit">{amount ? T('Dodaj in shrani vnos') : T('Dodaj')}</Button>
             </div>
           </div>
         </form>
@@ -243,7 +244,7 @@ function NovaKategorija({ v, amount }) {
   );
 }
 
-const dayLabel = (iso) => (iso === todayIso() ? 'danes' : iso === yesterdayIso() ? 'včeraj' : `${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}.`);
+const dayLabel = (iso) => (iso === todayIso() ? T('danes') : iso === yesterdayIso() ? T('včeraj') : fmtDanMesec(iso));
 
 // Kartica na računalniku. Na telefonu je skrita (sledilnik.css, .sl-qa-inline), tam vnos odpre gumb +.
 export default function QuickAdd({ state, dispatch, autoFocus = !TELEFON }) {
@@ -257,16 +258,16 @@ export default function QuickAdd({ state, dispatch, autoFocus = !TELEFON }) {
     <>
     <form onSubmit={v.submit} className="sl-card sl-qa sl-qa-inline" data-quick-add>
       <div className="sl-qa-head">
-        <span className="sl-qa-title">Hiter vnos</span>
-        <div className="sl-seg" role="group" aria-label="Vrsta vnosa">
-          <button type="button" aria-pressed={v.type === 'expense'} onClick={() => v.switchType('expense')}>Odhodek</button>
-          <button type="button" aria-pressed={v.type === 'income'} onClick={() => v.switchType('income')}>Prihodek</button>
+        <span className="sl-qa-title">{T('Hiter vnos')}</span>
+        <div className="sl-seg" role="group" aria-label={T('Vrsta vnosa')}>
+          <button type="button" aria-pressed={v.type === 'expense'} onClick={() => v.switchType('expense')}>{T('Odhodek')}</button>
+          <button type="button" aria-pressed={v.type === 'income'} onClick={() => v.switchType('income')}>{T('Prihodek')}</button>
         </div>
       </div>
 
       <div className="sl-qa-amount">
         <input
-          ref={amountRef} autoFocus={autoFocus} inputMode="decimal" autoComplete="off" aria-label="Znesek v evrih" placeholder="0,00"
+          ref={amountRef} autoFocus={autoFocus} inputMode="decimal" autoComplete="off" aria-label={T('Znesek v evrih')} placeholder={T('0,00')}
           value={v.amountText} onChange={(e) => { v.setAmountText(e.target.value); v.setHint(''); }}
         />
         <span aria-hidden="true">€</span>
@@ -274,19 +275,19 @@ export default function QuickAdd({ state, dispatch, autoFocus = !TELEFON }) {
 
       <div className="sl-qa-payee">
         <PayeeInput v={v} />
-        <Button type="submit" style={{ height: 44, padding: '0 1.2rem' }}>Dodaj</Button>
+        <Button type="submit" style={{ height: 44, padding: '0 1.2rem' }}>{T('Dodaj')}</Button>
       </div>
       <NotesInput v={v} />
 
       {v.top.length > 0 && (
         <div className="sl-field">
-          <span className="sl-label">{v.type === 'expense' ? 'Pogoste trgovine in storitve' : 'Pogosti plačniki'}</span>
+          <span className="sl-label">{v.type === 'expense' ? T('Pogoste trgovine in storitve') : T('Pogosti plačniki')}</span>
           <PayeeChips v={v} />
         </div>
       )}
 
       <div className="sl-field">
-        <span className="sl-label">Kategorija</span>
+        <span className="sl-label">{T('Kategorija')}</span>
         <div className="sl-chiprow">
           {v.cats.map((c) => (
             <button key={c.id} type="button" onClick={() => v.pickCategory(c)} data-category={c.name} className="sl-chip" aria-pressed={v.shownCategoryId === c.id}>
@@ -294,21 +295,21 @@ export default function QuickAdd({ state, dispatch, autoFocus = !TELEFON }) {
               {c.name}
             </button>
           ))}
-          <button type="button" onClick={v.openNewCategory} aria-label="Dodaj novo kategorijo" title="Dodaj novo kategorijo" className="sl-chip sl-chip--dashed">
+          <button type="button" onClick={v.openNewCategory} aria-label={T('Dodaj novo kategorijo')} title={T('Dodaj novo kategorijo')} className="sl-chip sl-chip--dashed">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-            Nova
+            {T('Nova')}
           </button>
         </div>
       </div>
 
       <div className="sl-qa-meta">
-        <div className="sl-seg" role="group" aria-label="Datum">
-          <button type="button" aria-pressed={v.date === today} onClick={() => v.setDate(today)}>Danes</button>
-          <button type="button" aria-pressed={v.date === yesterday} onClick={() => v.setDate(yesterday)}>Včeraj</button>
+        <div className="sl-seg" role="group" aria-label={T('Datum')}>
+          <button type="button" aria-pressed={v.date === today} onClick={() => v.setDate(today)}>{T('Danes')}</button>
+          <button type="button" aria-pressed={v.date === yesterday} onClick={() => v.setDate(yesterday)}>{T('Včeraj')}</button>
         </div>
-        <input type="date" className="sl-input" aria-label="Datum" value={v.date} max={today} onChange={(e) => e.target.value && v.setDate(e.target.value)}
+        <input type="date" className="sl-input" aria-label={T('Datum')} value={v.date} max={today} onChange={(e) => e.target.value && v.setDate(e.target.value)}
           style={v.date !== today ? { borderColor: 'var(--sl-warn)' } : undefined} />
-        <select className="sl-select" aria-label="Račun" value={v.accountId} onChange={(e) => v.setAccountId(e.target.value)}>
+        <select className="sl-select" aria-label={T('Račun')} value={v.accountId} onChange={(e) => v.setAccountId(e.target.value)}>
           {v.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
       </div>
@@ -318,15 +319,15 @@ export default function QuickAdd({ state, dispatch, autoFocus = !TELEFON }) {
           <span style={{ color: 'var(--sl-warn)', fontWeight: 600 }}>{v.hint}</span>
         ) : added ? (
           <span className="sl-muted">
-            <span className="sl-in" style={{ fontWeight: 600 }}>Dodano:</span>{' '}
+            <span className="sl-in" style={{ fontWeight: 600 }}>{T('Dodano:')}</span>{' '}
             {[added.payee, v.catById[added.categoryId]?.name, fmtEur(added.amount, true)].filter(Boolean).join(' · ')}
-            {added.date !== today && ` · ${added.date.slice(8, 10)}. ${Number(added.date.slice(5, 7))}.`}{' '}
+            {added.date !== today && ` · ${fmtDanMesec(added.date)}`}{' '}
             <button type="button" className="sl-link" onClick={() => { dispatch({ type: 'tx/remove', id: added.id }); setAdded(null); }}>
-              Razveljavi
+              {T('Razveljavi')}
             </button>
           </span>
         ) : (
-          <span className="sl-subtle">Vpiši znesek, nato izberi trgovino ali kategorijo. Nova trgovina se zapomni sama.</span>
+          <span className="sl-subtle">{T('Vpiši znesek, nato izberi trgovino ali kategorijo. Nova trgovina se zapomni sama.')}</span>
         )}
       </div>
     </form>
@@ -347,7 +348,7 @@ export function VnosList({ open, onClose, ...rest }) {
   const [odprtje, setOdprtje] = useState(0);
   useEffect(() => { if (open) setOdprtje((n) => n + 1); }, [open]);
   return (
-    <Sheet open={open} onClose={onClose} label="Nov vnos" width={480} className="sl-vnos">
+    <Sheet open={open} onClose={onClose} label={T('Nov vnos')} width={480} className="sl-vnos">
       <VnosVsebina key={odprtje} onClose={onClose} {...rest} />
     </Sheet>
   );
@@ -372,18 +373,18 @@ function VnosVsebina({ state, dispatch, onClose, onAdded }) {
   return (
     <>
         <div className="sl-dialog-head" style={{ marginBottom: 0 }}>
-          <div ref={vrstaRef} className="sl-seg" role="group" aria-label="Vrsta vnosa" style={{ display: 'flex', flex: 1 }}>
-            <button type="button" aria-pressed={v.type === 'expense'} onClick={() => zamenjajVrsto('expense')}>Odhodek</button>
-            <button type="button" aria-pressed={v.type === 'income'} onClick={() => zamenjajVrsto('income')}>Prihodek</button>
+          <div ref={vrstaRef} className="sl-seg" role="group" aria-label={T('Vrsta vnosa')} style={{ display: 'flex', flex: 1 }}>
+            <button type="button" aria-pressed={v.type === 'expense'} onClick={() => zamenjajVrsto('expense')}>{T('Odhodek')}</button>
+            <button type="button" aria-pressed={v.type === 'income'} onClick={() => zamenjajVrsto('income')}>{T('Prihodek')}</button>
           </div>
-          <button type="button" className="sl-iconbtn" onClick={onClose} aria-label="Zapri">
+          <button type="button" className="sl-iconbtn" onClick={onClose} aria-label={T('Zapri')}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg>
           </button>
         </div>
 
         <div className="sl-qa-amount sl-vnos-amount">
           <input
-            ref={amountRef} autoFocus inputMode="decimal" autoComplete="off" enterKeyHint="done" aria-label="Znesek v evrih" placeholder="0,00"
+            ref={amountRef} autoFocus inputMode="decimal" autoComplete="off" enterKeyHint="done" aria-label={T('Znesek v evrih')} placeholder={T('0,00')}
             value={v.amountText} onChange={(e) => { v.setAmountText(e.target.value); v.setHint(''); }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
           />
@@ -402,26 +403,26 @@ function VnosVsebina({ state, dispatch, onClose, onAdded }) {
               <span>{kratko(c.name)}</span>
             </button>
           ))}
-          <button type="button" className="sl-tile sl-tile--dashed" onClick={v.openNewCategory} aria-label="Dodaj novo kategorijo">
+          <button type="button" className="sl-tile sl-tile--dashed" onClick={v.openNewCategory} aria-label={T('Dodaj novo kategorijo')}>
             <span className="sl-ico" style={{ width: 24, height: 24 }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
             </span>
-            <span>Nova</span>
+            <span>{T('Nova')}</span>
           </button>
         </div>
 
         <div className="sl-vnos-meta">
-          <div className="sl-seg" role="group" aria-label="Datum">
-            <button type="button" aria-pressed={v.date === today} onClick={() => v.setDate(today)}>Danes</button>
-            <button type="button" aria-pressed={v.date === yesterday} onClick={() => v.setDate(yesterday)}>Včeraj</button>
+          <div className="sl-seg" role="group" aria-label={T('Datum')}>
+            <button type="button" aria-pressed={v.date === today} onClick={() => v.setDate(today)}>{T('Danes')}</button>
+            <button type="button" aria-pressed={v.date === yesterday} onClick={() => v.setDate(yesterday)}>{T('Včeraj')}</button>
           </div>
           {/* Drug dan: izbirnik datuma telefona se odpre ob dotiku ikone. */}
-          <label className="sl-iconbtn" style={{ position: 'relative', color: v.date !== today && v.date !== yesterday ? 'var(--sl-accent)' : undefined }} aria-label="Drug datum">
+          <label className="sl-iconbtn" style={{ position: 'relative', color: v.date !== today && v.date !== yesterday ? 'var(--sl-accent)' : undefined }} aria-label={T('Drug datum')}>
             {KOLEDAR}
             <input type="date" value={v.date} max={today} onChange={(e) => e.target.value && v.setDate(e.target.value)}
               style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%' }} />
           </label>
-          <select className="sl-select" aria-label="Račun" value={v.accountId} onChange={(e) => v.setAccountId(e.target.value)} style={{ height: 38, width: 'auto', marginLeft: 'auto', fontSize: '0.86rem' }}>
+          <select className="sl-select" aria-label={T('Račun')} value={v.accountId} onChange={(e) => v.setAccountId(e.target.value)} style={{ height: 38, width: 'auto', marginLeft: 'auto', fontSize: '0.86rem' }}>
             {v.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
@@ -429,7 +430,7 @@ function VnosVsebina({ state, dispatch, onClose, onAdded }) {
         {v.hint && <div role="alert" style={{ color: 'var(--sl-warn)', fontWeight: 600, fontSize: '0.86rem', textAlign: 'center' }}>{v.hint}</div>}
 
         <Button size="lg" onClick={v.submit} style={{ width: '100%', height: 48 }}>
-          Shrani · {dayLabel(v.date)}{account ? `, ${account.name}` : ''}
+          {T('Shrani')} · {dayLabel(v.date)}{account ? `, ${account.name}` : ''}
         </Button>
     <NovaKategorija v={v} amount={v.amount} />
     </>
@@ -441,7 +442,7 @@ export function Swatches({ value, onChange }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       {PALETTE.map((c) => (
-        <button key={c} type="button" aria-label={`Barva ${c}`} aria-pressed={value === c} onClick={() => onChange(c)}
+        <button key={c} type="button" aria-label={`${T('Barva')} ${c}`} aria-pressed={value === c} onClick={() => onChange(c)}
           style={{
             width: 30, height: 30, borderRadius: '50%', background: c, cursor: 'pointer', border: 'none',
             boxShadow: value === c ? `0 0 0 2px var(--sl-card), 0 0 0 4px ${c}` : 'none',

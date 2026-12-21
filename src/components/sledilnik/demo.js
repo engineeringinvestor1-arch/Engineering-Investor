@@ -7,6 +7,27 @@
  */
 
 import { findPayee, isoDay, payeesFromTransactions } from './store.js';
+import { trenutniJezik } from './jezik.js';
+
+// Imena trgovin in storitev v angleški različici (avtor, 21. 12. 2026). Znamke (Hofer, Lidl, Spotify ...) ostanejo.
+const ANGLESKO = {
+  'Najemnina': 'Rent', 'Fitnes': 'Gym', 'Telefon in internet': 'Phone & internet', 'Plača': 'Salary',
+  'Kavarna': 'Café', 'Gostilna': 'Restaurant', 'Pekarna': 'Bakery', 'Elektro energija': 'Electricity',
+  'Lekarna': 'Pharmacy', 'Kino': 'Cinema', 'Parkirnina': 'Parking',
+};
+const ime = (sl, jezik) => (jezik === 'en' ? ANGLESKO[sl] ?? sl : sl);
+// Ob menjavi jezika se prevedejo imena testnih vnosov, pravil in trgovin; uporabnikovi ostanejo, kot so.
+export function prevediDemo(state, jezik) {
+  const nazaj = Object.fromEntries(Object.entries(ANGLESKO).map(([sl, en]) => [en, sl]));
+  const prevedi = (x) => (jezik === 'en' ? ANGLESKO[x] : nazaj[x]) ?? x;
+  const testni = (seznam, polje) => (seznam ?? []).map((x) => (x.demo && x[polje] ? { ...x, [polje]: prevedi(x[polje]) } : x));
+  return {
+    ...state,
+    transactions: testni(state.transactions, 'payee'),
+    recurring: testni(state.recurring, 'name'),
+    payees: testni(state.payees, 'name'),
+  };
+}
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -20,6 +41,9 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Začetek imena privzete kategorije v angleščini (store.js, DEFAULT_*_CATEGORIES).
+const KATEGORIJA_EN = { Stanovanje: 'Housing', Zdravje: 'Health', 'Računi': 'Bills', 'Plača': 'Salary', Hrana: 'Groceries', 'Oblačila': 'Clothing', Prosti: 'Leisure', Drugo: 'Other', Promet: 'Transport' };
 
 // Redni stroški in prihodek: dan v mesecu, ime, znesek, kategorija.
 const FIXED = [
@@ -51,12 +75,13 @@ const BUDGETS = [['Hrana', 450], ['Prosti', 200], ['Promet', 160], ['Oblačila',
 
 export const hasDemo = (state) => Boolean(state.settings?.demo);
 
-export function demoData(state, today = isoDay()) {
+export function demoData(state, today = isoDay(), jezik = trenutniJezik()) {
   if (hasDemo(state)) return state;
   const account = state.accounts.find((a) => !a.archived)?.id ?? '';
   const cats = state.categories.filter((c) => !c.archived);
   // Kategorija po začetku imena; če je uporabnik svojo preimenoval ali izbrisal, prva kategorija iste vrste.
-  const cat = (prefix, type = 'expense') => (cats.find((c) => c.type === type && c.name.startsWith(prefix)) ?? cats.find((c) => c.type === type))?.id ?? null;
+  const zacne = (c, prefix) => c.name.startsWith(prefix) || c.name.startsWith(KATEGORIJA_EN[prefix] ?? prefix);
+  const cat = (prefix, type = 'expense') => (cats.find((c) => c.type === type && zacne(c, prefix)) ?? cats.find((c) => c.type === type))?.id ?? null;
 
   const [ty, tm] = today.split('-').map(Number);
   const tx = [];
@@ -74,14 +99,14 @@ export function demoData(state, today = isoDay()) {
     const rand = rng(y * 100 + m);
     const between = (min, max) => min + rand() * (max - min);
 
-    for (const f of FIXED) add(date(f.day), f.type, f.amount, f.name, cat(f.cat, f.type), { recurringId: `demo-pravilo-${f.key}` });
-    for (const item of MONTHLY) add(date(item.day), 'expense', between(item.min, item.max), item.name, cat(item.cat));
+    for (const f of FIXED) add(date(f.day), f.type, f.amount, ime(f.name, jezik), cat(f.cat, f.type), { recurringId: `demo-pravilo-${f.key}` });
+    for (const item of MONTHLY) add(date(item.day), 'expense', between(item.min, item.max), ime(item.name, jezik), cat(item.cat));
 
     for (let d = 2, i = 0; d <= days; d += 2 + Math.floor(rand() * 3), i++) add(date(d), 'expense', between(12, 78), GROCERIES[i % GROCERIES.length], cat('Hrana'));
     for (let d = 4, i = 0; d <= days; d += 9 + Math.floor(rand() * 4), i++) add(date(d), 'expense', between(48, 66), FUEL[i % FUEL.length], cat('Promet'));
     for (let d = 1; d <= days; d += 2 + Math.floor(rand() * 2)) {
       const place = OUT[Math.floor(rand() * OUT.length)];
-      add(date(d), 'expense', between(place.min, place.max), place.name, cat('Prosti'));
+      add(date(d), 'expense', between(place.min, place.max), ime(place.name, jezik), cat('Prosti'));
     }
     // Nekaj gotovinskih vnosov brez trgovine, kot jih prinese hiter vnos z enim klikom na kategorijo.
     for (let d = 6; d <= days; d += 11) add(date(d), 'expense', between(5, 22), '', cat('Hrana'));
@@ -95,7 +120,7 @@ export function demoData(state, today = isoDay()) {
     return `${next.getFullYear()}-${pad2(next.getMonth() + 1)}-${pad2(Math.min(day, new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()))}`;
   };
   const recurring = FIXED.map((f) => ({
-    id: `demo-pravilo-${f.key}`, name: f.name, type: f.type, amount: f.amount, accountId: account, categoryId: cat(f.cat, f.type),
+    id: `demo-pravilo-${f.key}`, name: ime(f.name, jezik), type: f.type, amount: f.amount, accountId: account, categoryId: cat(f.cat, f.type),
     frequency: 'monthly', nextDate: nextOn(f.day), anchorDay: f.day, active: true, notes: '', demo: true,
   }));
 

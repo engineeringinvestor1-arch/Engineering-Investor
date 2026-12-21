@@ -3,6 +3,7 @@ import { Card, Button, Input, Field, Modal, PageHeader, Empty, Tag, SectionHeade
 import { ProgressBar } from '../charts.jsx';
 import { fmtDate, fmtEur, prihranjenoZZeljami, stanjeZelje, todayIso, uid, ZELJA_UR } from '../store.js';
 import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
+import { T, mnozina } from '../jezik.js';
 
 /**
  * Seznam želja s pravilom 48 ur (korak 7 v Vpogledih; avtor, 17. 12. 2026: "seznam želja lahko dodaš"). Zapišeš, kar
@@ -13,7 +14,6 @@ import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
 const prazna = () => ({ id: '', ime: '', znesek: '' });
 
 // 1 uro, 2 uri, 3 ure, 5 ur
-const ur = (n) => (n % 100 === 1 ? 'uro' : n % 100 === 2 ? 'uri' : n % 100 === 3 || n % 100 === 4 ? 'ure' : 'ur');
 
 export default function Zelje({ state, dispatch }) {
   const zelje = state.zelje ?? [];
@@ -45,7 +45,7 @@ export default function Zelje({ state, dispatch }) {
   const odloci = (z, stanje) => dispatch({ type: 'zelja/update', zelja: { ...z, stanje, odlocitev: todayIso() } });
 
   function remove(id) {
-    if (!confirm('Izbrišem to željo?')) return;
+    if (!confirm(T('Izbrišem to željo?'))) return;
     dispatch({ type: 'zelja/remove', id });
     setEditing(null);
   }
@@ -55,31 +55,31 @@ export default function Zelje({ state, dispatch }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <PageHeader
-        title="Seznam želja"
-        subtitle="Pravilo 48 ur: zapiši, kar želiš kupiti, in počakaj dva dni. Če si stvar potem še želiš, jo kupi."
-        action={<Button size="sm" onClick={() => setEditing(prazna())}>Nova želja</Button>}
+        title={T('Seznam želja')}
+        subtitle={T('Pravilo 48 ur: zapiši, kar želiš kupiti, in počakaj dva dni. Če si stvar potem še želiš, jo kupi.')}
+        action={<Button size="sm" onClick={() => setEditing(prazna())}>{T('Nova želja')}</Button>}
       />
       <NasvetKartica korak={7} />
 
       {prihranjeno > 0 && (
         <Card>
-          <div className="sl-sectitle">Prihranjeno</div>
+          <div className="sl-sectitle">{T('Prihranjeno')}</div>
           <div className="sl-num" style={{ fontSize: '1.6rem', fontWeight: 500, marginTop: 4 }}>{fmtEur(prihranjeno)}</div>
-          <div className="sl-secsub">Za želje, ki jih po premisleku ne potrebuješ.</div>
+          <div className="sl-secsub">{T('Za želje, ki jih po premisleku ne potrebuješ.')}</div>
         </Card>
       )}
 
       {zelje.length === 0 ? (
         <Empty
-          title="Seznam je prazen"
-          description="Ko si nekaj zaželiš, to zapiši sem. Po 48 urah se odločiš, ali to res potrebuješ."
-          action={<Button onClick={() => setEditing(prazna())}>Nova želja</Button>}
+          title={T('Seznam je prazen')}
+          description={T('Ko si nekaj zaželiš, to zapiši sem. Po 48 urah se odločiš, ali to res potrebuješ.')}
+          action={<Button onClick={() => setEditing(prazna())}>{T('Nova želja')}</Button>}
         />
       ) : (
         <>
           {cakajo.length > 0 && (
             <Card padding="0" style={{ overflow: 'hidden' }}>
-              <div style={{ padding: '0.9rem 1rem 0.2rem' }}><SectionHeader title="Čakajo" subtitle="Tapni ime, da ga urediš." /></div>
+              <div style={{ padding: '0.9rem 1rem 0.2rem' }}><SectionHeader title={T('Čakajo')} subtitle={T('Tapni ime, da ga urediš.')} /></div>
               {cakajo.map((z) => {
                 const st = stanjeZelje(z, zdaj);
                 return (
@@ -90,15 +90,15 @@ export default function Zelje({ state, dispatch }) {
                     </button>
                     {st.lahko ? (
                       <>
-                        <div className="sl-row-sub">Minilo je 48 ur. Ali si to še želiš?</div>
+                        <div className="sl-row-sub">{T('Minilo je 48 ur. Ali si to še želiš?')}</div>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          <Button size="sm" variant="secondary" onClick={() => odloci(z, 'kupljeno')}>Kupljeno</Button>
-                          <Button size="sm" variant="secondary" onClick={() => odloci(z, 'opusceno')}>Ne potrebujem</Button>
+                          <Button size="sm" variant="secondary" onClick={() => odloci(z, 'kupljeno')}>{T('Kupljeno')}</Button>
+                          <Button size="sm" variant="secondary" onClick={() => odloci(z, 'opusceno')}>{T('Ne potrebujem')}</Button>
                         </div>
                       </>
                     ) : (
                       <>
-                        <div className="sl-row-sub">Odločiš se čez {st.preostaloUr} {ur(st.preostaloUr)}.</div>
+                        <div className="sl-row-sub">{mnozina(st.preostaloUr, ['Odločiš se čez {n} uro.', 'Odločiš se čez {n} uri.', 'Odločiš se čez {n} ure.', 'Odločiš se čez {n} ur.'], ['You decide in {n} hour.', 'You decide in {n} hours.'])}</div>
                         <ProgressBar value={ZELJA_UR - st.preostaloUr} max={ZELJA_UR} />
                       </>
                     )}
@@ -109,7 +109,7 @@ export default function Zelje({ state, dispatch }) {
           )}
           {odlocene.length > 0 && (
             <Card padding="0" style={{ overflow: 'hidden' }}>
-              <div style={{ padding: '0.9rem 1rem 0.2rem' }}><SectionHeader title="Odločeno" /></div>
+              <div style={{ padding: '0.9rem 1rem 0.2rem' }}><SectionHeader title={T('Odločeno')} /></div>
               {odlocene.map((z) => (
                 <div key={z.id} className="sl-zelja">
                   <button type="button" className="sl-zelja-glava" onClick={() => uredi(z)}>
@@ -117,7 +117,7 @@ export default function Zelje({ state, dispatch }) {
                     {z.znesek != null && <span className="sl-row-amount" style={{ color: 'var(--sl-muted)' }}>{fmtEur(z.znesek, true)}</span>}
                   </button>
                   <div className="sl-row-sub" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <Tag>{z.stanje === 'kupljeno' ? 'Kupljeno' : 'Ne potrebujem'}</Tag>
+                    <Tag>{z.stanje === 'kupljeno' ? T('Kupljeno') : T('Ne potrebujem')}</Tag>
                     {z.odlocitev && fmtDate(z.odlocitev)}
                   </div>
                 </div>
@@ -127,23 +127,23 @@ export default function Zelje({ state, dispatch }) {
         </>
       )}
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Uredi željo' : 'Nova želja'}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? T('Uredi željo') : T('Nova želja')}>
         {editing && (
           <form onSubmit={save} className="sl-form">
-            <Field label="Kaj želiš kupiti">
-              <Input required autoFocus={!editing.id} value={editing.ime} placeholder="npr. Slušalke, nova jakna"
+            <Field label={T('Kaj želiš kupiti')}>
+              <Input required autoFocus={!editing.id} value={editing.ime} placeholder={T('npr. Slušalke, nova jakna')}
                 onChange={(e) => setEditing({ ...editing, ime: e.target.value })} />
             </Field>
-            <Field label="Cena (€, ni obvezno)">
+            <Field label={T('Cena (€, ni obvezno)')}>
               <Input type="number" step="0.01" min="0" inputMode="decimal" className="sl-num" value={editing.znesek}
                 onChange={(e) => setEditing({ ...editing, znesek: e.target.value })} />
             </Field>
-            {!editing.id && <div className="sl-hint">Čez 48 ur te seznam vpraša, ali si to še želiš.</div>}
+            {!editing.id && <div className="sl-hint">{T('Čez 48 ur te seznam vpraša, ali si to še želiš.')}</div>}
             <div className="sl-form-actions">
-              {editing.id ? <div><Button type="button" variant="danger" onClick={() => remove(editing.id)}>Izbriši</Button></div> : <span />}
+              {editing.id ? <div><Button type="button" variant="danger" onClick={() => remove(editing.id)}>{T('Izbriši')}</Button></div> : <span />}
               <div>
-                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>Prekliči</Button>
-                <Button type="submit">Shrani</Button>
+                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>{T('Prekliči')}</Button>
+                <Button type="submit">{T('Shrani')}</Button>
               </div>
             </div>
           </form>

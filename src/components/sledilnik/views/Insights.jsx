@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Button, Card, PageHeader } from '../ui.jsx';
-import { NASVETI, OPOMBA } from '../nasveti.js';
+import { NASVETI, OPOMBA, nasveti } from '../nasveti.js';
 import { ProgressBar } from '../charts.jsx';
 import { useNasveti } from '../NasvetiVAplikaciji.jsx';
+import { T } from '../jezik.js';
 
 /**
  * Vpogledi (avtor, 17. 12. 2026: "vpoglede morava ponovno napisati ker to je zelo slabo narejeno"). Namesto
@@ -30,26 +31,26 @@ export default function Insights({ onNav }) {
   const opravljenih = n ? n.opravljeni.length : 0;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <PageHeader title="Vpogledi" subtitle="Deset korakov do urejenih financ" />
+      <PageHeader title={T('Vpogledi')} subtitle={T('Deset korakov do urejenih financ')} />
       {n && (
         <Card>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ minWidth: 0 }}>
-              <div className="sl-sectitle">Nasveti po aplikaciji</div>
-              <div className="sl-secsub">Korak se pokaže na strani, kjer ti pomaga, s tvojimi številkami.</div>
+              <div className="sl-sectitle">{T('Nasveti po aplikaciji')}</div>
+              <div className="sl-secsub">{T('Korak se pokaže na strani, kjer ti pomaga, s tvojimi številkami.')}</div>
             </div>
-            <div className="sl-seg" role="group" aria-label="Nasveti po aplikaciji" style={{ flex: 'none' }}>
-              <button type="button" aria-pressed={n.vklopljeni} onClick={n.vklopi}>Vklopljeni</button>
-              <button type="button" aria-pressed={!n.vklopljeni} onClick={n.izklopi}>Izklopljeni</button>
+            <div className="sl-seg" role="group" aria-label={T('Nasveti po aplikaciji')} style={{ flex: 'none' }}>
+              <button type="button" aria-pressed={n.vklopljeni} onClick={n.vklopi}>{T('Vklopljeni')}</button>
+              <button type="button" aria-pressed={!n.vklopljeni} onClick={n.izklopi}>{T('Izklopljeni')}</button>
             </div>
           </div>
-          <div style={{ marginTop: 14, fontSize: '0.8rem', color: 'var(--sl-muted)' }}>Opravljeno {opravljenih} od {NASVETI.length}</div>
+          <div style={{ marginTop: 14, fontSize: '0.8rem', color: 'var(--sl-muted)' }}>{T('Opravljeno {n} od {skupaj}', { n: opravljenih, skupaj: NASVETI.length })}</div>
           <div style={{ marginTop: 6 }}><ProgressBar value={opravljenih} max={NASVETI.length} color="var(--sl-in)" /></div>
         </Card>
       )}
       <Card padding="0" style={{ overflow: 'hidden' }}>
         <div className="sl-list">
-          {NASVETI.map((korak, i) => {
+          {nasveti().map((korak, i) => {
             const open = odprt === i;
             return (
               <div key={korak.naslov} className="sl-row-wrap">
@@ -64,7 +65,7 @@ export default function Insights({ onNav }) {
                       {korak.vsebina.map((del, j) => (Array.isArray(del)
                         ? <ul key={j}>{del.map((t) => <Tocka key={t} besedilo={t} />)}</ul>
                         : <p key={j}>{del}</p>))}
-                      <div className="sl-nasvet-naredi"><strong>Naredi zdaj:</strong> {korak.naredi}</div>
+                      <div className="sl-nasvet-naredi"><strong>{T('Naredi zdaj:')}</strong> {korak.naredi}</div>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         {n ? (
                           // Gumb odpre mesto, kjer korak izvedeš, z izpolnjenim obrazcem (store.js akcijaNasveta).
@@ -74,7 +75,7 @@ export default function Insights({ onNav }) {
                         )}
                         {n && (
                           <Button variant={n.opravljeni.includes(i) ? 'secondary' : 'ghost'} size="sm" onClick={() => n.preklopiOpravljeno(i)}>
-                            {n.opravljeni.includes(i) ? 'Opravljeno ✓' : 'Označi kot opravljeno'}
+                            {n.opravljeni.includes(i) ? T('Opravljeno ✓') : T('Označi kot opravljeno')}
                           </Button>
                         )}
                       </div>
@@ -86,7 +87,7 @@ export default function Insights({ onNav }) {
           })}
         </div>
       </Card>
-      <div className="sl-hint" style={{ textAlign: 'center' }}>{OPOMBA}</div>
+      <div className="sl-hint" style={{ textAlign: 'center' }}>{T(OPOMBA)}</div>
     </div>
   );
 }

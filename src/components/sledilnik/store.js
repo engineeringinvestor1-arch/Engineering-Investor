@@ -1,11 +1,13 @@
 /**
- * Money tracker — local storage store, types and helpers.
+ * Money tracker: local storage store, types and helpers.
  * All amounts are EUR, stored as numbers (use cents-precision when needed).
  */
 
 import { xlsx } from './excel.js';
+import { T, zaPrevod, oblikaStevila, oblikaDatuma, jezikovnaOznaka, trenutniJezik } from './jezik.js';
 
 const STORAGE_KEY = 'ei-tracker-v1';
+export const KLJUC_PODATKOV = STORAGE_KEY;
 
 // Prototip z nasveti (avtor, 17. 12. 2026: "naredi prototip tako da ne pokvariš originalne aplikacije") dela na
 // svoji kopiji podatkov pod drugim ključem; prava aplikacija in njeni vnosi ostanejo nedotaknjeni.
@@ -23,15 +25,17 @@ export function pripraviPrototip(shramba, osvezi = false) {
 }
 
 export const ACCOUNT_TYPES = [
-  { id: 'checking',   label: 'TRR / tekoči račun' },
-  { id: 'savings',    label: 'Varčevalni račun' },
-  { id: 'cash',       label: 'Gotovina' },
-  { id: 'card',       label: 'Kreditna kartica' },
-  { id: 'investment', label: 'Naložbeni račun' },
-  { id: 'loan',       label: 'Posojilo / hipoteka' },
+  { id: 'checking',   label: zaPrevod('TRR / tekoči račun') },
+  { id: 'savings',    label: zaPrevod('Varčevalni račun') },
+  { id: 'cash',       label: zaPrevod('Gotovina') },
+  { id: 'card',       label: zaPrevod('Kreditna kartica') },
+  { id: 'investment', label: zaPrevod('Naložbeni račun') },
+  { id: 'loan',       label: zaPrevod('Posojilo / hipoteka') },
 ];
 
 export const ACCOUNT_TYPE_LABEL = Object.fromEntries(ACCOUNT_TYPES.map((t) => [t.id, t.label]));
+// Vrsta računa v jeziku aplikacije.
+export const oznakaVrsteRacuna = (type) => (ACCOUNT_TYPE_LABEL[type] ? T(ACCOUNT_TYPE_LABEL[type]) : type);
 
 export const PALETTE = [
   '#2563eb', '#059669', '#d97706', '#db2777', '#a855f7',
@@ -39,27 +43,37 @@ export const PALETTE = [
   '#0d9488', '#ca8a04', '#e11d48', '#16a34a', '#4f46e5',
 ];
 
+// Privzete kategorije in računi z imenom v obeh jezikih (en: angleško ime, avtor 21. 12. 2026).
 const DEFAULT_INCOME_CATEGORIES = [
-  { name: 'Plača', color: '#059669' },
-  { name: 'Honorar / s.p.', color: '#16a34a' },
-  { name: 'Dividende & obresti', color: '#65a30d' },
-  { name: 'Najemnina', color: '#0d9488' },
-  { name: 'Drugi prihodki', color: '#0891b2' },
+  { name: 'Plača',               en: 'Salary',                    color: '#059669' },
+  { name: 'Honorar / s.p.',      en: 'Freelance / self-employed', color: '#16a34a' },
+  { name: 'Dividende & obresti', en: 'Dividends & interest',      color: '#65a30d' },
+  { name: 'Najemnina',           en: 'Rental income',             color: '#0d9488' },
+  { name: 'Drugi prihodki',      en: 'Other income',              color: '#0891b2' },
 ];
 
 const DEFAULT_EXPENSE_CATEGORIES = [
-  { name: 'Stanovanje',         color: '#2563eb' },
-  { name: 'Hrana & gospodinjstvo', color: '#d97706' },
-  { name: 'Promet',             color: '#dc2626' },
-  { name: 'Računi & naročnine', color: '#7c3aed' },
-  { name: 'Zdravje',            color: '#db2777' },
-  { name: 'Prosti čas',         color: '#a855f7' },
-  { name: 'Oblačila',           color: '#ea580c' },
-  { name: 'Izobraževanje',      color: '#4f46e5' },
-  { name: 'Davki & prispevki',  color: '#e11d48' },
-  { name: 'Naložbe',            color: '#059669' },
-  { name: 'Drugo',              color: '#0891b2' },
+  { name: 'Stanovanje',            en: 'Housing',               color: '#2563eb' },
+  { name: 'Hrana & gospodinjstvo', en: 'Groceries & household', color: '#d97706' },
+  { name: 'Promet',                en: 'Transport',             color: '#dc2626' },
+  { name: 'Računi & naročnine',    en: 'Bills & subscriptions', color: '#7c3aed' },
+  { name: 'Zdravje',               en: 'Health',                color: '#db2777' },
+  { name: 'Prosti čas',            en: 'Leisure',               color: '#a855f7' },
+  { name: 'Oblačila',              en: 'Clothing',              color: '#ea580c' },
+  { name: 'Izobraževanje',         en: 'Education',             color: '#4f46e5' },
+  { name: 'Davki & prispevki',     en: 'Taxes & contributions', color: '#e11d48' },
+  { name: 'Naložbe',               en: 'Investments',           color: '#059669' },
+  { name: 'Drugo',                 en: 'Other',                 color: '#0891b2' },
 ];
+
+const DEFAULT_ACCOUNTS = [
+  { name: 'TRR',        en: 'Current account', type: 'checking', color: '#2563eb' },
+  { name: 'Varčevanje', en: 'Savings',         type: 'savings',  color: '#059669' },
+  { name: 'Gotovina',   en: 'Cash',            type: 'cash',     color: '#d97706' },
+];
+
+// Kategorija za uskladitev s stanjem na banki (uskladitevStanja) nastane šele ob prvi uskladitvi.
+const USKLADITEV_IME = { name: 'Uskladitev', en: 'Balance adjustment' };
 
 // Drugo je imelo do 4. 11. 2026 sivo, ki se v temni temi skoraj ne vidi (avtor: "se res slabo vidi").
 // Ob nalaganju se zamenja samo ta stara privzeta siva; barva, ki jo je uporabnik izbral sam, ostane.
@@ -70,16 +84,14 @@ export function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-export function freshState() {
+// Začetno stanje z imeni računov in kategorij v jeziku aplikacije.
+export function freshState(jezik = trenutniJezik()) {
   const today = new Date().toISOString().slice(0, 10);
-  const accounts = [
-    { id: uid(), name: 'TRR',       type: 'checking', startingBalance: 0, color: '#2563eb', archived: false, createdAt: today },
-    { id: uid(), name: 'Varčevanje', type: 'savings',  startingBalance: 0, color: '#059669', archived: false, createdAt: today },
-    { id: uid(), name: 'Gotovina',  type: 'cash',     startingBalance: 0, color: '#d97706', archived: false, createdAt: today },
-  ];
+  const ime = (x) => (jezik === 'en' ? x.en : x.name);
+  const accounts = DEFAULT_ACCOUNTS.map((a) => ({ id: uid(), name: ime(a), type: a.type, startingBalance: 0, color: a.color, archived: false, createdAt: today }));
   const categories = [
-    ...DEFAULT_INCOME_CATEGORIES.map((c) => ({ id: uid(), type: 'income',  archived: false, ...c })),
-    ...DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ id: uid(), type: 'expense', archived: false, ...c })),
+    ...DEFAULT_INCOME_CATEGORIES.map((c) => ({ id: uid(), type: 'income',  archived: false, name: ime(c), color: c.color })),
+    ...DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ id: uid(), type: 'expense', archived: false, name: ime(c), color: c.color })),
   ];
   return {
     version: 1,
@@ -97,6 +109,28 @@ export function freshState() {
       firstDayOfMonth: 1,
       onboarded: false,
     },
+  };
+}
+
+// Menjava jezika v Nastavitvah (avtor, 21. 12. 2026): privzeta imena kategorij in računov se prevedejo v izbrani
+// jezik, da je aplikacija vsa v enem jeziku. Prevede se samo ime, ki je točno privzeto (pri kategorijah iste vrste);
+// imena, ki jih je uporabnik spremenil ali dodal sam, ostanejo, kot so. Nazaj v drug jezik se prevedejo enako.
+export function prevediPrivzeta(state, jezik) {
+  const iz = jezik === 'en' ? 'name' : 'en';
+  const v = jezik === 'en' ? 'en' : 'name';
+  const prevedi = (seznam, ime) => seznam.find((x) => x[iz] === ime)?.[v] ?? ime;
+  const kategorije = { income: DEFAULT_INCOME_CATEGORIES, expense: DEFAULT_EXPENSE_CATEGORIES };
+  return {
+    ...state,
+    categories: state.categories.map((c) => {
+      const seznam = c.id === USKLADITEV.expense || c.id === USKLADITEV.income ? [USKLADITEV_IME] : kategorije[c.type];
+      const name = seznam ? prevedi(seznam, c.name) : c.name;
+      return name === c.name ? c : { ...c, name };
+    }),
+    accounts: state.accounts.map((a) => {
+      const name = prevedi(DEFAULT_ACCOUNTS, a.name);
+      return name === a.name ? a : { ...a, name };
+    }),
   };
 }
 
@@ -151,13 +185,13 @@ export function premakniPripomocek(red, id, mesto) {
 // Obdobja v Poročilih (avtor, 17. 12. 2026: "dodaj izbiro prejsnji mesec, tekoci mesec in zadnji teden").
 // kratko: obdobje do enega meseca, kjer grafi po mesecih nimajo smisla.
 export const OBDOBJA_POROCIL = [
-  { v: 'teden', label: 'Zadnji teden' },
-  { v: 'mesec', label: 'Tekoči mesec' },
-  { v: 'prejsnji', label: 'Prejšnji mesec' },
-  { v: 3, label: 'Zadnji 3 meseci' },
-  { v: 6, label: 'Zadnjih 6 mesecev' },
-  { v: 12, label: 'Zadnjih 12 mesecev' },
-  { v: 24, label: 'Zadnjih 24 mesecev' },
+  { v: 'teden', label: zaPrevod('Zadnji teden') },
+  { v: 'mesec', label: zaPrevod('Tekoči mesec') },
+  { v: 'prejsnji', label: zaPrevod('Prejšnji mesec') },
+  { v: 3, label: zaPrevod('Zadnji 3 meseci') },
+  { v: 6, label: zaPrevod('Zadnjih 6 mesecev') },
+  { v: 12, label: zaPrevod('Zadnjih 12 mesecev') },
+  { v: 24, label: zaPrevod('Zadnjih 24 mesecev') },
 ];
 
 export function obdobjePorocila(izbira, danes) {
@@ -166,16 +200,16 @@ export function obdobjePorocila(izbira, danes) {
     const d = new Date(`${danes}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() - 6);
     const od = d.toISOString().slice(0, 10);
-    return { od, do: danes, meseci: [...new Set([od.slice(0, 7), ym])], vObdobju: 'v zadnjih 7 dneh', kratko: true };
+    return { od, do: danes, meseci: [...new Set([od.slice(0, 7), ym])], vObdobju: T('v zadnjih 7 dneh'), kratko: true };
   }
   if (izbira === 'mesec' || izbira === 'prejsnji') {
     const m = izbira === 'mesec' ? ym : shiftMonth(ym, -1);
     const { from, to } = monthRange(m);
-    return { od: from, do: to, meseci: [m], vObdobju: izbira === 'mesec' ? 'ta mesec' : 'prejšnji mesec', kratko: true };
+    return { od: from, do: to, meseci: [m], vObdobju: izbira === 'mesec' ? T('ta mesec') : T('prejšnji mesec'), kratko: true };
   }
   const n = Number(izbira) || 6;
   const meseci = lastNMonths(n, danes);
-  return { od: monthRange(meseci[0]).from, do: monthRange(meseci[meseci.length - 1]).to, meseci, vObdobju: `v zadnjih ${n} mesecih`, kratko: false };
+  return { od: monthRange(meseci[0]).from, do: monthRange(meseci[meseci.length - 1]).to, meseci, vObdobju: T('v zadnjih {n} mesecih', { n }), kratko: false };
 }
 
 // Tema aplikacije (avtor, 19. 10. 2026): svetla, temna ali sistemska (kot telefon). Dokler je uporabnik ne
@@ -211,52 +245,52 @@ export function saveState(state) {
 export function excelSheets(state) {
   const catById = Object.fromEntries(state.categories.map((c) => [c.id, c]));
   const accById = Object.fromEntries(state.accounts.map((a) => [a.id, a.name]));
-  const vrsta = (type) => (type === 'income' ? 'Prihodek' : type === 'expense' ? 'Odhodek' : 'Prenos');
-  const pogostost = { monthly: 'Mesečno', weekly: 'Tedensko', yearly: 'Letno' };
+  const vrsta = (type) => (type === 'income' ? T('Prihodek') : type === 'expense' ? T('Odhodek') : T('Prenos'));
+  const pogostost = { monthly: T('Mesečno'), weekly: T('Tedensko'), yearly: T('Letno') };
 
   const transakcije = [...state.transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((t) => ({
-      Datum: t.date,
-      Vrsta: vrsta(t.type),
-      'Trgovina ali plačnik': t.payee ?? '',
-      Kategorija: catById[t.categoryId]?.name ?? '',
-      Račun: t.type === 'transfer' ? `${accById[t.accountId] ?? ''} → ${accById[t.transferToAccountId] ?? ''}` : accById[t.accountId] ?? '',
-      'Znesek (EUR)': t.type === 'expense' ? -Math.abs(Number(t.amount)) : Number(t.amount),
-      Opomba: t.notes ?? '',
+      [T('Datum')]: t.date,
+      [T('Vrsta')]: vrsta(t.type),
+      [T('Trgovina ali plačnik')]: t.payee ?? '',
+      [T('Kategorija')]: catById[t.categoryId]?.name ?? '',
+      [T('Račun')]: t.type === 'transfer' ? `${accById[t.accountId] ?? ''} → ${accById[t.transferToAccountId] ?? ''}` : accById[t.accountId] ?? '',
+      [T('Znesek (EUR)')]: t.type === 'expense' ? -Math.abs(Number(t.amount)) : Number(t.amount),
+      [T('Opomba')]: t.notes ?? '',
     }));
 
   const racuni = state.accounts
     .filter((a) => !a.archived)
     .map((a) => ({
-      Račun: a.name,
-      Vrsta: ACCOUNT_TYPE_LABEL[a.type] ?? a.type,
-      'Začetno stanje (EUR)': Number(a.startingBalance) || 0,
-      'Trenutno stanje (EUR)': Math.round(accountBalance(state, a.id) * 100) / 100,
+      [T('Račun')]: a.name,
+      [T('Vrsta')]: oznakaVrsteRacuna(a.type),
+      [T('Začetno stanje (EUR)')]: Number(a.startingBalance) || 0,
+      [T('Trenutno stanje (EUR)')]: Math.round(accountBalance(state, a.id) * 100) / 100,
     }));
 
   const proracun = state.budgets.map((b) => ({
-    Kategorija: catById[b.categoryId]?.name ?? '',
-    'Mesečna meja (EUR)': Number(b.monthlyLimit) || 0,
+    [T('Kategorija')]: catById[b.categoryId]?.name ?? '',
+    [T('Mesečna meja (EUR)')]: Number(b.monthlyLimit) || 0,
   }));
 
   const redni = (state.recurring ?? []).map((r) => ({
-    Ime: r.name,
-    Vrsta: vrsta(r.type),
-    'Znesek (EUR)': Number(r.amount) || 0,
-    Pogostost: pogostost[r.frequency] ?? r.frequency,
-    'Naslednji vpis': r.nextDate ?? '',
-    Kategorija: catById[r.categoryId]?.name ?? '',
-    Račun: r.type === 'transfer' ? `${accById[r.accountId] ?? ''} → ${accById[r.transferToAccountId] ?? ''}` : accById[r.accountId] ?? '',
-    Stanje: !r.active ? 'Pavza' : r.type === 'transfer' && r.nacin === 'opomnik' ? 'Aktivno, z opomnikom' : 'Aktivno',
+    [T('Ime')]: r.name,
+    [T('Vrsta')]: vrsta(r.type),
+    [T('Znesek (EUR)')]: Number(r.amount) || 0,
+    [T('Pogostost')]: pogostost[r.frequency] ?? r.frequency,
+    [T('Naslednji vpis')]: r.nextDate ?? '',
+    [T('Kategorija')]: catById[r.categoryId]?.name ?? '',
+    [T('Račun')]: r.type === 'transfer' ? `${accById[r.accountId] ?? ''} → ${accById[r.transferToAccountId] ?? ''}` : accById[r.accountId] ?? '',
+    [T('Stanje')]: !r.active ? T('Pavza') : r.type === 'transfer' && r.nacin === 'opomnik' ? T('Aktivno, z opomnikom') : T('Aktivno'),
   }));
 
-  const odlocitev = { caka: 'Čaka', kupljeno: 'Kupljeno', opusceno: 'Ne potrebujem' };
+  const odlocitev = { caka: T('Čaka'), kupljeno: T('Kupljeno'), opusceno: T('Ne potrebujem') };
   const zelje = (state.zelje ?? []).map((z) => ({
-    Želja: z.ime,
-    'Cena (EUR)': z.znesek == null ? '' : Number(z.znesek) || 0,
-    Zapisano: (z.dodano ?? '').slice(0, 10),
-    Odločitev: odlocitev[z.stanje] ?? '',
+    [T('Želja')]: z.ime,
+    [T('Cena (EUR)')]: z.znesek == null ? '' : Number(z.znesek) || 0,
+    [T('Zapisano')]: (z.dodano ?? '').slice(0, 10),
+    [T('Odločitev')]: odlocitev[z.stanje] ?? '',
   }));
 
   // Pregled po mesecih na prvem listu, najnovejši zgoraj (avtor, 21. 10. 2026: "excel pregledni obliki").
@@ -265,20 +299,20 @@ export function excelSheets(state) {
     const { income, expense } = monthTotals(state.transactions, ym);
     const ime = monthName(ym);
     return {
-      Mesec: `${ime.charAt(0).toUpperCase()}${ime.slice(1)} ${ym.slice(0, 4)}`,
-      'Prihodki (EUR)': round2(income),
-      'Odhodki (EUR)': round2(expense),
-      'Ostane (EUR)': round2(income - expense),
+      [T('Mesec')]: `${ime.charAt(0).toUpperCase()}${ime.slice(1)} ${ym.slice(0, 4)}`,
+      [T('Prihodki (EUR)')]: round2(income),
+      [T('Odhodki (EUR)')]: round2(expense),
+      [T('Ostane (EUR)')]: round2(income - expense),
     };
   });
 
   return [
-    { name: 'Po mesecih', rows: poMesecih, skupaj: true },
-    { name: 'Transakcije', rows: transakcije, filter: true },
-    { name: 'Računi', rows: racuni },
-    { name: 'Proračun', rows: proracun },
-    { name: 'Redni stroški', rows: redni },
-    { name: 'Seznam želja', rows: zelje },
+    { name: T('Po mesecih'), rows: poMesecih, skupaj: true },
+    { name: T('Transakcije'), rows: transakcije, filter: true },
+    { name: T('Računi'), rows: racuni },
+    { name: T('Proračun'), rows: proracun },
+    { name: T('Redni stroški'), rows: redni },
+    { name: T('Seznam želja'), rows: zelje },
   ].filter((sheet) => sheet.rows.length > 0);
 }
 
@@ -295,14 +329,14 @@ function prenesi(blob, ime) {
 // Izvoz v Excel kot datoteka .xlsx (excel.js); do 21. 10. 2026 je bil to CSV samo s transakcijami.
 // Vrne null ob uspehu ali sporočilo napake.
 export function exportXlsx(state) {
-  if (!state.transactions.length) return 'Ni še nobenega vnosa za izvoz.';
-  prenesi(new Blob([xlsx(excelSheets(state))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `sledilnik-${todayIso()}.xlsx`);
+  if (!state.transactions.length) return T('Ni še nobenega vnosa za izvoz.');
+  prenesi(new Blob([xlsx(excelSheets(state))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${T('sledilnik')}-${todayIso()}.xlsx`);
   return null;
 }
 
 // slike: { oznaka: slika kot besedilo } iz slike.js; brez slik je kopija enaka kot doslej.
 export function exportJson(state, slike = {}) {
-  prenesi(new Blob([JSON.stringify(kopijaSSlikami(state, slike), null, 2)], { type: 'application/json' }), `sledilnik-${todayIso()}.json`);
+  prenesi(new Blob([JSON.stringify(kopijaSSlikami(state, slike), null, 2)], { type: 'application/json' }), `${T('sledilnik')}-${todayIso()}.json`);
   zapisiKopijo();
 }
 
@@ -359,7 +393,7 @@ export function importJson(file) {
     reader.onload = () => {
       try {
         const data = JSON.parse(String(reader.result));
-        if (!data || data.version !== 1) throw new Error('Nezdružljiva datoteka');
+        if (!data || data.version !== 1) throw new Error(T('Nezdružljiva datoteka'));
         resolve(data);
       } catch (e) { reject(e); }
     };
@@ -442,12 +476,16 @@ export function suggestPayees(payees, type, query, limit = 6) {
   return [...starts, ...contains].slice(0, limit);
 }
 
-// "12,5" -> 12.5; "1.234,56" -> 1234.56; "12.50" -> 12.5. Neveljaven vnos, nič ali negativno število da null.
+// "12,5" -> 12.5; "1.234,56" -> 1234.56; "12.50" -> 12.5; angleško "1,234.56" -> 1234.56 (pri obeh ločilih je
+// decimalno zadnje). Neveljaven vnos, nič ali negativno število da null.
 // Dvoumnega "1.234" ne ugibamo (tisoč dvesto ali ena cela dve): raje null kot napačen znesek.
+const decimalnaPika = (t) => (t.includes(',') && t.includes('.') && t.lastIndexOf('.') > t.lastIndexOf(',')
+  ? t.replace(/,/g, '')
+  : t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
 export function parseAmount(text) {
   let t = String(text ?? '').replace(/[\s€]/g, '');
   if (!t) return null;
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  t = decimalnaPika(t);
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
   const n = Number(t);
   return n > 0 ? n : null;
@@ -493,7 +531,7 @@ export function postDueRecurring(state, today) {
       posted.push({
         id: uid(), date: next, type: r.type, amount: Number(r.amount),
         accountId: r.accountId, transferToAccountId: r.type === 'transfer' ? r.transferToAccountId : '', categoryId: r.type === 'transfer' ? null : r.categoryId || null,
-        payee: r.name, notes: 'Vpisano samodejno (redno)', tags: ['recurring'], recurringId: r.id,
+        payee: r.name, notes: T('Vpisano samodejno (redno)'), tags: ['recurring'], recurringId: r.id,
         ...(r.demo ? { demo: true } : {}),
       });
       next = nextOccurrence(r, next);
@@ -539,7 +577,7 @@ export function potrdiOpomnik(state, id, today, preneseno) {
   const prenos = {
     id: uid(), date: today, type: 'transfer', amount: Number(r.amount),
     accountId: r.accountId, transferToAccountId: r.transferToAccountId, categoryId: null,
-    payee: r.name, notes: 'Prenos po opomniku (redno)', tags: ['recurring'], recurringId: r.id,
+    payee: r.name, notes: T('Prenos po opomniku (redno)'), tags: ['recurring'], recurringId: r.id,
   };
   return { ...state, recurring, transactions: [...state.transactions, prenos] };
 }
@@ -566,7 +604,9 @@ export const MONTHS_SL = {
   gen: ['januarja', 'februarja', 'marca', 'aprila', 'maja', 'junija', 'julija', 'avgusta', 'septembra', 'oktobra', 'novembra', 'decembra'],
   loc: ['januarju', 'februarju', 'marcu', 'aprilu', 'maju', 'juniju', 'juliju', 'avgustu', 'septembru', 'oktobru', 'novembru', 'decembru'],
 };
-export const monthName = (ym, form = 'nom') => MONTHS_SL[form][Number(ym.slice(5, 7)) - 1];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Ime meseca; slovenski sklon (nom, gen, loc) je za stavke "v decembru", angleščina ga nima.
+export const monthName = (ym, form = 'nom') => (trenutniJezik() === 'en' ? MONTHS_EN : MONTHS_SL[form])[Number(ym.slice(5, 7)) - 1];
 
 export function shiftMonth(ym, by) {
   const [y, m] = ym.split('-').map(Number);
@@ -616,8 +656,8 @@ export function categoryBreakdown(state, ym) {
   return [...byCat.entries()].map(([id, r]) => {
     const cat = state.categories.find((c) => c.id === id);
     const limit = Number(state.budgets.find((b) => b.categoryId === id)?.monthlyLimit) || 0;
-    return { id, name: cat?.name ?? 'Brez kategorije', color: cat?.color ?? '#64748b', value: r.value, count: r.count, share: total > 0 ? r.value / total : 0, limit };
-  }).sort((x, y) => y.value - x.value || x.name.localeCompare(y.name, 'sl'));
+    return { id, name: cat?.name ?? T('Brez kategorije'), color: cat?.color ?? '#64748b', value: r.value, count: r.count, share: total > 0 ? r.value / total : 0, limit };
+  }).sort((x, y) => y.value - x.value || x.name.localeCompare(y.name, jezikovnaOznaka()));
 }
 
 // Kje je šel denar: trgovine in storitve meseca. Redni stroški (najemnina) niso trgovina in so izpuščeni.
@@ -639,8 +679,8 @@ export function payeeBreakdown(transactions, ym, limit = 5) {
 // Analiza, "Kam gre denar" (avtor, 20. 12. 2026): vsi odhodki meseca po kategorijah in znotraj njih po trgovinah, ter
 // iste trgovine čez vse kategorije. Za razliko od payeeBreakdown šteje tudi redne stroške in vnose brez trgovine
 // (pokaže njihov opis, sicer "Brez trgovine", ki je vedno zadnja), zato se vsote ujemajo z odhodki meseca.
-const BREZ_TRGOVINE = 'Brez trgovine';
 export function kamGreDenar(state, ym) {
+  const BREZ_TRGOVINE = T('Brez trgovine');
   const skupine = (vnosi, vsota) => {
     const by = new Map();
     for (const t of vnosi) {
@@ -657,7 +697,7 @@ export function kamGreDenar(state, ym) {
         name, value: round2(value), count, share: vsota > 0 ? value / vsota : 0,
         categoryId: [...poKategoriji.entries()].sort((x, y) => y[1] - x[1])[0][0],
       }))
-      .sort((x, y) => (x.name === BREZ_TRGOVINE) - (y.name === BREZ_TRGOVINE) || y.value - x.value || x.name.localeCompare(y.name, 'sl'));
+      .sort((x, y) => (x.name === BREZ_TRGOVINE) - (y.name === BREZ_TRGOVINE) || y.value - x.value || x.name.localeCompare(y.name, jezikovnaOznaka()));
   };
   const vnosi = state.transactions.filter((t) => t.type === 'expense' && inMonth(t, ym));
   const skupaj = round2(vnosi.reduce((sum, t) => sum + amountOf(t), 0));
@@ -837,7 +877,7 @@ export function denarniTok(prihodki, odhodki, najvec = 6) {
   if (!prihodkiSkupaj && !urejeni.length) return null;
   const ostali = urejeni.slice(najvec);
   const koraki = ostali.length > 1
-    ? [...urejeni.slice(0, najvec), { id: 'ostalo-skupaj', label: 'Ostalo', value: round2(ostali.reduce((s, k) => s + k.value, 0)), count: ostali.length }]
+    ? [...urejeni.slice(0, najvec), { id: 'ostalo-skupaj', label: T('Ostalo'), value: round2(ostali.reduce((s, k) => s + k.value, 0)), count: ostali.length }]
     : urejeni;
   let raven = prihodkiSkupaj;
   const tok = koraki.map((k) => {
@@ -857,22 +897,30 @@ export function denarniTok(prihodki, odhodki, najvec = 6) {
 
 /* ---------- formatters ---------- */
 
-const eurFmt = new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-const eurFmtPrecise = new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dateFmt = new Intl.DateTimeFormat('sl-SI', { day: 'numeric', month: 'short', year: 'numeric' });
-
+// Zapis v jeziku aplikacije (jezik.js): slovensko "1.528 €", angleško "€1,528".
 export function fmtEur(n, precise = false) {
   const v = Number.isFinite(n) ? n : 0;
-  return (precise ? eurFmtPrecise : eurFmt).format(v);
+  return oblikaStevila(precise
+    ? { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }
+    : { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v);
 }
 export function fmtDate(iso) {
   if (!iso) return '';
-  try { return dateFmt.format(new Date(iso)); } catch { return iso; }
+  try { return oblikaDatuma({ day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)); } catch { return iso; }
 }
 export function fmtMonth(iso) {
   if (!iso) return '';
-  const d = new Date(iso);
-  return d.toLocaleDateString('sl-SI', { month: 'long', year: 'numeric' });
+  return oblikaDatuma({ month: 'long', year: 'numeric' }).format(new Date(iso));
+}
+// Kratek datum brez leta: slovensko "20. 12.", angleško "20 Dec".
+export function fmtDanMesec(iso) {
+  if (trenutniJezik() !== 'en') return `${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}.`;
+  return oblikaDatuma({ day: 'numeric', month: 'short' }).format(new Date(`${iso.slice(0, 10)}T12:00:00`));
+}
+// Mesec v grafu poročil: slovensko "12.", angleško "Dec".
+export function kratekMesec(ym) {
+  if (trenutniJezik() !== 'en') return `${ym.slice(5, 7)}.`;
+  return oblikaDatuma({ month: 'short' }).format(new Date(`${ym.slice(0, 7)}-15T12:00:00`));
 }
 // Dan po uri uporabnika. toISOString() da dan po UTC, zato je bil med polnočjo in 2.00 "danes" še včerajšnji datum.
 export function isoDay(d = new Date()) {
@@ -919,10 +967,10 @@ export function uskladitevStanja(state, accountId, dejansko, datum) {
   if (!razlika) return null;
   const type = razlika < 0 ? 'expense' : 'income';
   const id = USKLADITEV[type];
-  const kategorija = state.categories.some((c) => c.id === id) ? null : { id, name: 'Uskladitev', type, color: '#78716c', archived: false };
+  const kategorija = state.categories.some((c) => c.id === id) ? null : { id, name: T('Uskladitev'), type, color: '#78716c', archived: false };
   const tx = {
     id: uid(), date: datum, type, amount: Math.abs(razlika), accountId, transferToAccountId: '',
-    categoryId: id, payee: '', notes: 'Razlika ob uskladitvi s stanjem na banki', tags: [],
+    categoryId: id, payee: '', notes: T('Razlika ob uskladitvi s stanjem na banki'), tags: [],
   };
   return { razlika, tx, kategorija };
 }
@@ -933,7 +981,7 @@ export function parseStanje(text) {
   if (!t) return 0;
   const minus = t.startsWith('-');
   if (minus) t = t.slice(1);
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  t = decimalnaPika(t);
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
   return (minus ? -1 : 1) * Number(t) || 0;
 }
@@ -995,45 +1043,46 @@ export function lastNMonths(n, anchor = todayIso()) {
 // "elektrika", "Računalnik" pred "Računi"). Prihodki imajo svoja pravila ("Najemnina" kot prihodek je
 // ključ, kot odhodek pa dom). Preizkus v store.test.js.
 const PRIHODKI = [
-  [['plač', 'honorar', 's.p.', 'regres', 'bonus', 'služb'], 'aktovka'],
-  [['dividend', 'obrest', 'kupon'], 'kovanci'],
-  [['najem'], 'kljuc'],
-  [['žepnin', 'gotovin'], 'denarnica'],
+  [['plač', 'honorar', 's.p.', 'regres', 'bonus', 'služb', 'salary', 'wage', 'payroll', 'freelance', 'self-employed'], 'aktovka'],
+  [['dividend', 'obrest', 'kupon', 'interest'], 'kovanci'],
+  [['najem', 'rent'], 'kljuc'],
+  [['žepnin', 'gotovin', 'pocket money', 'cash'], 'denarnica'],
+  [['other income'], 'prihodek'],
 ];
 const ODHODKI = [
-  [['usklad'], 'tehtnica'],
-  [['parkir'], 'parking'],
-  [['gorivo', 'bencin', 'dizel', 'polnjen'], 'gorivo'],
-  [['javni prevoz', 'avtobus', 'vlak', 'taksi', 'urbana'], 'avtobus'],
-  [['restavr', 'gostiln', 'kosil', 'malic', 'večerj', 'dostav', 'pizz'], 'pribor'],
-  [['kav'], 'skodelica'],
-  [['pijač', 'pijac', 'pivo', 'vino', 'alkohol', 'koktajl'], 'kozarec'],
-  [['elektronik', 'računalnik', 'tehnik'], 'prenosnik'],
-  [['elektr', 'energij', 'ogrev', 'plin'], 'strela'],
-  [['voda', 'vodovod', 'vodarin'], 'kapljica'],
-  [['stanovan', 'najem', 'dom', 'komunal', 'pohištv'], 'dom'],
-  [['hrana', 'gospodinj', 'živil', 'trgovin', 'market'], 'kosarica'],
-  [['promet', 'avto', 'prevoz', 'cestnin', 'vinjet'], 'avto'],
-  [['telefon', 'mobi'], 'telefon'],
+  [['usklad', 'adjustment'], 'tehtnica'],
+  [['parkir', 'parking'], 'parking'],
+  [['gorivo', 'bencin', 'dizel', 'polnjen', 'fuel', 'petrol', 'diesel', 'charging'], 'gorivo'],
+  [['javni prevoz', 'avtobus', 'vlak', 'taksi', 'urbana', 'public transport', 'bus', 'train', 'taxi'], 'avtobus'],
+  [['restavr', 'gostiln', 'kosil', 'malic', 'večerj', 'dostav', 'pizz', 'restaurant', 'eating out', 'takeaway', 'delivery', 'lunch', 'dinner'], 'pribor'],
+  [['kav', 'coffee', 'cafe', 'café'], 'skodelica'],
+  [['pijač', 'pijac', 'pivo', 'vino', 'alkohol', 'koktajl', 'drinks', 'beer', 'wine', 'cocktail'], 'kozarec'],
+  [['elektronik', 'računalnik', 'tehnik', 'electronics', 'computer', 'gadget'], 'prenosnik'],
+  [['elektr', 'energij', 'ogrev', 'plin', 'electric', 'energy', 'heating'], 'strela'],
+  [['voda', 'vodovod', 'vodarin', 'water'], 'kapljica'],
+  [['stanovan', 'najem', 'dom', 'komunal', 'pohištv', 'housing', 'home', 'rent', 'mortgage', 'utilities', 'furniture'], 'dom'],
+  [['hrana', 'gospodinj', 'živil', 'trgovin', 'market', 'grocer', 'household', 'food'], 'kosarica'],
+  [['promet', 'avto', 'prevoz', 'cestnin', 'vinjet', 'transport', 'vehicle', 'toll'], 'avto'],
+  [['telefon', 'mobi', 'phone'], 'telefon'],
   [['internet', 'wifi'], 'wifi'],
-  [['račun', 'položnic'], 'racun'],
-  [['naročnin', 'pretakan', 'streaming'], 'ponavljanje'],
-  [['lekarn', 'zdravil', 'vitamin'], 'tableta'],
-  [['zdrav'], 'kriz'],
-  [['zavarovan'], 'scit'],
-  [['šport', 'fitnes', 'telovadb', 'rekreacij', 'vadb'], 'utez'],
-  [['potovan', 'dopust', 'počitnic', 'letal', 'hotel'], 'letalo'],
-  [['prosti', 'zabav', 'hobi', 'kino', 'koncert', 'igre'], 'vstopnica'],
-  [['oblačil', 'obutev', 'obleke', 'čevlj'], 'majica'],
-  [['izobraž', 'šol', 'tečaj', 'študij', 'vrtec'], 'kapa'],
-  [['knjig'], 'knjiga'],
-  [['frizer', 'lepot', 'kozmetik'], 'skarje'],
-  [['žival', 'ljubljenč', 'pes', 'mačk', 'veterin'], 'tacka'],
-  [['daril', 'rojstn'], 'darilo'],
-  [['dobrodel', 'donacij', 'humanitar'], 'srce'],
-  [['davk', 'prispev'], 'ustanova'],
-  [['naložb', 'varčev', 'invest'], 'rast'],
-  [['drugo', 'ostalo', 'razno'], 'drugo'],
+  [['račun', 'položnic', 'bill'], 'racun'],
+  [['naročnin', 'pretakan', 'streaming', 'subscription'], 'ponavljanje'],
+  [['lekarn', 'zdravil', 'vitamin', 'pharmacy', 'medicine'], 'tableta'],
+  [['zdrav', 'health', 'medical', 'doctor'], 'kriz'],
+  [['zavarovan', 'insurance'], 'scit'],
+  [['šport', 'fitnes', 'telovadb', 'rekreacij', 'vadb', 'sport', 'gym', 'fitness', 'workout'], 'utez'],
+  [['potovan', 'dopust', 'počitnic', 'letal', 'hotel', 'travel', 'holiday', 'vacation', 'flight'], 'letalo'],
+  [['prosti', 'zabav', 'hobi', 'kino', 'koncert', 'igre', 'leisure', 'entertainment', 'hobby', 'hobbies', 'cinema', 'concert', 'games'], 'vstopnica'],
+  [['oblačil', 'obutev', 'obleke', 'čevlj', 'cloth', 'shoe', 'apparel'], 'majica'],
+  [['izobraž', 'šol', 'tečaj', 'študij', 'vrtec', 'educat', 'school', 'course', 'tuition', 'study', 'kindergarten'], 'kapa'],
+  [['knjig', 'book'], 'knjiga'],
+  [['frizer', 'lepot', 'kozmetik', 'hairdress', 'barber', 'beauty', 'cosmetic'], 'skarje'],
+  [['žival', 'ljubljenč', 'pes', 'mačk', 'veterin', 'pets', 'dog'], 'tacka'],
+  [['daril', 'rojstn', 'gift', 'birthday'], 'darilo'],
+  [['dobrodel', 'donacij', 'humanitar', 'charity', 'donation'], 'srce'],
+  [['davk', 'prispev', 'tax', 'contribution'], 'ustanova'],
+  [['naložb', 'varčev', 'invest', 'saving'], 'rast'],
+  [['drugo', 'ostalo', 'razno', 'other', 'misc'], 'drugo'],
 ];
 
 export function ikonaKategorije(category, type = category?.type) {
@@ -1099,13 +1148,13 @@ export function mesecnoZaCilj(goal, danes) {
 // na njej ne ponudi ničesar.
 export function akcijaNasveta(korak, state, danes, zdaj = '') {
   const racuni = state.accounts.filter((a) => !a.archived);
-  const jeSklad = (ime) => /sklad|nujn/i.test(ime ?? '');
+  const jeSklad = (ime) => /sklad|nujn|emergency/i.test(ime ?? '');
   const stran = (pogled, gumb) => (pogled === zdaj ? null : { gumb, pogled });
   const ym = danes.slice(0, 7);
   switch (korak) {
-    case 1: return { gumb: 'Vnesi strošek', namen: { vrsta: 'vnos' } };
+    case 1: return { gumb: T('Vnesi strošek'), namen: { vrsta: 'vnos' } };
     case 2: {
-      if (zdaj !== 'proracun') return { gumb: 'Odpri Proračun', pogled: 'proracun' };
+      if (zdaj !== 'proracun') return { gumb: T('Odpri Proračun'), pogled: 'proracun' };
       const zMejo = new Set(state.budgets.map((b) => b.categoryId));
       const poraba = {};
       for (const t of state.transactions) {
@@ -1114,35 +1163,35 @@ export function akcijaNasveta(korak, state, danes, zdaj = '') {
       const kat = state.categories
         .filter((c) => c.type === 'expense' && !c.archived && !zMejo.has(c.id))
         .sort((a, b) => (poraba[b.id] ?? 0) - (poraba[a.id] ?? 0))[0];
-      return kat ? { gumb: `Nastavi mejo: ${kat.name}`, pogled: 'proracun', namen: { vrsta: 'meja', predloga: { categoryId: kat.id } } } : null;
+      return kat ? { gumb: T('Nastavi mejo: {ime}', { ime: kat.name }), pogled: 'proracun', namen: { vrsta: 'meja', predloga: { categoryId: kat.id } } } : null;
     }
     case 3: {
       const varcevalni = racuni.filter((a) => a.type === 'savings');
       const na = varcevalni.find((a) => !jeSklad(a.name)) ?? varcevalni[0];
-      if (!na) return { gumb: 'Odpri varčevalni račun', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { name: 'Varčevanje', type: 'savings' } } };
+      if (!na) return { gumb: T('Odpri varčevalni račun'), pogled: 'racuni', namen: { vrsta: 'racun', predloga: { name: T('Varčevanje'), type: 'savings' } } };
       const naVarcevanje = new Set(varcevalni.map((a) => a.id));
-      if ((state.recurring ?? []).some((r) => r.active && r.type === 'transfer' && naVarcevanje.has(r.transferToAccountId))) return stran('ponavljajoce', 'Odpri Redne stroške');
+      if ((state.recurring ?? []).some((r) => r.active && r.type === 'transfer' && naVarcevanje.has(r.transferToAccountId))) return stran('ponavljajoce', T('Odpri Redne stroške'));
       const iz = racuni.find((a) => a.type === 'checking') ?? racuni.find((a) => a.id !== na.id);
       const prihodki = monthTotals(state.transactions, ym).income || monthTotals(state.transactions, shiftMonth(ym, -1)).income;
       return {
-        gumb: 'Nastavi redni prenos', pogled: 'ponavljajoce',
-        namen: { vrsta: 'pravilo', predloga: { name: 'Najprej sebi', type: 'transfer', amount: prihodki ? String(round2(prihodki * 0.1)) : '', accountId: iz?.id ?? '', transferToAccountId: na.id, frequency: 'monthly', nextDate: danPoPlaci(state.transactions, danes), nacin: 'opomnik' } },
+        gumb: T('Nastavi redni prenos'), pogled: 'ponavljajoce',
+        namen: { vrsta: 'pravilo', predloga: { name: T('Najprej sebi'), type: 'transfer', amount: prihodki ? String(round2(prihodki * 0.1)) : '', accountId: iz?.id ?? '', transferToAccountId: na.id, frequency: 'monthly', nextDate: danPoPlaci(state.transactions, danes), nacin: 'opomnik' } },
       };
     }
     case 4: {
       const sklad = racuni.find((a) => jeSklad(a.name));
-      if (!sklad) return { gumb: 'Odpri račun za sklad', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { name: 'Sklad za nujne primere', type: 'savings' } } };
+      if (!sklad) return { gumb: T('Odpri račun za sklad'), pogled: 'racuni', namen: { vrsta: 'racun', predloga: { name: T('Sklad za nujne primere'), type: 'savings' } } };
       if (!(state.goals ?? []).some((g) => jeSklad(g.name))) {
-        return { gumb: 'Dodaj cilj za sklad', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: { name: 'Sklad za nujne primere', targetAmount: '1000', accountId: sklad.id } } };
+        return { gumb: T('Dodaj cilj za sklad'), pogled: 'cilji', namen: { vrsta: 'cilj', predloga: { name: T('Sklad za nujne primere'), targetAmount: '1000', accountId: sklad.id } } };
       }
-      return stran('cilji', 'Odpri Cilje');
+      return stran('cilji', T('Odpri Cilje'));
     }
-    case 5: return { gumb: 'Vpiši dolg', pogled: 'racuni', namen: { vrsta: 'racun', predloga: { type: 'loan', notes: 'Obrestna mera: ' } } };
-    case 6: return stran('ponavljajoce', 'Odpri Redne stroške');
-    case 7: return { gumb: 'Zapiši željo', pogled: 'zelje', namen: { vrsta: 'zelja' } };
-    case 8: return { gumb: 'Dodaj cilj', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: {} } };
-    case 9: return stran('analiza', 'Odpri Analizo');
-    case 10: return { gumb: 'Zapiši cilj naložbe', pogled: 'cilji', namen: { vrsta: 'cilj', predloga: { notes: 'Za kaj vlagam in koliko let denarja ne bom potreboval: ' } } };
+    case 5: return { gumb: T('Vpiši dolg'), pogled: 'racuni', namen: { vrsta: 'racun', predloga: { type: 'loan', notes: T('Obrestna mera: ') } } };
+    case 6: return stran('ponavljajoce', T('Odpri Redne stroške'));
+    case 7: return { gumb: T('Zapiši željo'), pogled: 'zelje', namen: { vrsta: 'zelja' } };
+    case 8: return { gumb: T('Dodaj cilj'), pogled: 'cilji', namen: { vrsta: 'cilj', predloga: {} } };
+    case 9: return stran('analiza', T('Odpri Analizo'));
+    case 10: return { gumb: T('Zapiši cilj naložbe'), pogled: 'cilji', namen: { vrsta: 'cilj', predloga: { notes: T('Za kaj vlagam in koliko let denarja ne bom potreboval: ') } } };
     default: return null;
   }
 }

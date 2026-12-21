@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Card, SectionHeader, PageHeader, Select, Stats } from '../ui.jsx';
 import { PieChart, BarChart, DenarniTok, StackedBar } from '../charts.jsx';
 import { CatIcon } from '../ikone.jsx';
-import { denarniTok, fmtEur, mesecevZVnosi, monthName, monthRange, obdobjePorocila, OBDOBJA_POROCIL, sumByCategory, sumByType, todayIso } from '../store.js';
+import { denarniTok, fmtDanMesec, fmtEur, kratekMesec, mesecevZVnosi, monthName, monthRange, obdobjePorocila, OBDOBJA_POROCIL, sumByCategory, sumByType, todayIso } from '../store.js';
+import { T, mnozina, odstotek } from '../jezik.js';
 
 // Prihodki zeleni, odhodki v barvi besedila (sledilnik.css).
 const IN = 'var(--sl-in)';
 const OUT = 'var(--sl-out)';
 
-const mesecev = (n) => (n === 1 ? '1 mesec' : n === 2 ? '2 meseca' : n <= 4 ? `${n} meseci` : `${n} mesecev`);
+const mesecev = (n) => mnozina(n, ['{n} mesec', '{n} meseca', '{n} meseci', '{n} mesecev'], ['{n} month', '{n} months']);
 
 // Sestava odhodkov po mesecih. Dotik barve pokaže kategorijo, znesek in delež v tem mesecu; legenda pod črtami
 // pove barve vseh kategorij obdobja (avtor, 14. 12. 2026). Mesec brez vnosov pove to z besedo, ne z "-0 €".
@@ -16,14 +17,14 @@ function MesecnoPoKategorijah({ meseci, transactions, categories, legenda }) {
   const [izbran, setIzbran] = useState(null);
   return (
     <Card>
-      <SectionHeader title="Mesečno po kategorijah" subtitle="Sestava odhodkov v vsakem mesecu. Dotakni se barve, da vidiš kategorijo." />
+      <SectionHeader title={T('Mesečno po kategorijah')} subtitle={T('Sestava odhodkov v vsakem mesecu. Dotakni se barve, da vidiš kategorijo.')} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {meseci.map((m) => {
           const { from, to } = monthRange(m.key);
           const segs = [...sumByCategory(transactions.filter((t) => t.date >= from && t.date <= to), 'expense').entries()]
             .map(([cid, v]) => {
               const cat = categories.find((c) => c.id === cid);
-              return { value: v, color: cat?.color || '#64748b', label: cat?.name || 'Brez kategorije' };
+              return { value: v, color: cat?.color || '#64748b', label: cat?.name || T('Brez kategorije') };
             })
             .sort((a, b) => b.value - a.value);
           const i = izbran?.mesec === m.key ? izbran.i : null;
@@ -35,7 +36,7 @@ function MesecnoPoKategorijah({ meseci, transactions, categories, legenda }) {
                 <span>{ime.charAt(0).toUpperCase() + ime.slice(1)} {m.key.slice(0, 4)}</span>
                 {m.income || m.expense
                   ? <span className="sl-num" style={{ fontSize: '0.8rem' }}><span className="sl-in">+{fmtEur(m.income)}</span> <span className="sl-subtle">·</span> −{fmtEur(m.expense)}</span>
-                  : <span className="sl-subtle" style={{ fontSize: '0.8rem' }}>ni vnosov</span>}
+                  : <span className="sl-subtle" style={{ fontSize: '0.8rem' }}>{T('ni vnosov')}</span>}
               </div>
               <StackedBar segments={segs} height={12} izbran={i} onPick={(n) => setIzbran(n == null ? null : { mesec: m.key, i: n })} />
               {del && (
@@ -43,7 +44,7 @@ function MesecnoPoKategorijah({ meseci, transactions, categories, legenda }) {
                   <span className="sl-dot" style={{ background: del.color }} />
                   <span style={{ flex: 1, minWidth: 0 }}>{del.label}</span>
                   <span className="sl-num">{fmtEur(del.value, true)}</span>
-                  <span className="sl-subtle" style={{ width: 38, textAlign: 'right' }}>{m.expense > 0 ? Math.round((del.value / m.expense) * 100) : 0} %</span>
+                  <span className="sl-subtle" style={{ width: 38, textAlign: 'right' }}>{odstotek(m.expense > 0 ? Math.round((del.value / m.expense) * 100) : 0)}</span>
                 </div>
               )}
             </div>
@@ -75,7 +76,7 @@ function Legend({ items }) {
   );
 }
 
-const danMesec = (iso) => `${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}.`;
+const danMesec = (iso) => fmtDanMesec(iso);
 
 // Seznam delov ob tortnem grafu: ikona kategorije, ime, znesek in delež. Dotik kategorije razpre njene vnose
 // v izbranem obdobju (avtor, 4. 11. 2026: "ko pritisnem na npr oblacila da mi pokaze kaj vse je bilo").
@@ -99,7 +100,7 @@ function Breakdown({ items, total, vnosi }) {
               <span className="sl-row-title">{c.label}</span>
               <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                 <span className="sl-row-amount" style={{ fontSize: '0.86rem' }}>{fmtEur(c.value)}</span>
-                <span className="sl-subtle" style={{ width: 38, textAlign: 'right', fontSize: '0.78rem' }}>{total > 0 ? ((c.value / total) * 100).toFixed(0) : 0} %</span>
+                <span className="sl-subtle" style={{ width: 38, textAlign: 'right', fontSize: '0.78rem' }}>{odstotek(total > 0 ? ((c.value / total) * 100).toFixed(0) : 0)}</span>
               </span>
             </button>
             <div className="sl-expand" data-open={open}>
@@ -107,7 +108,7 @@ function Breakdown({ items, total, vnosi }) {
                 <div style={{ padding: '0 0 0.6rem 38px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {(poKategoriji[kljuc] || []).map((t) => (
                     <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: '0.82rem', color: 'var(--sl-muted)' }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{danMesec(t.date)} {t.payee || t.notes || 'brez opisa'}</span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{danMesec(t.date)} {t.payee || t.notes || T('brez opisa')}</span>
                       <span className="sl-row-amount" style={{ color: 'var(--sl-ink)', fontSize: '0.82rem' }}>{fmtEur(t.amount, true)}</span>
                     </div>
                   ))}
@@ -131,14 +132,14 @@ function KrogKategorij({ naslov, items, total, vnosi }) {
   const del = izbran != null ? items[izbran] : null;
   return (
     <Card>
-      <SectionHeader title={naslov} subtitle={items.length > 1 ? 'Dotakni se barve v krogu ali kategorije v seznamu.' : undefined} />
+      <SectionHeader title={naslov} subtitle={items.length > 1 ? T('Dotakni se barve v krogu ali kategorije v seznamu.') : undefined} />
       {items.length === 0 ? (
-        <div className="sl-muted">Ni podatkov.</div>
+        <div className="sl-muted">{T('Ni podatkov.')}</div>
       ) : (
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
           <PieChart data={items.map((c) => ({ value: c.value, color: c.color }))} size={180} thickness={22}
             centerValue={fmtEur(del ? del.value : total)}
-            centerLabel={del ? `${kratkoIme(del.label)} · ${total > 0 ? Math.round((del.value / total) * 100) : 0} %` : 'skupaj'}
+            centerLabel={del ? `${kratkoIme(del.label)} · ${odstotek(total > 0 ? Math.round((del.value / total) * 100) : 0)}` : T('skupaj')}
             izbran={izbran} onPick={setIzbran} />
           <Breakdown items={items.slice(0, 10)} total={total} vnosi={vnosi} />
         </div>
@@ -163,7 +164,7 @@ export default function Reports({ state }) {
     const txs = state.transactions.filter((t) => t.date >= from && t.date <= to);
     return {
       key: mk,
-      label: `${mk.slice(5)}.`,
+      label: kratekMesec(mk),
       income: sumByType(txs, 'income'),
       expense: sumByType(txs, 'expense'),
     };
@@ -181,7 +182,7 @@ export default function Reports({ state }) {
     return [...m.entries()]
       .map(([cid, v]) => {
         const cat = state.categories.find((c) => c.id === cid);
-        return { id: cid, label: cat?.name || 'Brez kategorije', value: v, color: cat?.color || '#64748b', type: 'expense' };
+        return { id: cid, label: cat?.name || T('Brez kategorije'), value: v, color: cat?.color || '#64748b', type: 'expense' };
       })
       .sort((a, b) => b.value - a.value);
   }, [allTx, state.categories]);
@@ -191,19 +192,19 @@ export default function Reports({ state }) {
     return [...m.entries()]
       .map(([cid, v]) => {
         const cat = state.categories.find((c) => c.id === cid);
-        return { id: cid, label: cat?.name || 'Brez kategorije', value: v, color: cat?.color || '#10b981', type: 'income' };
+        return { id: cid, label: cat?.name || T('Brez kategorije'), value: v, color: cat?.color || '#10b981', type: 'income' };
       })
       .sort((a, b) => b.value - a.value);
   }, [allTx, state.categories]);
 
   const header = (
     <PageHeader
-      title="Poročila"
-      subtitle="Trend, kategorije in denarni tok"
+      title={T('Poročila')}
+      subtitle={T('Trend, kategorije in denarni tok')}
       action={state.transactions.length > 0 && (
-        <Select value={izbira} aria-label="Obdobje" style={{ width: 'auto', height: 38 }}
+        <Select value={izbira} aria-label={T('Obdobje')} style={{ width: 'auto', height: 38 }}
           onChange={(e) => { const v = e.target.value; setIzbira(/^\d+$/.test(v) ? Number(v) : v); setIzbranMesec(null); }}>
-          {OBDOBJA_POROCIL.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+          {OBDOBJA_POROCIL.map((o) => <option key={o.v} value={o.v}>{T(o.label)}</option>)}
         </Select>
       )}
     />
@@ -214,22 +215,22 @@ export default function Reports({ state }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {header}
         <Card padding="2.75rem 1.5rem" style={{ textAlign: 'center', color: 'var(--sl-muted)' }}>
-          Vnesi nekaj transakcij, da vidiš poročila.
+          {T('Vnesi nekaj transakcij, da vidiš poročila.')}
         </Card>
       </div>
     );
   }
 
-  const varcevanje = stopnja >= 20 ? 'Odlično' : stopnja >= 0 ? 'V redu' : 'Pod ničlo';
-  const skupaj = obd.kratko ? cap(obd.vObdobju) : `${mesecev(months.length)} skupaj`;
+  const varcevanje = stopnja >= 20 ? T('Odlično') : stopnja >= 0 ? T('V redu') : T('Pod ničlo');
+  const skupaj = obd.kratko ? cap(obd.vObdobju) : T('{koliko} skupaj', { koliko: mesecev(months.length) });
 
   // Denarni tok: bistvo v enem stavku nad grafom.
   const tok = denarniTok(incomeBreakdown, categorySpend);
   const tokPovzetek = !tok ? '' : tok.prihodki === 0
-    ? `${cap(obd.vObdobju)} ni vpisanih prihodkov, odhodkov je bilo ${fmtEur(tok.odhodki)}.`
+    ? cap(T('{obdobje} ni vpisanih prihodkov, odhodkov je bilo {znesek}.', { obdobje: obd.vObdobju, znesek: fmtEur(tok.odhodki) }))
     : tok.ostane >= 0
-      ? `Od ${fmtEur(tok.prihodki)} prihodkov ${obd.vObdobju} je ostalo ${fmtEur(tok.ostane)} (${Math.round((tok.ostane / tok.prihodki) * 100)} %).`
-      : `Odhodki ${obd.vObdobju} so bili za ${fmtEur(-tok.ostane)} višji od prihodkov.`;
+      ? T('Od {prihodki} prihodkov {obdobje} je ostalo {ostane} ({odstotek}).', { prihodki: fmtEur(tok.prihodki), obdobje: obd.vObdobju, ostane: fmtEur(tok.ostane), odstotek: odstotek(Math.round((tok.ostane / tok.prihodki) * 100)) })
+      : T('Odhodki {obdobje} so bili za {znesek} višji od prihodkov.', { obdobje: obd.vObdobju, znesek: fmtEur(-tok.ostane) });
 
   const mesec = izbranMesec != null ? monthlyData[izbranMesec] : null;
 
@@ -238,18 +239,18 @@ export default function Reports({ state }) {
       {header}
 
       <Stats items={[
-        { label: 'Prihodki', value: fmtEur(totalIncome), sub: skupaj, color: IN },
-        { label: 'Odhodki', value: fmtEur(totalExpense), sub: skupaj },
-        { label: 'Neto', value: fmtEur(totalNet), color: totalNet >= 0 ? IN : 'var(--sl-warn)' },
+        { label: T('Prihodki'), value: fmtEur(totalIncome), sub: skupaj, color: IN },
+        { label: T('Odhodki'), value: fmtEur(totalExpense), sub: skupaj },
+        { label: T('Neto'), value: fmtEur(totalNet), color: totalNet >= 0 ? IN : 'var(--sl-warn)' },
         // Pri obdobju do enega meseca povprečje na mesec ne pove ničesar novega.
-        !obd.kratko && { label: 'Povprečno na mesec', value: fmtEur(totalNet / steviloMesecev), sub: `prihodki manj odhodki, ${mesecev(steviloMesecev)} z vnosi` },
-        { label: 'Stopnja varčevanja', value: `${stopnja.toFixed(0)} %`, sub: varcevanje, color: stopnja >= 20 ? IN : stopnja >= 0 ? undefined : 'var(--sl-warn)' },
+        !obd.kratko && { label: T('Povprečno na mesec'), value: fmtEur(totalNet / steviloMesecev), sub: T('prihodki manj odhodki, {koliko} z vnosi', { koliko: mesecev(steviloMesecev) }) },
+        { label: T('Stopnja varčevanja'), value: odstotek(stopnja.toFixed(0)), sub: varcevanje, color: stopnja >= 20 ? IN : stopnja >= 0 ? undefined : 'var(--sl-warn)' },
       ]} />
 
       {/* Grafa po mesecih samo pri obdobju več mesecev; graf "Skupaj od začetka obdobja" je umaknjen (14. 12. 2026). */}
       {!obd.kratko && (
         <Card>
-          <SectionHeader title="Prihodki in odhodki po mesecih" subtitle="Dotakni se meseca za točne zneske." />
+          <SectionHeader title={T('Prihodki in odhodki po mesecih')} subtitle={T('Dotakni se meseca za točne zneske.')} />
           <BarChart data={monthlyData} height={200} izbran={izbranMesec} onPick={setIzbranMesec} />
           {mesec ? (
             <div className="sl-fadein" style={{ marginTop: 10, padding: '0.6rem 0.75rem', borderRadius: 10, background: 'var(--sl-field)', fontSize: '0.82rem', lineHeight: 1.6 }}>
@@ -257,25 +258,25 @@ export default function Reports({ state }) {
               <div className="sl-num" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>
                 <span className="sl-in">+{fmtEur(mesec.income, true)}</span>
                 <span>−{fmtEur(mesec.expense, true)}</span>
-                <span style={{ color: mesec.income - mesec.expense >= 0 ? 'var(--sl-in)' : 'var(--sl-warn)' }}>ostane {fmtEur(mesec.income - mesec.expense, true)}</span>
+                <span style={{ color: mesec.income - mesec.expense >= 0 ? 'var(--sl-in)' : 'var(--sl-warn)' }}>{T('ostane {znesek}', { znesek: fmtEur(mesec.income - mesec.expense, true) })}</span>
               </div>
             </div>
           ) : (
-            <Legend items={[['Prihodki', IN], ['Odhodki', OUT]]} />
+            <Legend items={[[T('Prihodki'), IN], [T('Odhodki'), OUT]]} />
           )}
         </Card>
       )}
 
       {tok && (
         <Card>
-          <SectionHeader title="Denarni tok" subtitle={tokPovzetek} />
+          <SectionHeader title={T('Denarni tok')} subtitle={tokPovzetek} />
           <DenarniTok tok={tok} />
         </Card>
       )}
 
       <div className="sl-grid2">
-        <KrogKategorij key={`odhodki-${obd.od}`} naslov="Odhodki po kategorijah" items={categorySpend} total={totalExpense} vnosi={allTx} />
-        <KrogKategorij key={`prihodki-${obd.od}`} naslov="Viri prihodkov" items={incomeBreakdown} total={totalIncome} vnosi={allTx} />
+        <KrogKategorij key={`odhodki-${obd.od}`} naslov={T('Odhodki po kategorijah')} items={categorySpend} total={totalExpense} vnosi={allTx} />
+        <KrogKategorij key={`prihodki-${obd.od}`} naslov={T('Viri prihodkov')} items={incomeBreakdown} total={totalIncome} vnosi={allTx} />
       </div>
 
       {!obd.kratko && (

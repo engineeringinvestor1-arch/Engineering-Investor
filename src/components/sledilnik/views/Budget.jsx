@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Card, Button, Input, Field, Modal, PageHeader, Empty } from '../ui.jsx';
+import { Card, Button, Input, Field, Modal, PageHeader, Empty, Krepko } from '../ui.jsx';
 import { ProgressBar } from '../charts.jsx';
 import { CatIcon } from '../ikone.jsx';
 import { fmtEur, monthRange, todayIso, uid, monthKey, monthTotals, razdelitev503020, shiftMonth } from '../store.js';
 import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
+import { T, odstotek } from '../jezik.js';
 
 // Barva porabe glede na mejo: do 80 % v barvi kategorije, nad tem opozorilo, nad mejo rdeča.
 const barva = (pct, color) => (pct > 100 ? 'var(--sl-bad)' : pct > 80 ? 'var(--sl-warn)' : color);
@@ -56,32 +57,32 @@ export default function Budget({ state, dispatch }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <PageHeader
-        title="Proračun"
-        subtitle="Mesečne meje po kategorijah. Ob 80 % meje se barva spremeni v opozorilo."
-        action={<Input type="month" aria-label="Mesec" value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: 'auto', height: 38 }} />}
+        title={T('Proračun')}
+        subtitle={T('Mesečne meje po kategorijah. Ob 80 % meje se barva spremeni v opozorilo.')}
+        action={<Input type="month" aria-label={T('Mesec')} value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: 'auto', height: 38 }} />}
       />
       <NasvetProracuna state={state} />
 
       {totalBudget > 0 && (
         <Card>
-          <div className="sl-label">Skupaj porabljeno</div>
+          <div className="sl-label">{T('Skupaj porabljeno')}</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, margin: '4px 0 10px' }}>
             <span className="sl-num" style={{ fontSize: '1.6rem', fontWeight: 500 }}>
               {fmtEur(totalSpent)} <span className="sl-subtle" style={{ fontSize: '1rem' }}>/ {fmtEur(totalBudget)}</span>
             </span>
-            <span className="sl-num" style={{ fontWeight: 500, color: barva(overall, 'var(--sl-in)') }}>{overall.toFixed(0)} %</span>
+            <span className="sl-num" style={{ fontWeight: 500, color: barva(overall, 'var(--sl-in)') }}>{odstotek(overall.toFixed(0))}</span>
           </div>
           <ProgressBar value={Math.min(totalSpent, totalBudget)} max={totalBudget} color={barva(overall, 'var(--sl-in)')} height={8} />
           {overall > 100 && (
             <div style={{ marginTop: 8, fontSize: '0.82rem', color: 'var(--sl-bad)' }}>
-              Prekoračitev: {fmtEur(totalSpent - totalBudget)}
+              {T('Prekoračitev: {znesek}', { znesek: fmtEur(totalSpent - totalBudget) })}
             </div>
           )}
         </Card>
       )}
 
       {expenseCats.length === 0 ? (
-        <Empty title="Najprej dodaj kategorije" description="V Nastavitvah dodaj kategorije odhodkov." />
+        <Empty title={T('Najprej dodaj kategorije')} description={T('V Nastavitvah dodaj kategorije odhodkov.')} />
       ) : (
         <Card padding="0" style={{ overflow: 'hidden' }}>
           <div className="sl-list">
@@ -97,14 +98,14 @@ export default function Budget({ state, dispatch }) {
                     )}
                     <div className="sl-row-sub">
                       <span className="sl-num" style={{ color: 'var(--sl-ink)' }}>{fmtEur(r.spent)}</span>
-                      {r.limit > 0 ? <> od <span className="sl-num">{fmtEur(r.limit)}</span></> : ' · brez meje'}
+                      {r.limit > 0 ? <> {T('od')} <span className="sl-num">{fmtEur(r.limit)}</span></> : ` · ${T('brez meje')}`}
                     </div>
                     {r.limit > 0 && r.pct > 100 && (
-                      <div className="sl-row-sub" style={{ color: 'var(--sl-bad)' }}>Prekoračeno za {fmtEur(r.spent - r.limit)}</div>
+                      <div className="sl-row-sub" style={{ color: 'var(--sl-bad)' }}>{T('Prekoračeno za {znesek}', { znesek: fmtEur(r.spent - r.limit) })}</div>
                     )}
                   </div>
                   <Button variant={r.limit > 0 ? 'ghost' : 'secondary'} size="sm" onClick={() => setEditing({ categoryId: c.id, limit: String(r.limit || '') })}>
-                    {r.limit > 0 ? 'Uredi' : 'Dodaj mejo'}
+                    {r.limit > 0 ? T('Uredi') : T('Dodaj mejo')}
                   </Button>
                 </div>
               );
@@ -113,21 +114,21 @@ export default function Budget({ state, dispatch }) {
         </Card>
       )}
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="Mesečna meja">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={T('Mesečna meja')}>
         {editing && (
           <form onSubmit={saveBudget} className="sl-form">
             <div style={{ fontSize: '0.9rem', color: 'var(--sl-muted)' }}>
-              Kategorija: <strong style={{ color: 'var(--sl-ink)' }}>{state.categories.find((c) => c.id === editing.categoryId)?.name}</strong>
+              {T('Kategorija:')} <strong style={{ color: 'var(--sl-ink)' }}>{state.categories.find((c) => c.id === editing.categoryId)?.name}</strong>
             </div>
-            <Field label="Mesečna meja (€)" hint="0 pomeni brez meje">
+            <Field label={T('Mesečna meja (€)')} hint={T('0 pomeni brez meje')}>
               <Input type="number" step="0.01" min="0" inputMode="decimal" className="sl-num" value={editing.limit}
                 onChange={(e) => setEditing({ ...editing, limit: e.target.value })} autoFocus />
             </Field>
             <div className="sl-form-actions">
               <span />
               <div>
-                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>Prekliči</Button>
-                <Button type="submit">Shrani</Button>
+                <Button type="button" variant="secondary" onClick={() => setEditing(null)}>{T('Prekliči')}</Button>
+                <Button type="submit">{T('Shrani')}</Button>
               </div>
             </div>
           </form>
@@ -141,20 +142,20 @@ export default function Budget({ state, dispatch }) {
 function NasvetProracuna({ state }) {
   const ym = todayIso().slice(0, 7);
   let prihodki = monthTotals(state.transactions, ym).income;
-  let kdaj = 'ta mesec';
+  let kdaj = T('ta mesec');
   if (!prihodki) {
     prihodki = monthTotals(state.transactions, shiftMonth(ym, -1)).income;
-    kdaj = 'prejšnji mesec';
+    kdaj = T('prejšnji mesec');
   }
-  if (!prihodki) return <NasvetKartica korak={2}>Ko vpišeš plačo, ti tu pokažem, koliko gre za potrebe, želje in varčevanje.</NasvetKartica>;
+  if (!prihodki) return <NasvetKartica korak={2}>{T('Ko vpišeš plačo, ti tu pokažem, koliko gre za potrebe, želje in varčevanje.')}</NasvetKartica>;
   const r = razdelitev503020(prihodki);
   return (
     <NasvetKartica korak={2}>
-      Od <strong>{fmtEur(prihodki)}</strong> prihodkov ({kdaj}):
+      <Krepko besedilo={T('Od <b>{znesek}</b> prihodkov ({kdaj}):', { znesek: fmtEur(prihodki), kdaj })} />
       <ul className="sl-nasvet-seznam">
-        <li>potrebe 50 %: <strong>{fmtEur(r.potrebe)}</strong></li>
-        <li>želje 30 %: <strong>{fmtEur(r.zelje)}</strong></li>
-        <li>varčevanje 20 %: <strong>{fmtEur(r.varcevanje)}</strong></li>
+        <li>{T('potrebe 50 %:')} <strong>{fmtEur(r.potrebe)}</strong></li>
+        <li>{T('želje 30 %:')} <strong>{fmtEur(r.zelje)}</strong></li>
+        <li>{T('varčevanje 20 %:')} <strong>{fmtEur(r.varcevanje)}</strong></li>
       </ul>
     </NasvetKartica>
   );
