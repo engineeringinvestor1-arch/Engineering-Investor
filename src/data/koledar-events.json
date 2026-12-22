@@ -1165,6 +1165,23 @@
       "when": "pred odprtjem",
       "quarter": 4,
       "year": 2026
+    },
+    {
+      "id": "jnj-q4-26",
+      "date": "2027-01-26",
+      "ticker": "JNJ",
+      "name": "Johnson & Johnson",
+      "when": "pred odprtjem",
+      "quarter": 4,
+      "year": 2026
+    },
+    {
+      "id": "v-2027-01-26",
+      "date": "2027-01-26",
+      "ticker": "V",
+      "name": "Visa",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance"
     }
   ]
 }
