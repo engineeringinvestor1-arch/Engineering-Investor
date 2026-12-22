@@ -1,0 +1,51 @@
+---
+// Naložbe in davek (avtor, 22. 12. 2026): knjiga poslov, pregled naložb ter XML za Doh-KDVP in Doh-Div iz izpiska IBKR.
+//
+// Stran je skrita: ni v meniju, ne v zemljevidu strani (astro.config.mjs) in iskalnikom je prepovedana.
+//
+// Podatki o naložbah ne smejo zapustiti naprave. Pravilo Content-Security-Policy zato brskalniku prepove
+// vsako povezavo razen s to stranjo (tečaji) in s pisavami Google; velja tudi, če bi se v kodo prikradla napaka.
+import '../../styles/global.css';
+import Davki from '../../components/davki/Davki.jsx';
+
+const varnost = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+---
+
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content={varnost} />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Naložbe in davek</title>
+    <meta name="description" content="Pregled naložb in napovedi Doh-KDVP in Doh-Div iz izpiska IBKR. Podatki ostanejo na napravi." />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E0E0E" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Tema strani brez utripa ob odprtju (isto pravilo kot BaseLayout.astro). -->
+    <script is:inline>
+      (function () {
+        let tema = null;
+        try { tema = localStorage.getItem('theme'); } catch (e) { /* zasebno okno */ }
+        if (tema !== 'light' && tema !== 'dark') tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', tema);
+      })();
+    </script>
+  </head>
+  <body>
+    <Davki client:only="react" />
+    <noscript>Za ta izdelek mora biti v brskalniku vključen JavaScript.</noscript>
+  </body>
+</html>

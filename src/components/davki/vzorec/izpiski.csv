@@ -1,0 +1,352 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,VZOREC (izmišljen izpisek)
+Statement,Data,BrokerAddress,
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"January 1, 2021 - December 31, 2021"
+Statement,Data,WhenGenerated,"2021-12-31, 22:10:33 EST"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,VZOREC
+Account Information,Data,Account,U0000000
+Account Information,Data,Account Type,Individual
+Account Information,Data,Customer Type,Individual
+Account Information,Data,Account Capabilities,Cash
+Account Information,Data,Base Currency,EUR
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,0,0,0,0,0
+Net Asset Value,Data,Stock,0,0,0,0,0
+Net Asset Value,Data,Total,0,0,0,0,0
+Change in NAV,Header,Field Name,Field Value
+Change in NAV,Data,Starting Value,0
+Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,
+Cash Report,Data,Starting Cash,Base Currency Summary,0,0,0,
+Cash Report,Data,Ending Cash,Base Currency Summary,250,250,0,
+Cash Report,Data,Ending Settled Cash,Base Currency Summary,250,250,0,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,EUR,VZRE,60,1,1,60,27.9,1674,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRW,35,1,1,35,66.1,2313.5,0,
+Open Positions,Data,Summary,Stocks,USD,ALFA,10,1,1,10,334.2,3342,0,
+Open Positions,Total,,Stocks,EUR,,,,,0,,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,EUR,VZRE,"2021-09-20, 11:14:26",60,28.1,28.1,-1686,-1.25,1687.25,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2021-02-10, 09:00:00",20,55.2,55.2,-1104,-1.25,1105.25,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2021-06-15, 10:07:13",15,62.4,62.4,-936,-1.25,937.25,0,0,O
+Trades,Data,Order,Stocks,USD,ALFA,"2021-11-05, 12:21:39",10,310,310,-3100,-1,3101,0,0,O
+Trades,Total,,Stocks,USD,,,,,,0,0,0,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in EUR,,,MTM in EUR,Code
+Trades,Data,Order,Forex,USD,EUR.USD,"2021-01-01, 04:12:33","1,000",1.0555,,-1055.5,-1.89,,,0.2,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,ALFA,ALFA PROGRAMI INC,100000,US00VZOREC35,ALFA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,VZRE,VZOREC TRGI V RAZVOJU ETF,100001,IE00VZOREC27,VZRE,IBIS,1,ETF,
+Financial Instrument Information,Data,Stocks,VZRW,VZOREC SVETOVNI ETF,100002,IE00VZOREC19,VZRW,IBIS,1,ETF,
+Codes,Header,Code,Meaning,Code (Cont.),Meaning (Cont.)
+Codes,Data,C,Closing Trade,O,Opening Trade
+Notes/Legal Notes,Header,Type,Note
+Notes/Legal Notes,Data,Notes,"All transactions are reported on a trade date basis, unless noted."
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,VZOREC (izmišljen izpisek)
+Statement,Data,BrokerAddress,
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"January 1, 2022 - December 31, 2022"
+Statement,Data,WhenGenerated,"2022-12-31, 22:10:33 EST"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,VZOREC
+Account Information,Data,Account,U0000000
+Account Information,Data,Account Type,Individual
+Account Information,Data,Customer Type,Individual
+Account Information,Data,Account Capabilities,Cash
+Account Information,Data,Base Currency,EUR
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,0,0,0,0,0
+Net Asset Value,Data,Stock,0,0,0,0,0
+Net Asset Value,Data,Total,0,0,0,0,0
+Change in NAV,Header,Field Name,Field Value
+Change in NAV,Data,Starting Value,0
+Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,
+Cash Report,Data,Starting Cash,Base Currency Summary,0,0,0,
+Cash Report,Data,Ending Cash,Base Currency Summary,250,250,0,
+Cash Report,Data,Ending Settled Cash,Base Currency Summary,250,250,0,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,EUR,GAMA,40,1,1,40,22.9,916,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRE,60,1,1,60,24.1,1446,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRW,70,1,1,70,60.4,4228,0,
+Open Positions,Data,Summary,Stocks,USD,ALFA,16,1,1,16,221.7,3547.2,0,
+Open Positions,Total,,Stocks,EUR,,,,,0,,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,EUR,GAMA,"2022-10-12, 10:49:31",40,21.35,21.35,-854,-1.25,855.25,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2022-03-14, 13:28:52",15,63.8,63.8,-957,-1.25,958.25,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2022-09-27, 09:42:18",20,59.1,59.1,-1182,-1.25,1183.25,0,0,O
+Trades,Data,Order,Stocks,USD,ALFA,"2022-05-10, 14:35:05",6,242.5,242.5,-1455,-1,1456,0,0,O
+Trades,Total,,Stocks,USD,,,,,,0,0,0,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in EUR,,,MTM in EUR,Code
+Trades,Data,Order,Forex,USD,EUR.USD,"2022-01-01, 04:12:33","1,000",1.0555,,-1055.5,-1.89,,,0.2,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,ALFA,ALFA PROGRAMI INC,100000,US00VZOREC35,ALFA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,GAMA,GAMA ENERGIJA SE,100001,DE00VZOREC51,GAMA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,VZRE,VZOREC TRGI V RAZVOJU ETF,100002,IE00VZOREC27,VZRE,IBIS,1,ETF,
+Financial Instrument Information,Data,Stocks,VZRW,VZOREC SVETOVNI ETF,100003,IE00VZOREC19,VZRW,IBIS,1,ETF,
+Codes,Header,Code,Meaning,Code (Cont.),Meaning (Cont.)
+Codes,Data,C,Closing Trade,O,Opening Trade
+Notes/Legal Notes,Header,Type,Note
+Notes/Legal Notes,Data,Notes,"All transactions are reported on a trade date basis, unless noted."
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,VZOREC (izmišljen izpisek)
+Statement,Data,BrokerAddress,
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"January 1, 2023 - December 31, 2023"
+Statement,Data,WhenGenerated,"2023-12-31, 22:10:33 EST"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,VZOREC
+Account Information,Data,Account,U0000000
+Account Information,Data,Account Type,Individual
+Account Information,Data,Customer Type,Individual
+Account Information,Data,Account Capabilities,Cash
+Account Information,Data,Base Currency,EUR
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,0,0,0,0,0
+Net Asset Value,Data,Stock,0,0,0,0,0
+Net Asset Value,Data,Total,0,0,0,0,0
+Change in NAV,Header,Field Name,Field Value
+Change in NAV,Data,Starting Value,0
+Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,
+Cash Report,Data,Starting Cash,Base Currency Summary,0,0,0,
+Cash Report,Data,Ending Cash,Base Currency Summary,250,250,0,
+Cash Report,Data,Ending Settled Cash,Base Currency Summary,250,250,0,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,EUR,GAMA,65,1,1,65,26.4,1716,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRE,100,1,1,100,27.8,2780,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRW,82,1,1,82,73.2,6002.4,0,
+Open Positions,Data,Summary,Stocks,GBP,DELT,80,1,1,80,15.05,1204,0,
+Open Positions,Data,Summary,Stocks,USD,ALFA,16,1,1,16,402.5,6440,0,
+Open Positions,Total,,Stocks,EUR,,,,,0,,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,EUR,GAMA,"2023-08-22, 13:10:10",25,24.8,24.8,-620,-1.25,621.25,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRE,"2023-11-15, 14:17:23",40,27.45,27.45,-1098,-1.25,1099.25,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2023-02-08, 11:56:44",12,66.9,66.9,-802.8,-1.25,804.05,0,0,O
+Trades,Data,Order,Stocks,GBP,DELT,"2023-04-19, 12:03:57",80,14.62,14.62,-1169.6,-3,1172.6,0,0,O
+Trades,Total,,Stocks,USD,,,,,,0,0,0,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in EUR,,,MTM in EUR,Code
+Trades,Data,Order,Forex,USD,EUR.USD,"2023-01-01, 04:12:33","1,000",1.0555,,-1055.5,-1.89,,,0.2,
+Dividends,Header,Currency,Date,Description,Amount
+Dividends,Data,GBP,2023-09-28,DELT(GB00VZOREC69) Cash Dividend GBP 0.29 per Share (Ordinary Dividend),23.2
+Dividends,Data,EUR,2023-05-11,GAMA(DE00VZOREC51) Cash Dividend EUR 0.9 per Share (Ordinary Dividend),36
+Dividends,Data,Total,,,1
+Dividends,Data,Total in EUR,,,1
+Dividends,Data,Total Dividends in EUR,,,1
+Withholding Tax,Header,Currency,Date,Description,Amount,Code
+Withholding Tax,Data,EUR,2023-05-11,GAMA(DE00VZOREC51) Cash Dividend EUR 0.9 per Share - DE Tax,-9.49,
+Withholding Tax,Data,Total,,,1,
+Withholding Tax,Data,Total in EUR,,,1,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,ALFA,ALFA PROGRAMI INC,100000,US00VZOREC35,ALFA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,DELT,DELTA ZDRAVILA PLC,100001,GB00VZOREC69,DELT,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,GAMA,GAMA ENERGIJA SE,100002,DE00VZOREC51,GAMA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,VZRE,VZOREC TRGI V RAZVOJU ETF,100003,IE00VZOREC27,VZRE,IBIS,1,ETF,
+Financial Instrument Information,Data,Stocks,VZRW,VZOREC SVETOVNI ETF,100004,IE00VZOREC19,VZRW,IBIS,1,ETF,
+Codes,Header,Code,Meaning,Code (Cont.),Meaning (Cont.)
+Codes,Data,C,Closing Trade,O,Opening Trade
+Notes/Legal Notes,Header,Type,Note
+Notes/Legal Notes,Data,Notes,"All transactions are reported on a trade date basis, unless noted."
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,VZOREC (izmišljen izpisek)
+Statement,Data,BrokerAddress,
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"January 1, 2024 - December 31, 2024"
+Statement,Data,WhenGenerated,"2024-12-31, 22:10:33 EST"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,VZOREC
+Account Information,Data,Account,U0000000
+Account Information,Data,Account Type,Individual
+Account Information,Data,Customer Type,Individual
+Account Information,Data,Account Capabilities,Cash
+Account Information,Data,Base Currency,EUR
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,0,0,0,0,0
+Net Asset Value,Data,Stock,0,0,0,0,0
+Net Asset Value,Data,Total,0,0,0,0,0
+Change in NAV,Header,Field Name,Field Value
+Change in NAV,Data,Starting Value,0
+Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,
+Cash Report,Data,Starting Cash,Base Currency Summary,0,0,0,
+Cash Report,Data,Ending Cash,Base Currency Summary,250,250,0,
+Cash Report,Data,Ending Settled Cash,Base Currency Summary,250,250,0,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,EUR,GAMA,65,1,1,65,28.7,1865.5,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRE,100,1,1,100,30.2,3020,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRW,92.5,1,1,92.5,86.9,8038.25,0,
+Open Positions,Data,Summary,Stocks,GBP,DELT,80,1,1,80,14.4,1152,0,
+Open Positions,Data,Summary,Stocks,USD,ALFA,76,1,1,76,139.8,10624.8,0,
+Open Positions,Data,Summary,Stocks,USD,BETA,30,1,1,30,76.3,2289,0,
+Open Positions,Total,,Stocks,EUR,,,,,0,,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,EUR,VZRW,"2024-01-17, 09:24:36",10.5,74.35,74.35,-780.675,-1.25,781.925,0,0,O
+Trades,Data,Order,Stocks,USD,ALFA,"2024-07-09, 10:31:49",12,128.4,128.4,-1540.8,-1,1541.8,0,0,O
+Trades,Data,Order,Stocks,USD,BETA,"2024-10-21, 11:38:02",30,71.2,71.2,-2136,-1,2137,0,0,O
+Trades,Total,,Stocks,USD,,,,,,0,0,0,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in EUR,,,MTM in EUR,Code
+Trades,Data,Order,Forex,USD,EUR.USD,"2024-01-01, 04:12:33","1,000",1.0555,,-1055.5,-1.89,,,0.2,
+Corporate Actions,Header,Asset Category,Currency,Report Date,Date/Time,Description,Quantity,Proceeds,Value,Realized P/L,Code
+Corporate Actions,Data,Stocks,USD,2024-06-10,"2024-06-07, 20:25:00","ALFA(US00VZOREC35) Split 4 for 1 (ALFA, ALFA PROGRAMI INC, US00VZOREC35)",48,0,0,0,
+Corporate Actions,Data,Total,,,,,0,0,0,
+Dividends,Header,Currency,Date,Description,Amount
+Dividends,Data,USD,2024-09-12,ALFA(US00VZOREC35) Cash Dividend USD 0.22 per Share (Ordinary Dividend),16.72
+Dividends,Data,USD,2024-12-12,ALFA(US00VZOREC35) Cash Dividend USD 0.22 per Share (Ordinary Dividend),16.72
+Dividends,Data,GBP,2024-04-11,DELT(GB00VZOREC69) Cash Dividend GBP 0.31 per Share (Ordinary Dividend),24.8
+Dividends,Data,GBP,2024-09-26,DELT(GB00VZOREC69) Cash Dividend GBP 0.31 per Share (Ordinary Dividend),24.8
+Dividends,Data,EUR,2024-05-16,GAMA(DE00VZOREC51) Cash Dividend EUR 0.95 per Share (Ordinary Dividend),61.75
+Dividends,Data,Total,,,1
+Dividends,Data,Total in EUR,,,1
+Dividends,Data,Total Dividends in EUR,,,1
+Withholding Tax,Header,Currency,Date,Description,Amount,Code
+Withholding Tax,Data,USD,2024-09-12,ALFA(US00VZOREC35) Cash Dividend USD 0.22 per Share - US Tax,-2.51,
+Withholding Tax,Data,USD,2024-12-12,ALFA(US00VZOREC35) Cash Dividend USD 0.22 per Share - US Tax,-2.51,
+Withholding Tax,Data,EUR,2024-05-16,GAMA(DE00VZOREC51) Cash Dividend EUR 0.95 per Share - DE Tax,-16.29,
+Withholding Tax,Data,Total,,,1,
+Withholding Tax,Data,Total in EUR,,,1,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,ALFA,ALFA PROGRAMI INC,100000,US00VZOREC35,ALFA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,BETA,BETA PREVOZI INC,100001,US00VZOREC43,BETA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,DELT,DELTA ZDRAVILA PLC,100002,GB00VZOREC69,DELT,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,GAMA,GAMA ENERGIJA SE,100003,DE00VZOREC51,GAMA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,VZRE,VZOREC TRGI V RAZVOJU ETF,100004,IE00VZOREC27,VZRE,IBIS,1,ETF,
+Financial Instrument Information,Data,Stocks,VZRW,VZOREC SVETOVNI ETF,100005,IE00VZOREC19,VZRW,IBIS,1,ETF,
+Codes,Header,Code,Meaning,Code (Cont.),Meaning (Cont.)
+Codes,Data,C,Closing Trade,O,Opening Trade
+Notes/Legal Notes,Header,Type,Note
+Notes/Legal Notes,Data,Notes,"All transactions are reported on a trade date basis, unless noted."
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,VZOREC (izmišljen izpisek)
+Statement,Data,BrokerAddress,
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"January 1, 2025 - December 31, 2025"
+Statement,Data,WhenGenerated,"2025-12-31, 22:10:33 EST"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,VZOREC
+Account Information,Data,Account,U0000000
+Account Information,Data,Account Type,Individual
+Account Information,Data,Customer Type,Individual
+Account Information,Data,Account Capabilities,Cash
+Account Information,Data,Base Currency,EUR
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,0,0,0,0,0
+Net Asset Value,Data,Stock,0,0,0,0,0
+Net Asset Value,Data,Total,0,0,0,0,0
+Change in NAV,Header,Field Name,Field Value
+Change in NAV,Data,Starting Value,0
+Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,
+Cash Report,Data,Starting Cash,Base Currency Summary,0,0,0,
+Cash Report,Data,Ending Cash,Base Currency Summary,250,250,0,
+Cash Report,Data,Ending Settled Cash,Base Currency Summary,250,250,0,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,EUR,VZRE,150,1,1,150,35.7,5355,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRW,100.75,1,1,100.75,95.3,9601.475,0,
+Open Positions,Data,Summary,Stocks,GBP,DELT,80,1,1,80,15.9,1272,0,
+Open Positions,Data,Summary,Stocks,USD,ALFA,76,1,1,76,158.6,12053.6,0,
+Open Positions,Data,Summary,Stocks,USD,BETA,50,1,1,50,69.8,3490,0,
+Open Positions,Total,,Stocks,EUR,,,,,0,,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,EUR,GAMA,"2025-05-14, 14:59:41",-65,31.9,31.9,2073.5,-1.25,-2072.25,0,0,C
+Trades,SubTotal,,Stocks,EUR,GAMA,,-65,,,2073.5,-1.25,0,0,0,
+Trades,Data,Order,Stocks,EUR,VZRE,"2025-09-18, 09:06:54",50,33.6,33.6,-1680,-1.25,1681.25,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2025-02-12, 12:45:15",8.25,88.1,88.1,-726.825,-1.25,728.075,0,0,O
+Trades,Data,Order,Stocks,USD,BETA,"2025-03-06, 13:52:28",20,78.9,78.9,-1578,-1,1579,0,0,O
+Trades,Total,,Stocks,USD,,,,,,0,0,0,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in EUR,,,MTM in EUR,Code
+Trades,Data,Order,Forex,USD,EUR.USD,"2025-01-01, 04:12:33","1,000",1.0555,,-1055.5,-1.89,,,0.2,
+Dividends,Header,Currency,Date,Description,Amount
+Dividends,Data,USD,2025-03-13,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share (Ordinary Dividend),18.24
+Dividends,Data,USD,2025-06-12,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share (Ordinary Dividend),18.24
+Dividends,Data,USD,2025-09-11,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share (Ordinary Dividend),18.24
+Dividends,Data,USD,2025-12-11,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share (Ordinary Dividend),18.24
+Dividends,Data,GBP,2025-04-10,DELT(GB00VZOREC69) Cash Dividend GBP 0.33 per Share (Ordinary Dividend),26.4
+Dividends,Data,GBP,2025-09-25,DELT(GB00VZOREC69) Cash Dividend GBP 0.33 per Share (Ordinary Dividend),26.4
+Dividends,Data,Total,,,1
+Dividends,Data,Total in EUR,,,1
+Dividends,Data,Total Dividends in EUR,,,1
+Withholding Tax,Header,Currency,Date,Description,Amount,Code
+Withholding Tax,Data,USD,2025-03-13,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share - US Tax,-2.74,
+Withholding Tax,Data,USD,2025-06-12,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share - US Tax,-2.74,
+Withholding Tax,Data,USD,2025-09-11,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share - US Tax,-2.74,
+Withholding Tax,Data,USD,2025-12-11,ALFA(US00VZOREC35) Cash Dividend USD 0.24 per Share - US Tax,-2.74,
+Withholding Tax,Data,Total,,,1,
+Withholding Tax,Data,Total in EUR,,,1,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,ALFA,ALFA PROGRAMI INC,100000,US00VZOREC35,ALFA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,BETA,BETA PREVOZI INC,100001,US00VZOREC43,BETA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,DELT,DELTA ZDRAVILA PLC,100002,GB00VZOREC69,DELT,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,GAMA,GAMA ENERGIJA SE,100003,DE00VZOREC51,GAMA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,VZRE,VZOREC TRGI V RAZVOJU ETF,100004,IE00VZOREC27,VZRE,IBIS,1,ETF,
+Financial Instrument Information,Data,Stocks,VZRW,VZOREC SVETOVNI ETF,100005,IE00VZOREC19,VZRW,IBIS,1,ETF,
+Codes,Header,Code,Meaning,Code (Cont.),Meaning (Cont.)
+Codes,Data,C,Closing Trade,O,Opening Trade
+Notes/Legal Notes,Header,Type,Note
+Notes/Legal Notes,Data,Notes,"All transactions are reported on a trade date basis, unless noted."
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,VZOREC (izmišljen izpisek)
+Statement,Data,BrokerAddress,
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"January 1, 2026 - December 18, 2026"
+Statement,Data,WhenGenerated,"2026-12-18, 22:10:33 EST"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,VZOREC
+Account Information,Data,Account,U0000000
+Account Information,Data,Account Type,Individual
+Account Information,Data,Customer Type,Individual
+Account Information,Data,Account Capabilities,Cash
+Account Information,Data,Base Currency,EUR
+Net Asset Value,Header,Asset Class,Prior Total,Current Long,Current Short,Current Total,Change
+Net Asset Value,Data,Cash ,0,0,0,0,0
+Net Asset Value,Data,Stock,0,0,0,0,0
+Net Asset Value,Data,Total,0,0,0,0,0
+Change in NAV,Header,Field Name,Field Value
+Change in NAV,Data,Starting Value,0
+Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,
+Cash Report,Data,Starting Cash,Base Currency Summary,0,0,0,
+Cash Report,Data,Ending Cash,Base Currency Summary,1284.37,1284.37,0,
+Cash Report,Data,Ending Settled Cash,Base Currency Summary,1284.37,1284.37,0,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,EUR,VZRE,180,1,1,180,39.25,7065,0,
+Open Positions,Data,Summary,Stocks,EUR,VZRW,83.15,1,1,83.15,104.6,8697.49,0,
+Open Positions,Data,Summary,Stocks,GBP,DELT,80,1,1,80,15.48,1238.4,0,
+Open Positions,Data,Summary,Stocks,USD,ALFA,46,1,1,46,182.75,8406.5,0,
+Open Positions,Data,Summary,Stocks,USD,BETA,15,1,1,15,61.9,928.5,0,
+Open Positions,Total,,Stocks,EUR,,,,,0,,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,EUR,VZRE,"2026-11-18, 09:48:12",30,38.15,38.15,-1144.5,-1.25,1145.75,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2026-01-20, 10:13:07",7.4,96.25,96.25,-712.25,-1.25,713.5,0,0,O
+Trades,Data,Order,Stocks,EUR,VZRW,"2026-05-12, 12:27:33",-25,99.8,99.8,2495,-1.25,-2493.75,0,0,C
+Trades,SubTotal,,Stocks,EUR,VZRW,,-25,,,2495,-1.25,0,0,0,
+Trades,Data,Order,Stocks,USD,ALFA,"2026-03-17, 11:20:20",-30,171.3,171.3,5139,-1.02,-5137.98,0,0,C
+Trades,SubTotal,,Stocks,USD,ALFA,,-30,,,5139,-1.02,0,0,0,
+Trades,Data,Order,Stocks,USD,BETA,"2026-09-15, 13:34:46",-50,58.4,58.4,2920,-1.06,-2918.94,0,0,C
+Trades,SubTotal,,Stocks,USD,BETA,,-50,,,2920,-1.06,0,0,0,
+Trades,Data,Order,Stocks,USD,BETA,"2026-10-02, 14:41:59",15,55.1,55.1,-826.5,-1,827.5,0,0,O
+Trades,Total,,Stocks,USD,,,,,,0,0,0,0,0,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in EUR,,,MTM in EUR,Code
+Trades,Data,Order,Forex,USD,EUR.USD,"2026-01-01, 04:12:33","1,000",1.0555,,-1055.5,-1.89,,,0.2,
+Dividends,Header,Currency,Date,Description,Amount
+Dividends,Data,USD,2026-03-12,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share (Ordinary Dividend),19.76
+Dividends,Data,USD,2026-06-11,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share (Ordinary Dividend),11.96
+Dividends,Data,USD,2026-09-10,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share (Ordinary Dividend),11.96
+Dividends,Data,USD,2026-12-10,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share (Ordinary Dividend),11.96
+Dividends,Data,GBP,2026-04-09,DELT(GB00VZOREC69) Cash Dividend GBP 0.35 per Share (Ordinary Dividend),28
+Dividends,Data,GBP,2026-09-24,DELT(GB00VZOREC69) Cash Dividend GBP 0.35 per Share (Ordinary Dividend),28
+Dividends,Data,Total,,,1
+Dividends,Data,Total in EUR,,,1
+Dividends,Data,Total Dividends in EUR,,,1
+Withholding Tax,Header,Currency,Date,Description,Amount,Code
+Withholding Tax,Data,USD,2026-03-12,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share - US Tax,-2.96,
+Withholding Tax,Data,USD,2026-06-11,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share - US Tax,-1.79,
+Withholding Tax,Data,USD,2026-09-10,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share - US Tax,-1.79,
+Withholding Tax,Data,USD,2026-12-10,ALFA(US00VZOREC35) Cash Dividend USD 0.26 per Share - US Tax,-1.79,
+Withholding Tax,Data,Total,,,1,
+Withholding Tax,Data,Total in EUR,,,1,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,ALFA,ALFA PROGRAMI INC,100000,US00VZOREC35,ALFA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,BETA,BETA PREVOZI INC,100001,US00VZOREC43,BETA,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,DELT,DELTA ZDRAVILA PLC,100002,GB00VZOREC69,DELT,IBIS,1,COMMON,
+Financial Instrument Information,Data,Stocks,VZRE,VZOREC TRGI V RAZVOJU ETF,100003,IE00VZOREC27,VZRE,IBIS,1,ETF,
+Financial Instrument Information,Data,Stocks,VZRW,VZOREC SVETOVNI ETF,100004,IE00VZOREC19,VZRW,IBIS,1,ETF,
+Codes,Header,Code,Meaning,Code (Cont.),Meaning (Cont.)
+Codes,Data,C,Closing Trade,O,Opening Trade
+Notes/Legal Notes,Header,Type,Note
+Notes/Legal Notes,Data,Notes,"All transactions are reported on a trade date basis, unless noted."

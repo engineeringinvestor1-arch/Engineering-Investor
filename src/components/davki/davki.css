@@ -1,0 +1,149 @@
+/*
+ * Naložbe in davek: samo to, česar v sledilnik.css ni (preglednice, uvoz, kontrole, graf). Barve in mere so od tam.
+ */
+
+/* Širše kot Sledilnik, da gre preglednica naložb na računalniku cela na zaslon. */
+.dv .sl-shell { max-width: 1400px; }
+.dv .sl-content { max-width: none; }
+/* Šest številk v eni ali dveh polnih vrstah, štiri v eni; brez osamljene ploščice v zadnji vrsti. */
+.dv .sl-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dv .sl-stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dv .sl-side-link, .dv .sl-tab { text-decoration: none; }
+.dv .sl-dialog { outline: none; }
+.dv .sl-hint { color: var(--sl-muted); }
+.dv .sl-link { text-decoration: none; }
+.dv .sl-link:hover { text-decoration: underline; }
+.dv :is(a, button, summary, input, select, .dv-tabela, .dv-graf li):focus-visible { outline: 2px solid var(--sl-accent); outline-offset: 2px; }
+.dv-obrazec { margin-left: auto; font-size: 0.7rem; font-weight: 500; color: var(--sl-muted); white-space: nowrap; }
+.dv-noga { margin-top: auto; padding: 1.5rem 0.75rem 0; display: flex; flex-direction: column; gap: 0.9rem; align-items: flex-start; }
+.dv-noga p { font-size: 0.72rem; line-height: 1.5; color: var(--sl-muted); }
+.dv-tema-telefon { display: none; }
+.dv-skrito { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.dv-besedilo { font-size: 0.8rem; line-height: 1.55; color: var(--sl-muted); }
+.dv-podnaslov { margin-top: 0.5rem; font-size: 0.86rem; font-weight: 600; }
+.dv-minus { color: var(--sl-bad); }
+.dv-napaka { font-size: 0.8rem; color: var(--sl-bad); }
+.dv-napaka:empty { display: none; }
+.dv-izracun { font-size: 0.8rem; color: var(--sl-muted); }
+.dv-izracun b { color: var(--sl-ink); font-weight: 600; }
+.dv-gumbi { display: flex; flex-wrap: wrap; gap: 8px; }
+.dv .sl-btn:disabled { opacity: 0.45; cursor: default; }
+
+.dv-leto { display: flex; align-items: center; gap: 10px; }
+.dv-leto .sl-select { width: auto; height: 36px; font-weight: 600; }
+.dv-filtri { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dv-filtri .sl-select { width: auto; max-width: 260px; height: 36px; font-size: 0.82rem; }
+
+/* ---------- preglednica ---------- */
+
+.dv-glava { padding: 1rem 1rem 0.1rem; }
+.dv-tabela { position: relative; overflow-x: auto; border-radius: inherit; scrollbar-width: thin; }
+/* Ločeni robovi: ob združenih bi lepljivi prvi stolpec prekril črto nad vrstico. */
+.dv-tabela table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8rem; }
+.dv-tabela :is(th, td) { padding: 0.55rem 0.6rem; text-align: left; white-space: nowrap; border-top: 1px solid var(--sl-line); }
+.dv-tabela thead th { border-top: none; font-size: 0.71rem; font-weight: 550; line-height: 1.35; color: var(--sl-muted); vertical-align: bottom; white-space: normal; }
+.dv-tabela thead small { display: block; }
+.dv-tabela :is(th, td):first-child { position: sticky; left: 0; background: var(--sl-card); padding-left: 1rem; }
+.dv-tabela :is(th, td):last-child { padding-right: 1rem; }
+.dv-tabela .dv-d { text-align: right; }
+.dv-tabela td.dv-d { font-family: var(--sl-num); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.dv-tabela small { font-size: 0.72rem; color: var(--sl-muted); }
+.dv-tabela tbody tr:hover td { background: color-mix(in srgb, var(--color-text) 3%, var(--sl-card)); }
+.dv-tabela tfoot td { font-weight: 600; border-top-color: var(--sl-line-strong); }
+.dv-tabela tfoot td.dv-d { font-weight: 500; }
+.dv-tabela .dv-beseda { font-family: var(--font-sans); letter-spacing: 0; }
+.dv-bledo, .dv-nic { color: var(--sl-muted); }
+.dv-tabela .dv-skupina th { font-weight: 600; color: var(--sl-ink); background: var(--sl-field); }
+/* Ime papirja ostane na vidnem delu, ko se preglednica pomika vstran. */
+.dv-skupina th span { position: sticky; left: 1rem; }
+.dv-papir { font-weight: 600; }
+.dv-oznake { display: inline-flex; align-items: center; gap: 6px; }
+.dv-vec { padding: 0.5rem; text-align: center; border-top: 1px solid var(--sl-line); }
+.dv-opombe { padding: 0.85rem 1rem 1rem; border-top: 1px solid var(--sl-line); display: grid; gap: 0.5rem; font-size: 0.76rem; line-height: 1.55; color: var(--sl-muted); }
+
+/* ---------- graf vložka in vrednosti ---------- */
+
+.dv-legenda { display: flex; gap: 14px; font-size: 0.75rem; color: var(--sl-muted); white-space: nowrap; }
+.dv-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.dv-legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.dv-vlozek { background: #8a94a6; }
+.dv-vrednost { background: var(--sl-accent); }
+[data-theme='dark'] .dv-vlozek { background: #7c8798; }
+.dv-graf { display: grid; gap: 2px; }
+.dv-graf li { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 4px; border-radius: 8px; }
+.dv-graf li:is(:hover, :focus-visible) { background: var(--sl-field); }
+.dv-graf-ime { font-size: 0.79rem; font-weight: 550; overflow: hidden; text-overflow: ellipsis; }
+/* Desno je prostor za napis ob koncu najdaljšega stolpca. */
+.dv-graf-proga { display: grid; gap: 2px; padding-right: 104px; }
+.dv-graf-proga i { display: block; height: 9px; min-width: 2px; border-radius: 0 4px 4px 0; position: relative; }
+.dv-graf-proga b { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-62%); font: 500 0.77rem var(--sl-num); letter-spacing: -0.03em; color: var(--sl-ink); white-space: nowrap; }
+.dv-namig {
+  position: absolute; right: 8px; bottom: calc(100% + 4px); z-index: 5; padding: 0.55rem 0.75rem; border-radius: 10px; pointer-events: none;
+  background: var(--sl-ink); color: var(--sl-bg); font-size: 0.75rem; line-height: 1.6; white-space: nowrap; opacity: 0; transition: opacity 0.12s;
+}
+.dv-graf li:is(:hover, :focus-visible) .dv-namig { opacity: 1; }
+
+/* ---------- uvoz, navodila, seznami ---------- */
+
+.dv-uvoz { display: flex; align-items: center; gap: 16px; padding: 1.4rem 1.35rem; border: 1.5px dashed var(--sl-line-strong); border-radius: var(--sl-r); transition: background 0.12s, border-color 0.12s; }
+.dv-uvoz > div { flex: 1; min-width: 0; }
+.dv-uvoz strong { font-weight: 600; font-size: 0.95rem; }
+.dv-uvoz p { margin-top: 2px; font-size: 0.8rem; color: var(--sl-muted); }
+.dv-uvoz--nad { border-color: var(--sl-accent); background: var(--sl-accent-soft); }
+.dv-uvoz-ikona { display: flex; padding: 11px; border-radius: 12px; background: var(--sl-accent-soft); color: var(--sl-accent); }
+.dv-uvoz + .sl-notice { margin-top: 0.75rem; }
+
+.dv-podrobno { margin-top: 0.9rem; }
+.dv-podrobno summary { cursor: pointer; font-size: 0.83rem; font-weight: 550; color: var(--sl-accent); width: fit-content; }
+.dv-koraki, .dv-tocke { margin-top: 0.8rem; padding-left: 1.25rem; display: grid; gap: 0.4rem; font-size: 0.82rem; line-height: 1.55; color: var(--sl-muted); }
+.dv-koraki { list-style: decimal; }
+.dv-tocke { list-style: disc; }
+.dv-tocke--prve { margin-top: 0; }
+.dv-koraki b { color: var(--sl-ink); font-weight: 600; }
+.dv-koraki li::marker { font-weight: 600; color: var(--sl-ink); }
+
+.dv-seznam { margin-top: 0.75rem; }
+.dv-seznam li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; border-top: 1px solid var(--sl-line); font-size: 0.83rem; }
+.dv-seznam b { font-weight: 600; }
+.dv-seznam small { display: block; font-size: 0.74rem; color: var(--sl-muted); }
+
+.dv-kontrole li { display: grid; grid-template-columns: 24px 150px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 0.55rem 0; border-top: 1px solid var(--sl-line); font-size: 0.82rem; line-height: 1.5; color: var(--sl-muted); }
+.dv-kontrole li:first-child { border-top: none; }
+.dv-kontrole b { font-weight: 550; color: var(--sl-ink); }
+.dv-kontrola-ikona { align-self: start; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; color: var(--sl-in); background: color-mix(in srgb, var(--sl-in) 13%, transparent); }
+.dv-preveri .dv-kontrola-ikona { color: var(--sl-warn); background: color-mix(in srgb, var(--sl-warn) 15%, transparent); }
+.dv-preveri > span:last-child { color: var(--sl-ink); }
+
+/* ---------- obrazci ---------- */
+
+.dv-oddaja { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.dv-oddaja .sl-field { width: 200px; }
+.dv-oddaja .sl-input { height: 44px; }
+.dv-mreza { margin-top: 0.75rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.75rem; }
+.dv-kljukica { display: flex; align-items: flex-start; gap: 10px; font-size: 0.81rem; line-height: 1.5; color: var(--sl-muted); cursor: pointer; }
+.dv-kljukica input { flex: none; width: 17px; height: 17px; margin-top: 1px; accent-color: var(--sl-accent); }
+
+.dv-pravila > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 0.75rem 0; border-top: 1px solid var(--sl-line); font-size: 0.83rem; line-height: 1.6; }
+.dv-pravila > div:first-child { border-top: none; padding-top: 0; }
+.dv-pravila > div:last-child { padding-bottom: 0; }
+.dv-pravila dt { font-weight: 600; }
+.dv-pravila dd { color: var(--sl-muted); }
+
+@media (max-width: 1240px) {
+  .dv .sl-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .dv .sl-stats, .dv .sl-stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dv .sl-tab { min-width: 0; font-size: 0.62rem; }
+  .dv-glava .sl-sechead:has(.sl-seg) { flex-wrap: wrap; }
+  .dv-tema-telefon { display: flex; justify-content: center; padding: 0.75rem 0 0.5rem; }
+  .dv-uvoz { flex-wrap: wrap; padding: 1.1rem; }
+  .dv-uvoz .sl-btn { width: 100%; height: 44px; }
+  .dv-kontrole li { grid-template-columns: 24px minmax(0, 1fr); }
+  .dv-kontrole li > span:last-child { grid-column: 2; margin-top: -6px; }
+  .dv-pravila > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .dv-oddaja .sl-field, .dv-oddaja .sl-btn { width: 100%; }
+  .dv-graf li { grid-template-columns: 50px minmax(0, 1fr); }
+  .dv-filtri .sl-select { flex: 1; min-width: 130px; }
+}
