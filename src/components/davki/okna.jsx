@@ -203,7 +203,7 @@ function OknoPapir({ o, kljuc, zapri }) {
         <Field label="Valuta cene"><Valute o={o} {...f.polje('valuta')} /></Field>
       </div>
       <label className="dv-kljukica"><input type="checkbox" checked={v.vKdvp} onChange={(e) => f.nastavi({ vKdvp: e.target.checked })} /><span>Vključi v Doh-KDVP. Odznači na primer kripto.</span></label>
-      <label className="dv-kljukica"><input type="checkbox" checked={v.sklad} onChange={(e) => f.nastavi({ sklad: e.target.checked })} /><span>To je sklad ali ETF. Pri izplačilih je v Doh-Div vrsta 4, pri delnicah 1.</span></label>
+      <label className="dv-kljukica"><input type="checkbox" checked={v.sklad} onChange={(e) => f.nastavi({ sklad: e.target.checked })} /><span>To je sklad ali ETF. V Doh-KDVP dobi oznako sklada, izplačila pa so v Doh-Div vrsta 4 namesto 1.</span></label>
       <h4 className="dv-podnaslov">Izplačevalec dividend</h4>
       <p className="dv-besedilo">FURS v Doh-Div zahteva naziv, naslov in državo izplačevalca. Naslov je v letnem poročilu družbe ali v prospektu sklada.</p>
       <Field label="Naziv"><Input placeholder={p.ime} maxLength={100} {...f.polje('ime')} /></Field>

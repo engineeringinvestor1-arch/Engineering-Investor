@@ -316,6 +316,34 @@ test('XML: posebni znaki, brez ISIN ni elementa, prazna polja izpuščena', () =
   assert.match(x, /<Sale><F6>2026-02-06<\/F6><F7>1\.50000000<\/F7><F9>12\.00000000<\/F9><F10>true<\/F10><\/Sale><F8>0\.00000000<\/F8>/);
 });
 
+test('Doh-KDVP: sklad in ETF imata oznako sklada, delnica in ETC ne, oznako je mogoče izklopiti ali popraviti', () => {
+  const vrste = [['AAA', 'IE00000000A1', 'ETF'], ['BBB', 'US00000000B2', 'COMMON'], ['CCC', 'IE00000000C3', 'ETC'], ['DDD', 'IE00000000D4', 'CLOSED-END FUND']];
+  const izpiski = beri(izpisek({
+    posli: vrste.flatMap(([o]) => [[o, '2025-02-03, 10:00:00', 10, 20], [o, '2025-06-03, 10:00:00', -10, 25]]),
+    ostalo: ['Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code',
+      ...vrste.map(([o, isin, vrsta], i) => `Financial Instrument Information,Data,Stocks,${o},PAPIR ${o},${i + 1},${isin},${o},IBIS,1,${vrsta},`)],
+  }));
+  const oznake = (dodatno = {}, moznosti = {}) => {
+    const listi = popisniListi(racun({ ...prazno(), izpiski, ...dodatno }), 2025);
+    const x = kdvpXml({ leto: 2025, listi, zavezanec: { davcna: '12345678' }, ...moznosti });
+    return [...x.matchAll(/<Code>(\w+)<\/Code>.*?<IsFond>(\w+)<\/IsFond>/g)].map((m) => `${m[1]} ${m[2]}`).join(', ');
+  };
+  assert.equal(oznake(), 'AAA true, BBB false, CCC false, DDD true');
+  assert.equal(oznake({}, { oznaciSklade: false }), 'AAA false, BBB false, CCC false, DDD false');
+  assert.equal(oznake({ papirji: { IE00000000A1: { sklad: false }, US00000000B2: { sklad: true } } }), 'AAA false, BBB true, CCC false, DDD true');
+});
+
+test('ročno vpisan papir je sklad, če je v imenu ETF ali UCITS', () => {
+  const k = racun(rocno([['X1', 'VZOREC SVETOVNI UCITS'], ['X2', 'VZOREC ETF ACC'], ['X3', 'FUNDING VZOREC PLC']].map(([oznaka, ime]) => posel('nakup', '2026-01-05', 1, 100, { oznaka, ime, isin: '' }))));
+  assert.deepEqual(k.papirji.map((p) => p.sklad), [true, true, false]);
+});
+
+test('oznaka skladov je privzeto vključena, izklop se shrani', () => {
+  assert.equal(uredi({}).oznaciSklade, true);
+  assert.equal(uredi({ oznaciSklade: false }).oznaciSklade, false);
+  assert.equal(izKopije(kopija({ ...prazno(), oznaciSklade: false })).oznaciSklade, false);
+});
+
 test('Doh-Div: šifre, manjkajoči naslov, različni številki istega dne, slovenski izplačevalec', () => {
   const rocneDividende = [
     { id: 'a', datum: '2026-05-05', oznaka: 'X', isin: 'US0000000001', valuta: 'EUR', bruto: 10.005, tuji: 1.5 },

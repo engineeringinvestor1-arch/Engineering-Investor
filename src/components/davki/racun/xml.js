@@ -16,7 +16,9 @@ const znesek = (x) => (Math.round((x + Number.EPSILON) * 100) / 100).toFixed(2);
 
 export const jeDavcna = (x) => /^[1-9]\d{7}$/.test(String(x ?? '').trim());
 
-export function kdvpXml({ leto, listi, zavezanec }) {
+// Shema pri IsFond pravi: "Če je sklad potem je vrednost 'true'". Navodilo FURS tega ne razloži, nekatera druga orodja pa
+// pri vseh papirjih pišejo false, zato je oznako mogoče izklopiti. Na davek ne vpliva.
+export function kdvpXml({ leto, listi, zavezanec, oznaciSklade = true }) {
   const z = zavezanec;
   const vrstica = (v, i) => `<Row><ID>${i}</ID>${v.vrsta === 'nakup'
     ? `<Purchase><F1>${v.datum}</F1><F2>${v.nacin}</F2><F3>${st8(v.kolicina)}</F3><F4>${st8(v.cena)}</F4><F5>0.0000</F5></Purchase>`
@@ -29,7 +31,7 @@ export function kdvpXml({ leto, listi, zavezanec }) {
     `<KDVP><DocumentWorkflowID>O</DocumentWorkflowID><Year>${leto}</Year><PeriodStart>${leto}-01-01</PeriodStart><PeriodEnd>${leto}-12-31</PeriodEnd><IsResident>true</IsResident>${neobvezno('TelephoneNumber', z.telefon)}<SecurityCount>${listi.length}</SecurityCount><SecurityShortCount>0</SecurityShortCount><SecurityWithContractCount>0</SecurityWithContractCount><SecurityWithContractShortCount>0</SecurityWithContractShortCount><ShareCount>0</ShareCount>${neobvezno('Email', z.eposta)}</KDVP>`,
     ...listi.map((l) => [
       `<KDVPItem><InventoryListType>PLVP</InventoryListType>${el('Name', l.ime.slice(0, 100))}<HasForeignTax>false</HasForeignTax><HasLossTransfer>false</HasLossTransfer><ForeignTransfer>false</ForeignTransfer><TaxDecreaseConformance>false</TaxDecreaseConformance>`,
-      `<Securities>${l.isin ? el('ISIN', l.isin) : ''}${el('Code', l.oznaka.slice(0, 10))}${el('Name', l.ime.slice(0, 100))}<IsFond>false</IsFond>`,
+      `<Securities>${l.isin ? el('ISIN', l.isin) : ''}${el('Code', l.oznaka.slice(0, 10))}${el('Name', l.ime.slice(0, 100))}<IsFond>${Boolean(oznaciSklade && l.sklad)}</IsFond>`,
       ...l.vrstice.map(vrstica),
       '</Securities></KDVPItem>',
     ].join('\n')),

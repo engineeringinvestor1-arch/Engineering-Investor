@@ -46,7 +46,7 @@ function PopisniList({ o, listi }) {
         />
       </div>
       <Tabela
-        opis="Popisni list" skupine={listi.map((l) => ({ id: l.kljuc, glava: `${l.oznaka}, ${l.isin || 'brez ISIN'}, ${l.ime}`, vrstice: l.vrstice }))} kljuc={(v) => v.zap}
+        opis="Popisni list" skupine={listi.map((l) => ({ id: l.kljuc, glava: `${l.oznaka}, ${l.isin || 'brez ISIN'}, ${l.ime}${l.sklad ? ' (sklad)' : ''}`, vrstice: l.vrstice }))} kljuc={(v) => v.zap}
         stolpci={[
           { ime: 'Zap. št.', v: (v) => v.zap },
           { stolpec: 1, ime: 'Datum pridobitve', v: (v) => (nakup(v) ? slDatum(v.datum) : '') },
@@ -78,6 +78,7 @@ export default function Dobicek({ o }) {
   const listi = popisniListi(knjiga, leto, stanje);
   const stopnje = poStopnjah(deliLeta(knjiga, leto));
   const vLetu = leto >= PRVO_LETO_STOPENJ;
+  const kontrole = preverbe(knjiga, stanje, leto);
 
   return (
     <>
@@ -95,7 +96,7 @@ export default function Dobicek({ o }) {
           {p.oproscene > 0 && <Notice>Del prodaj je po 15 letih imetništva. Zanje davka ni in jih v popisnem listu ni.</Notice>}
         </>
       ) : <Notice>V letu {leto} ni prodaj, ki jih je treba napovedati v obrazcu Doh-KDVP.</Notice>}
-      <Kontrole kontrole={preverbe(knjiga, stanje, leto)} />
+      <Kontrole kontrole={kontrole} />
       {listi.length > 0 && (
         <>
           <PopisniList o={o} listi={listi} />
@@ -116,7 +117,14 @@ export default function Dobicek({ o }) {
           )}
           <Oddaja
             o={o} obrazec="Doh-KDVP" opis={`${sklon(listi.length, 'papir', 'papirja', 'papirji', 'papirjev')} v popisnem listu za leto ${leto}. Obrazec oddaš in podpišeš v eDavkih.`}
-            naredi={(zavezanec) => prenesi(`Doh-KDVP-${leto}.xml`, kdvpXml({ leto, listi, zavezanec }), 'application/xml')}
+            naredi={(zavezanec) => prenesi(`Doh-KDVP-${leto}.xml`, kdvpXml({ leto, listi, zavezanec, oznaciSklade: stanje.oznaciSklade }), 'application/xml')}
+            opozorilo={kontrole.some((k) => k.id === 'pokritje' && !k.ok) && 'Pri nekaterih prodajah manjkajo nakupi, zato popisni list morda ni popoln. Pred oddajo jih dodaj v zavihku Podatki ali Posli.'}
+            izbire={listi.some((l) => l.sklad) && (
+              <label className="dv-kljukica">
+                <input type="checkbox" checked={stanje.oznaciSklade} onChange={(e) => o.spremeni({ oznaciSklade: e.target.checked })} />
+                <span>Sklade in ETF v datoteki označi kot sklad, kot določa shema eDavkov. Na davek ne vpliva. Če eDavki datoteke ne sprejmejo, odznači in jo prenesi znova.</span>
+              </label>
+            )}
             koraki={[
               'Prenesi datoteko XML.',
               <>V eDavkih izberi <b>Dokument &gt; Uvoz</b> in izberi preneseno datoteko.</>,

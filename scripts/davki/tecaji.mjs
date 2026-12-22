@@ -14,7 +14,10 @@ import { preberiTecaje } from '../../src/components/davki/racun/tecaji.js';
 
 const DATOTEKA = new URL('../../public/davki/tecaji.json', import.meta.url);
 const BSI = 'https://www.bsi.si/_data/tecajnice/dtecbs-l.xml';
-const ECB = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml';
+const ECB = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist';
+
+// Datoteka ECB za zadnjih 90 dni je majhna. Če je zadnji vgrajeni dan starejši, je potrebna vsa zgodovina (8 MB).
+export const naslovEcb = (zadnji, danes = new Date()) => `${ECB}${danes - new Date(zadnji) < 80 * 86_400_000 ? '-90d' : ''}.xml`;
 
 // bsi in ecb: { USD: { '2026-12-21': 1.0707 } }. Izid: { novi: [dnevi], razlike: [besedilo], tecaji: podaljšana datoteka }.
 export function podaljsaj(stari, bsi, ecb) {
@@ -41,7 +44,7 @@ async function preberi(naslov) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const stari = JSON.parse(readFileSync(DATOTEKA, 'utf8'));
-  const { novi, razlike, tecaji } = podaljsaj(stari, await preberi(BSI), await preberi(ECB));
+  const { novi, razlike, tecaji } = podaljsaj(stari, await preberi(BSI), await preberi(naslovEcb(stari.dnevi.at(-1))));
   if (razlike.length) {
     console.error(`Tečaji se ne ujemajo, nič ni zapisano:\n${razlike.join('\n')}`);
     process.exitCode = 1;

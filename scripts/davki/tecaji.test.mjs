@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { podaljsaj, zapis } from './tecaji.mjs';
+import { naslovEcb, podaljsaj, zapis } from './tecaji.mjs';
 
 const DATOTEKA = readFileSync(new URL('../../public/davki/tecaji.json', import.meta.url), 'utf8');
 const stari = { vir: 'ECB', dnevi: ['2026-12-17', '2026-12-18'], valute: { USD: [1.07, 1.08], NOK: [11.5, 11.6] } };
@@ -19,6 +19,11 @@ test('razlika do ECB ali manjkajoča valuta se pove', () => {
   const ecb = { USD: bsi.USD, NOK: { '2026-12-21': 11.07, '2026-12-22': 11.8 } };
   assert.deepEqual(podaljsaj(stari, bsi, ecb).razlike, ['2026-12-21 NOK: Banka Slovenije 11.7, ECB 11.07']);
   assert.deepEqual(podaljsaj(stari, { USD: { '2026-12-21': 1.09 } }, ecb).razlike, ['2026-12-21 NOK: Banka Slovenije ni znano, ECB 11.07']);
+});
+
+test('po daljšem premoru se tečaji primerjajo z vso zgodovino ECB', () => {
+  assert.match(naslovEcb('2026-12-22', new Date('2027-01-15')), /-hist-90d\.xml$/);
+  assert.match(naslovEcb('2026-12-22', new Date('2027-04-15')), /-hist\.xml$/);
 });
 
 test('vgrajena datoteka: dnevi naraščajo, vsaka valuta ima tečaj za vsak dan, zapis ohrani obliko', () => {

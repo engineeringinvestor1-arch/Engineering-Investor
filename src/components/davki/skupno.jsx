@@ -105,7 +105,7 @@ export function NavodiloIbkr({ odprto }) {
 }
 
 /** Podatki za eDavke in prenos XML. Davčna številka je obvezna, drugo je neobvezno. */
-export function Oddaja({ o, obrazec, opis, koraki, ovira, naredi }) {
+export function Oddaja({ o, obrazec, opis, koraki, ovira, opozorilo, izbire, naredi }) {
   const [napaka, setNapaka] = useState('');
   const z = o.stanje.zavezanec;
   const id = useId();
@@ -122,6 +122,7 @@ export function Oddaja({ o, obrazec, opis, koraki, ovira, naredi }) {
       <SectionHeader title="Oddaja v eDavkih" subtitle={opis} />
       {o.jePrimer ? <Notice>To so vzorčni podatki z izmišljenimi papirji, zato datoteke XML tu ni. Na voljo bo pri tvojih izpiskih.</Notice> : ovira ? <Notice>{ovira}</Notice> : (
         <form className="sl-form" onSubmit={(e) => { e.preventDefault(); prenesi(); }}>
+          {opozorilo && <Notice tone="warn">{opozorilo}</Notice>}
           <div className="dv-oddaja">
             {polje('davcna', 'Davčna številka', { inputMode: 'numeric', maxLength: 8, autoComplete: 'off', 'aria-describedby': id })}
             <Button type="submit" size="lg">Prenesi XML za {obrazec}</Button>
@@ -138,6 +139,7 @@ export function Oddaja({ o, obrazec, opis, koraki, ovira, naredi }) {
               {polje('eposta', 'E-pošta', { type: 'email', autoComplete: 'email' })}
             </div>
           </details>
+          {izbire}
           <label className="dv-kljukica">
             <input type="checkbox" checked={o.stanje.zapomni} onChange={(e) => o.spremeni({ zapomni: e.target.checked })} />
             <span>Zapomni si te podatke v tem brskalniku. Brez kljukice se ob zaprtju strani izbrišejo.</span>

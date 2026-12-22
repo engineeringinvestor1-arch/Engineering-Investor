@@ -7,6 +7,7 @@ const V = {
   c132: ['ZDoh-2, 132. člen', 'https://www.racunovodstvo.net/zakonodaja/zdoh/132-clen'],
   navidezna: ['FURS, pravilo navidezne odsvojitve', 'https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Dohodnina/Dohodek_iz_kapitala/Opis/Dobicek_iz_kapitala_-_pravilo_navidezne_odsvojitve_kapitala.docx'],
   c137: ['ZDoh-2, 137. člen', 'https://www.racunovodstvo.net/zakonodaja/zdoh/137-clen'],
+  shema: ['eDavki, shema Doh-KDVP', 'https://edavki.durs.si/Documents/Schemas/Doh_KDVP_9.xsd'],
   bsi: ['Banka Slovenije, tečajnica', 'https://www.bsi.si/_data/tecajnice/dtecbs-l.xml'],
 };
 
@@ -19,6 +20,7 @@ const PRAVILA = [
   ['Pravilo 30 dni', 'Izguba ne šteje za količino, ki je bila nadomeščena z nakupom istega papirja v 30 dneh pred prodajo ali po njej. Šteje tudi nakup družinskega člana ali družbe s tvojim vsaj 25 % deležem. Račun se ujema z vsemi 23 primeri iz razlage FURS.', V.navidezna],
   ['Delitev delnic', 'Količina in cena starih nakupov se preračunata, datum nakupa ostane.', null],
   ['Dividende', 'Stopnja je 25 %. Davek, plačan v tujini, se odšteje, če ga dokažeš, največ do višine iz mednarodne pogodbe. Izplačilo sklada ali ETF ima v obrazcu vrsto 4.', V.c137],
+  ['Skladi in ETF', 'Za prodajo veljajo ista pravila in stopnje kot za delnice. V datoteki za Doh-KDVP dobijo oznako sklada, ki na davek ne vpliva. Vrsto papirja lahko popraviš v zavihku Podatki.', V.shema],
   ['Rok', 'Doh-KDVP in Doh-Div se oddata do 28. februarja za preteklo leto. Če je to sobota ali nedelja, je rok prvi delavnik.', V.opis],
 ];
 

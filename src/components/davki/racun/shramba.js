@@ -14,6 +14,8 @@ export const prazno = () => ({
   // Podatki za eDavke se shranijo samo, če uporabnik to izbere.
   zapomni: false, zavezanec: {},
   nakupi: 'prodano',
+  // Skladi in ETF imajo v datoteki za Doh-KDVP oznako sklada.
+  oznaciSklade: true,
 });
 
 export const jePrazno = (s) => !s.izpiski.length && !s.rocni.length && !s.rocneDividende.length;
@@ -42,6 +44,7 @@ export function uredi(surovo) {
     zapomni: s.zapomni === true,
     zavezanec: s.zapomni === true ? predmet(s.zavezanec) : {},
     nakupi: s.nakupi === 'zaloga' ? 'zaloga' : 'prodano',
+    oznaciSklade: s.oznaciSklade !== false,
   };
 }
 

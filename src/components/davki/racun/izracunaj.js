@@ -8,7 +8,8 @@ import { pripraviPosle } from './posli.js';
 import { danStanja, pregled } from './pregled.js';
 
 // IBKR v stolpcu Type označi sklade kot ETF, MUTUAL FUND, CLOSED-END FUND in podobno.
-const jeSklad = (vrsta) => /\bETF\b|FUND/i.test(vrsta ?? '');
+// Papir, ki ga v izpisku ni, vrste nima, zato o njem odloči ime.
+const jeSklad = (vrsta, ime) => (vrsta ? /\bETF\b|FUND/i.test(vrsta) : /\b(ETF|UCITS)\b/i.test(ime ?? ''));
 
 export function izracunaj(stanje, tecaji, danes) {
   const p = pripraviPosle(stanje, tecaji);
@@ -20,9 +21,10 @@ export function izracunaj(stanje, tecaji, danes) {
     const znan = vrste.get(kljuc);
     const izPoslov = p.papirji.get(kljuc);
     const vrsta = znan?.vrsta ?? '';
+    const ime = znan?.ime || izPoslov?.ime || '';
     return {
-      nastavitve, vrsta, oznaka: izPoslov?.oznaka || znan?.oznake[0] || '', ime: znan?.ime || izPoslov?.ime || '',
-      sklad: nastavitve.sklad ?? jeSklad(vrsta), vKdvp: nastavitve.vKdvp !== false,
+      nastavitve, vrsta, oznaka: izPoslov?.oznaka || znan?.oznake[0] || '', ime,
+      sklad: nastavitve.sklad ?? jeSklad(vrsta, ime), vKdvp: nastavitve.vKdvp !== false,
     };
   };
   const papirji = [...p.papirji.values()]

@@ -65,7 +65,7 @@ export function letaZPodatki(knjiga) {
 const kolicina = (enote) => enote / ENOTA;
 
 /**
- * Popisni listi za leto, en na papir: [{ kljuc, oznaka, isin, ime, vrstice }]. Vrstica je nakup ali prodaja z zalogo po njej.
+ * Popisni listi za leto, en na papir: [{ kljuc, oznaka, isin, ime, sklad, vrstice }]. Vrstica je nakup ali prodaja z zalogo po njej.
  *
  * nakupi = 'prodano' (privzeto, kot v Excelu): pri nakupu je samo del, prodan v tem letu, zato je zaloga na koncu 0.
  * nakupi = 'zaloga' (kot v primeru FURS, vprašanje 17): pri nakupu je vsa količina, ki je bila na začetku leta še v lasti,
@@ -112,7 +112,7 @@ export function popisniListi(knjiga, leto, { nakupi = 'prodano' } = {}) {
       const skupno = { zap: i + 1, datum: x.posel.datum, kolicina: kolicina(x.enote), cena: x.posel.cenaEur, zaloga: kolicina(zaloga), posel: x.posel };
       return x.nakup ? { vrsta: 'nakup', nacin: x.posel.nacin, ...skupno } : { vrsta: 'prodaja', steje: x.steje, rezultat: x.rezultat, ...skupno };
     });
-    listi.push({ kljuc: p.kljuc, oznaka: p.oznaka, isin: p.isin, ime: p.ime, vrstice });
+    listi.push({ kljuc: p.kljuc, oznaka: p.oznaka, isin: p.isin, ime: p.ime, sklad: p.sklad, vrstice });
   }
   return listi;
 }
