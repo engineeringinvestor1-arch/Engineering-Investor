@@ -9,7 +9,8 @@ export const KLJUC = 'ei-davki-v1';
 const IZDELEK = 'ei-davki';
 
 export const prazno = () => ({
-  razlicica: 1, izpiski: [], rocni: [], delitve: [], rocneDividende: [], papirji: {}, tecaji: {},
+  // leta: polja za izpiske, ki jih uporabnik ustvari vnaprej.
+  razlicica: 1, leta: [], izpiski: [], rocni: [], delitve: [], rocneDividende: [], papirji: {}, tecaji: {},
   // Podatki za eDavke se shranijo samo, če uporabnik to izbere.
   zapomni: false, zavezanec: {},
   nakupi: 'prodano',
@@ -31,6 +32,7 @@ export function uredi(surovo) {
   }));
   return {
     ...prazno(),
+    leta: [...new Set(Array.isArray(s.leta) ? s.leta : [])].filter((l) => Number.isInteger(l) && l >= 1990 && l <= 2100).sort((a, b) => a - b),
     izpiski,
     rocni: seznam(s.rocni).filter((r) => jeDatum(r.datum) && r.kolicina > 0 && r.cena >= 0 && (r.oznaka || r.isin)),
     delitve: seznam(s.delitve).filter((d) => jeDatum(d.datum) && d.papir && d.novih > 0 && d.starih > 0),

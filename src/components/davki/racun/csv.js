@@ -36,6 +36,8 @@ export function izBajtov(bajti) {
  * nove narekovaje, na konec pa doda podpičja. Vrednosti se ne spremenijo, zato se izvirna vrstica lahko obnovi.
  */
 export function brezOvojaExcela(vse) {
+  // Kopirano iz celic: namesto podpičij so tabulatorji, ki jih v izpisku IBKR sicer ni.
+  if (vse.some((v) => v.includes('\t'))) return brezOvojaExcela(vse.map((v) => v.replaceAll('\t', ';').replace(/;+$/, '')));
   if (!vse.some((v) => /^"[^",;]+,(Header|Data|Total|SubTotal),/.test(v))) return vse;
   return vse.map((v) => polja(v, ';').join(';').replace(/;+$/, ''));
 }

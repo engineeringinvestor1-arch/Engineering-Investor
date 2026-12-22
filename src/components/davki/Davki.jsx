@@ -18,7 +18,9 @@ import { izracunaj } from './racun/izracunaj.js';
 import { letaZPodatki } from './racun/kdvp.js';
 import { dodajIzpiske, izbrisiPoskodovano, izKopije, jePrazno, KLJUC, nalozi, prazno, shrani } from './racun/shramba.js';
 import { tecajnica } from './racun/tecaji.js';
-import { GumbDatoteka, Ikona, NavodiloIbkr, Uvoz } from './skupno.jsx';
+import { IzpiskiPoLetih } from './izpiski.jsx';
+import { izpiskiZaLeto, poljaLet } from './racun/leta.js';
+import { GumbDatoteka, Ikona } from './skupno.jsx';
 import Dividende from './pogledi/Dividende.jsx';
 import Dobicek from './pogledi/Dobicek.jsx';
 import Podatki from './pogledi/Podatki.jsx';
@@ -67,7 +69,7 @@ function Zacetek({ o }) {
   return (
     <>
       <PageHeader title="Naložbe in davek" subtitle="Iz izpiska IBKR naredi pregled naložb ter datoteki XML za Doh-KDVP in Doh-Div." />
-      <Uvoz o={o} />
+      <IzpiskiPoLetih o={o} />
       <div className="dv-gumbi">
         <Button variant="secondary" onClick={o.odpriPrimer}>Poglej primer</Button>
         <Button variant="secondary" onClick={() => o.odpri({ vrsta: 'posel' })}>Vpiši posel ročno</Button>
@@ -79,7 +81,6 @@ function Zacetek({ o }) {
           <li>Osem kontrol pred oddajo pove, ali kaj manjka in kako to popraviti.</li>
           <li>Podatki ostanejo v tem brskalniku. Nikamor se ne pošiljajo, tudi obrazec v eDavkih oddaš ti.</li>
         </ul>
-        <NavodiloIbkr />
       </Card>
     </>
   );
@@ -140,6 +141,15 @@ export default function Davki() {
     setObvestilo(sporocilo ? { besedilo: primer ? `${sporocilo} Velja samo v primeru.` : sporocilo, razveljavi: () => { setStanje(stanje); setObvestilo(null); } } : null);
   }
 
+  // Ko je prvi izpisek dodan, druga polja pa so še prazna, je naslednji korak v zavihku Podatki.
+  function dodaj(novi, uvod, konec = '') {
+    const r = dodajIzpiske(stanje.izpiski, novi);
+    const deli = [r.dodani && `dodano ${r.dodani}`, r.zamenjani && `posodobljeno ${r.zamenjani}`, r.preskoceni && `že vneseno ${r.preskoceni}`].filter(Boolean);
+    const novo = { ...stanje, izpiski: r.izpiski };
+    spremeni({ izpiski: r.izpiski }, `${uvod}: ${deli.join(', ')}.${konec}`);
+    if (jePrazno(stanje) && poljaLet(novo).some((p) => !p.izpiski.length)) window.location.hash = 'podatki';
+  }
+
   const o = {
     stanje, knjiga, tecaji, vgrajeni, danes, leta, leto: izbranoLeto ?? leta[0] ?? letoOd(danes), setLeto, spremeni,
     // Vzorčni izpisek je lahko uvožen tudi ročno, zato XML zapre že njegova prisotnost.
@@ -152,9 +162,15 @@ export default function Davki() {
       setNapakeUvoza(izidi.filter((x) => x.napaka).map((x) => `${x.ime}: ${x.napaka}`));
       const novi = izidi.flatMap((x) => x.izpiski);
       if (!novi.length) return;
-      const r = dodajIzpiske(stanje.izpiski, novi);
-      const deli = [r.dodani && `dodano ${r.dodani}`, r.zamenjani && `posodobljeno ${r.zamenjani}`, r.preskoceni && `že uvoženo ${r.preskoceni}`].filter(Boolean);
-      spremeni({ izpiski: r.izpiski }, `Izpiski: ${deli.join(', ')}.`);
+      dodaj(novi, 'Izpiski');
+    },
+    // Vrne napako za prikaz ob polju ali null.
+    prilepiIzpisek(leto, besedilo) {
+      const r = izpiskiZaLeto(besedilo, leto);
+      if (r.napaka) return r.napaka;
+      const poslov = r.izpiski.reduce((v, iz) => v + iz.posli.length, 0);
+      dodaj(r.izpiski, `Leto ${leto}`, ` Prebranih poslov: ${poslov}.${r.osebno ? ' V besedilu je bilo še ime ali številka računa. Od tega ostanejo shranjeni samo zadnji štirje znaki številke.' : ''}`);
+      return null;
     },
     dodajTecaje(novi) {
       const vsi = structuredClone(stanje.tecaji);

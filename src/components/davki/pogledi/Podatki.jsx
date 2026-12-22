@@ -5,33 +5,10 @@ import { slDatum } from '../racun/datumi.js';
 import { jePrazno, kopija } from '../racun/shramba.js';
 import { brezTecaja } from '../racun/preverbe.js';
 import { potrebniTecaji, preberiTecaje, tecajnica, zadnjiDan } from '../racun/tecaji.js';
-import { GumbDatoteka, Ikona, NavodiloIbkr, Oznaka, Tabela, Uvoz } from '../skupno.jsx';
+import { IzpiskiPoLetih } from '../izpiski.jsx';
+import { GumbDatoteka, Ikona, Oznaka, Tabela } from '../skupno.jsx';
 
 const SEZNAM_BSI = 'https://www.bsi.si/_data/tecajnice/dtecbs-l.xml';
-
-function Izpiski({ o }) {
-  const { izpiski } = o.stanje;
-  return (
-    <Card>
-      <SectionHeader title="Izpiski IBKR" subtitle="Nov izpisek istega obdobja zamenja starega, podvojeni posli štejejo enkrat." />
-      {o.vPrimeru ? <Notice>V primeru uvoza ni. Zapri primer in dodaj svoje izpiske.</Notice> : <Uvoz o={o} />}
-      {izpiski.length > 0 && (
-        <ul className="dv-seznam">
-          {izpiski.map((iz) => (
-            <li key={`${iz.racun}${iz.od}${iz.do}`}>
-              <span>
-                <b>{slDatum(iz.od)} do {slDatum(iz.do)}</b>
-                <small>{iz.racun && `račun …${iz.racun}, `}{sklon(iz.posli.length, 'posel', 'posla', 'posli', 'poslov')}, {sklon(iz.dividende.length, 'vrstica dividend', 'vrstici dividend', 'vrstice dividend', 'vrstic dividend')}</small>
-              </span>
-              <button type="button" className="sl-iconbtn" aria-label={`Odstrani izpisek ${slDatum(iz.od)} do ${slDatum(iz.do)}`} onClick={() => o.spremeni({ izpiski: izpiski.filter((x) => x !== iz) }, 'Izpisek je odstranjen.')}><Ikona ime="brisi" velikost={17} /></button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <NavodiloIbkr odprto={izpiski.length === 0} />
-    </Card>
-  );
-}
 
 function Tecaji({ o }) {
   const dodani = Object.entries(o.stanje.tecaji).flatMap(([valuta, dnevi]) => (Object.keys(dnevi).length ? [{ valuta, dni: Object.keys(dnevi).sort() }] : []));
@@ -71,7 +48,7 @@ export default function Podatki({ o }) {
   return (
     <>
       <PageHeader title="Podatki" subtitle="Izpiski, cene, tečaji in varnostna kopija. Vse je shranjeno samo v tem brskalniku." />
-      <Izpiski o={o} />
+      <IzpiskiPoLetih o={o} />
       {papirji.length > 0 && (
         <Card padding="0">
           <div className="dv-glava"><SectionHeader title="Cene in izjeme" subtitle="Cena iz zadnjega izpiska se vzame sama. Izberi oznako, da jo spremeniš ali papir izločiš iz Doh-KDVP." /></div>

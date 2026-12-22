@@ -81,47 +81,23 @@ export function GumbDatoteka({ vec, sprejmi, onDatoteke, children, ...gumb }) {
   );
 }
 
-// Izpiske izbereš ali jih spustiš v okvir. Berejo se na napravi.
-export function Uvoz({ o }) {
-  const [nad, setNad] = useState(false);
-  return (
-    <div
-      className={`dv-uvoz${nad ? ' dv-uvoz--nad' : ''}`}
-      onDragOver={(e) => { e.preventDefault(); setNad(true); }}
-      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setNad(false); }}
-      onDrop={(e) => { e.preventDefault(); setNad(false); o.uvoziIzpiske([...e.dataTransfer.files]); }}
-    >
-      <span className="dv-uvoz-ikona"><Ikona ime="podatki" velikost={24} /></span>
-      <div>
-        <strong>Dodaj izpiske IBKR</strong>
-        <p>Activity Statement, jezik English, oblika CSV. Lahko jih je več naenkrat. Osebne podatke lahko prej izbrišeš iz datoteke.</p>
-      </div>
-      <GumbDatoteka vec sprejmi=".csv,.txt,.xlsx,.xls,text/csv,text/plain" onDatoteke={o.uvoziIzpiske}>Izberi datoteke</GumbDatoteka>
-    </div>
-  );
-}
-
 export function NavodiloIbkr({ odprto }) {
   return (
     <details className="dv-podrobno" open={odprto}>
       <summary>Kako do izpiska IBKR</summary>
       <ol className="dv-koraki">
         <li>V IBKR odpri <b>Performance &amp; Reports &gt; Statements</b> in izberi <b>Activity</b>.</li>
-        <li>Za vsako preteklo leto izberi obdobje <b>Annual</b>, za letos <b>Year to Date</b>. Potrebna so vsa leta od prvega nakupa naprej.</li>
-        <li>Jezik naj bo <b>English</b>, oblika <b>CSV</b>. Nato klikni <b>Download</b>.</li>
-        <li>Po želji izbriši osebne podatke, kot je opisano spodaj, nato datoteke dodaj tukaj.</li>
-      </ol>
-      <h4 className="dv-podnaslov">Brez osebnih podatkov</h4>
-      <ol className="dv-koraki">
-        <li>Datoteko odpri v <b>Beležnici</b> ali <b>Excelu</b>.</li>
+        <li>Za vsako preteklo leto izberi obdobje <b>Annual</b>, za letos <b>Year to Date</b>. Jezik naj bo <b>English</b>, oblika <b>CSV</b>. Nato klikni <b>Download</b>.</li>
+        <li>Preneseno datoteko klikni z desno tipko in izberi <b>Odpri z &gt; Beležnica</b>.</li>
         <li>Izbriši vrstice, ki se začnejo z <b>Account Information</b>. V njih so ime, številka računa in vrsta računa. Pusti samo vrstico <b>Base Currency</b>.</li>
-        <li>Shrani jo v isti obliki (<b>CSV</b>) in zapri. V Excelu besedila ne razdeli v stolpce, ker se cena 28.1 spremeni v datum.</li>
+        <li>Izberi vse (<b>Ctrl + A</b>), kopiraj (<b>Ctrl + C</b>) in prilepi v polje za to leto (<b>Ctrl + V</b>).</li>
       </ol>
       <ul className="dv-tocke">
+        <li>Besedilo se po branju ne shrani. Ostanejo samo posli, dividende, papirji in stanje.</li>
         <li>Izbrišeš lahko tudi razdelka Deposits &amp; Withdrawals in Transfers, ker ju izračun ne uporablja. Drugih vrstic ne briši, posebej ne vrstic Statement in vrstic z imeni stolpcev (Header).</li>
-        <li>Številka računa je pogosto tudi v imenu datoteke. Ime lahko spremeniš.</li>
+        <li>Datoteke lahko tudi naložiš, več naenkrat. Po letih se razporedijo same. Če jih urejaš v Excelu, vrstice samo izbriši, besedila pa ne razdeli v stolpce, ker se cena 28.1 spremeni v datum.</li>
         <li>Obdobja se lahko prekrivajo. Posel, ki je v dveh izpiskih, šteje enkrat.</li>
-        <li>Če je IBKR račun leta 2024 preselil na irsko podružnico, prenesi tudi izpiske starega računa (Migrated).</li>
+        <li>Če je IBKR račun leta 2024 preselil na irsko podružnico, prilepi v isto polje tudi izpisek starega računa (Migrated).</li>
         <li>Pred oddajo dodaj še izpisek tekočega leta. Pravilo 30 dni gleda tudi naprej, IBKR pa popravke tujega davka včasih knjiži za nazaj.</li>
       </ul>
     </details>

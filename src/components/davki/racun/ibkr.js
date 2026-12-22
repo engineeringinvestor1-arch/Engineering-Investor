@@ -70,7 +70,7 @@ function posel(st) {
 export function preberiIzpiske(besedilo) {
   const zavrni = (napaka) => ({ izpiski: [], napaka });
   // Ob razdelitvi v stolpce Excel iz cene 28.1 naredi datum, izvirnih števil pa ni več mogoče obnoviti.
-  if (/^[A-Z][A-Za-z /&]+;(Header|Data);/m.test(besedilo)) return zavrni('Vrstice so v Excelu razdeljene v stolpce, zato so nekatera števila spremenjena v datume. Izpisek prenesi znova in vrstice samo izbriši, besedila pa ne razdeli.');
+  if (/^[A-Z][A-Za-z /&]+[;\t](Header|Data)[;\t]/m.test(besedilo)) return zavrni('Vrstice so v Excelu razdeljene v stolpce, zato so nekatera števila spremenjena v datume. Izpisek prenesi znova in vrstice samo izbriši, besedila pa ne razdeli.');
   const izpiski = [];
   let iz = null;
   let glava = [];

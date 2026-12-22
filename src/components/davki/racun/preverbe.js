@@ -4,6 +4,7 @@
 
 import { dan, iso, letoOd, slDatum } from './datumi.js';
 import { popisniListi, povzetekLeta } from './kdvp.js';
+import { poljaLet } from './leta.js';
 import { ENOTA } from './posli.js';
 
 const zadnjiDanIzpiskov = (izpiski) => izpiski.reduce((d, iz) => (iz.do > d ? iz.do : d), '');
@@ -52,8 +53,10 @@ export function preverbe(knjiga, stanje, leto) {
 
   // 1. Izpiski
   const manjka = luknja(izpiski);
+  const praznaLeta = poljaLet(stanje).filter((p) => !p.izpiski.length).map((p) => p.leto);
   dodaj('izpisek', 'Izpisek IBKR',
-    !izpiski.length && !veljavni.length ? 'Ni podatkov. Dodaj izpisek IBKR ali posle vpiši ročno.' : manjka && `Manjka izpisek za obdobje pred ${slDatum(manjka)}.`,
+    !izpiski.length && !veljavni.length ? 'Ni podatkov. Dodaj izpisek IBKR ali posle vpiši ročno.' : manjka ? `Manjka izpisek za obdobje pred ${slDatum(manjka)}.`
+      : praznaLeta.length && `${praznaLeta.length > 1 ? `Polja za leta ${praznaLeta.join(', ')} so prazna` : `Polje za leto ${praznaLeta[0]} je prazno`}. V zavihku Podatki prilepi izpisek ali polje odstrani.`,
     !izpiski.length ? 'Brez izpiska IBKR, upoštevan je samo ročni vnos.'
       : `Izpiskov: ${izpiski.length}, obdobje od ${slDatum(izpiski.reduce((d, x) => (x.od < d ? x.od : d), izpiski[0].od))} do ${slDatum(zadnji)}.`);
 

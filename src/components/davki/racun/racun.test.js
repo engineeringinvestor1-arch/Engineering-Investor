@@ -8,6 +8,7 @@ import { izBajtov, polja, stevilo } from './csv.js';
 import { izracunaj } from './izracunaj.js';
 import { preberiIzpiske } from './ibkr.js';
 import { stopnja } from './fifo.js';
+import { izpiskiZaLeto, letaOd, poljaLet, stanjeLeta } from './leta.js';
 import { deliLeta, poStopnjah, popisniListi, povzetekLeta } from './kdvp.js';
 import { razcleniDogodek } from './posli.js';
 import { brezTecaja, preverbe } from './preverbe.js';
@@ -426,4 +427,44 @@ test('izpiska brez številke računa: isti se ne podvoji, različna računa osta
   const stanje = { ...prazno(), izpiski: oba, rocni: [] };
   // Stanji obeh računov se seštejeta: pri BBB manjka posel, AAA se ujema.
   assert.match(preverbe(racun(stanje), stanje, 2025).find((x) => x.id === 'stanje').opis, /BBB/);
+});
+
+test('polja po letih: ustvarjena in iz izpiskov, izpisek čez dve leti je pri obeh', () => {
+  assert.deepEqual(letaOd(2024, 2026), [2024, 2025, 2026]);
+  const izpiski = beri(izpisek({ od: 'July 1, 2023', do: 'June 30, 2024' }));
+  const p = poljaLet({ leta: [2025, 2022], izpiski });
+  assert.deepEqual(p.map((x) => [x.leto, x.izpiski.length]), [[2022, 0], [2023, 1], [2024, 1], [2025, 0]]);
+  assert.deepEqual(p.map((x) => stanjeLeta(x, '2025-12-22')), ['manjka', 'cel', 'delno', 'manjka']);
+  // Tekoče leto še ni končano, zato je izpisek do danes dovolj.
+  assert.equal(stanjeLeta({ leto: 2025, izpiski: beri(izpisek({ do: 'December 19, 2025' })) }, '2025-12-22'), 'cel');
+  assert.equal(stanjeLeta({ leto: 2025, izpiski: beri(izpisek({ do: 'December 19, 2025' })) }, '2026-01-10'), 'delno');
+});
+
+test('besedilo za leto: pravo leto se prebere, napačno je zavrnjeno in pove, kam sodi', () => {
+  const cel = izpisek({ posli: [['AAA', '2025-02-03, 10:00:00', 10, 28.1]] });
+  const r = izpiskiZaLeto(cel.replaceAll('\n', '\r\n'), 2025);
+  assert.deepEqual([r.napaka, r.izpiski.length, r.osebno], [null, 1, true]);
+  assert.equal(izpiskiZaLeto(brezOsebnih(cel), 2025).osebno, false);
+  const n = izpiskiZaLeto(cel, 2024);
+  assert.equal(n.izpiski.length, 0);
+  assert.match(n.napaka, /leto 2025, polje pa je za leto 2024/);
+  assert.match(izpiskiZaLeto('nekaj drugega', 2025).napaka, /ni izpisek IBKR/);
+  assert.match(izpiskiZaLeto('  \n', 2025).napaka, /prazno/);
+});
+
+test('besedilo, kopirano iz celic v Excelu: odvečni tabulatorji ne motijo, razdeljeno v stolpce je zavrnjeno', () => {
+  const cel = izpisek({ posli: [['AAA', '2025-02-03, 10:00:00', 10, 28.1, 'O;P']] });
+  const kopirano = cel.split('\n').map((v) => (v.includes(';') ? v.replace(';', '\t') : `${v}\t`)).join('\r\n');
+  assert.deepEqual(beri(kopirano), beri(cel));
+  assert.match(preberiIzpiske(cel.replaceAll(',', '\t')).napaka, /stolpce/);
+});
+
+test('prazno polje za leto je opozorilo, shramba leta ohrani in napačna izpusti', () => {
+  const s = { ...prazno(), leta: [2024, 2025], izpiski: beri(izpisek()) };
+  const izpisekOk = (x) => preverbe(racun(x), x, 2025).find((p) => p.id === 'izpisek');
+  assert.match(izpisekOk(s).opis, /leto 2024 je prazno/);
+  assert.equal(izpisekOk({ ...s, leta: [2025] }).ok, true);
+  assert.deepEqual(izKopije(kopija(s)).leta, [2024, 2025]);
+  assert.deepEqual(uredi({ leta: [2025, '2024', 2023, 2025, 99999, null] }).leta, [2023, 2025]);
+  assert.deepEqual(uredi({}).leta, []);
 });
