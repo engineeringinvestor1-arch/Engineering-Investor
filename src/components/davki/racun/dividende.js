@@ -6,10 +6,19 @@ import { letoOd } from './datumi.js';
 import { STOPNJA_DIVIDEND } from './pravila.js';
 import { tecajPosla } from './tecaji.js';
 
-// Enaka vrstica v dveh izpiskih je ista knjižba, če se obdobji prekrivata in je dan izplačila v obeh ali v nobenem.
-// Drugače je popravek tujega davka, ki ga IBKR z dnem prvotnega izplačila knjiži šele v naslednjem letu.
+// IBKR popravek tujega davka knjiži pozneje, a z dnem prvotnega izplačila, dneva knjiženja pa v izpisku ni. Enaka
+// vrstica v dveh izpiskih je zato ista knjižba, če se obdobji prekrivata in velja eno od tega:
+// - eno obdobje je v celoti v drugem (mesečni in letni izpisek), zato so v daljšem vse knjižbe krajšega;
+// - dan izplačila je v obeh obdobjih ali v nobenem;
+// - izpisek z dnem izplačila ima za to izplačilo več knjižb kot drugi, ker ima poleg popravkov še prvotno.
 const vObdobju = (iz, datum) => iz.od <= datum && datum <= iz.do;
-const istaKnjizba = (a, b, datum) => a.od <= b.do && b.od <= a.do && vObdobju(a, datum) === vObdobju(b, datum);
+const jeV = (a, b) => b.od <= a.od && a.do <= b.do;
+function istaKnjizba(a, b, datum) {
+  if (a.iz.od > b.iz.do || b.iz.od > a.iz.do) return false;
+  const vA = vObdobju(a.iz, datum);
+  if (jeV(a.iz, b.iz) || jeV(b.iz, a.iz) || vA === vObdobju(b.iz, datum)) return true;
+  return vA ? a.knjizb > b.knjizb : b.knjizb > a.knjizb;
+}
 
 /**
  * Izid je seznam izplačil, najnovejše prvo: { id, kljuc, isin, oznaka, ime, sklad, drzava, datum, leto, valuta, tecaj,
@@ -27,15 +36,20 @@ export function izplacila({ izpiski = [], rocneDividende = [] }, tecaji, { kljuc
   const videne = new Map();
   izpiski.forEach((iz, n) => {
     const tu = new Map();
-    for (const d of iz.dividende) {
+    const vrstice = iz.dividende.map((d) => {
       const kljuc = kljucZa(d.oznaka, d.isin.length === 12 ? d.isin : '', n);
-      const enaka = `${d.davek}|${d.datum}|${d.znesek}|${kljuc}`;
-      const zap = (tu.get(enaka) ?? 0) + 1;
-      tu.set(enaka, zap);
-      const prej = (videne.get(enaka) ?? []).reduce((v, x) => (istaKnjizba(x.iz, iz, d.datum) ? Math.max(v, x.stevilo) : v), 0);
+      return { d, kljuc, izplacilo: `${d.davek}|${d.datum}|${kljuc}` };
+    });
+    const knjizbe = new Map();
+    for (const { izplacilo } of vrstice) knjizbe.set(izplacilo, (knjizbe.get(izplacilo) ?? 0) + 1);
+    for (const { d, kljuc, izplacilo } of vrstice) {
+      const enaka = `${izplacilo}|${d.znesek}`;
+      const zap = (tu.get(enaka)?.stevilo ?? 0) + 1;
+      tu.set(enaka, { stevilo: zap, knjizb: knjizbe.get(izplacilo) });
+      const prej = (videne.get(enaka) ?? []).reduce((v, x) => (istaKnjizba(x, { iz, knjizb: knjizbe.get(izplacilo) }, d.datum) ? Math.max(v, x.stevilo) : v), 0);
       if (zap > prej) dodaj(d, kljuc, 'IBKR');
     }
-    for (const [enaka, stevilo] of tu) videne.set(enaka, [...(videne.get(enaka) ?? []), { iz, stevilo }]);
+    for (const [enaka, x] of tu) videne.set(enaka, [...(videne.get(enaka) ?? []), { iz, ...x }]);
   });
   for (const r of rocneDividende) {
     const osnova = { datum: r.datum, valuta: r.valuta || 'EUR', oznaka: r.oznaka || r.isin };

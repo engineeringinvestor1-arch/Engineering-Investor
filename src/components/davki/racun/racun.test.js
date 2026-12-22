@@ -287,6 +287,25 @@ test('popravek tujega davka, knjižen za nazaj v izpisku naslednjega leta, ni po
   blizu(tuji(leto2025, leto2026, izpisek({ od: 'February 1, 2026', do: 'December 20, 2026', ostalo: [glava, davek(3), davek(-3), davek(1.5)] })), 1.5);
 });
 
+test('popravek tujega davka v mesečnem in letnem izpisku šteje enkrat, v poljubnem vrstnem redu', () => {
+  const glava = 'Withholding Tax,Header,Currency,Date,Description,Amount,Code';
+  const davek = (z) => `Withholding Tax,Data,EUR,2025-03-10,BBB(US00000000B2) Cash Dividend EUR 1 per Share - US Tax,${z},`;
+  const izplacilo = ['Dividends,Header,Currency,Date,Description,Amount', 'Dividends,Data,EUR,2025-03-10,BBB(US00000000B2) Cash Dividend EUR 1 per Share (Ordinary Dividend),10'];
+  const tuji = (...b) => racun({ ...prazno(), izpiski: beri(...b) }).dividende[0].tuji;
+  const september = (...z) => izpisek({ od: 'September 1, 2025', do: 'September 30, 2025', ostalo: [glava, ...z.map(davek)] });
+  const leto = (...z) => izpisek({ ostalo: [...izplacilo, glava, ...z.map(davek)] });
+  // Marca zaračunanih 3 evre IBKR septembra vrne in zaračuna 1,5.
+  blizu(tuji(september(3, -1.5), leto(-3, 3, -1.5)), 1.5);
+  blizu(tuji(leto(-3, 3, -1.5), september(3, -1.5)), 1.5);
+  // Davek je zaračunan šele septembra, zato ima letni izpisek enako knjižb kot mesečni.
+  blizu(tuji(september(-3), leto(-3)), 3);
+  blizu(tuji(leto(-3), september(-3)), 3);
+  // Obdobji se prekrivata samo deloma: popravek iz leta 2026 je nova knjižba, popravek iz leta 2025 pa ista.
+  const cezLeto = (...z) => izpisek({ od: 'July 1, 2025', do: 'June 30, 2026', ostalo: [glava, ...z.map(davek)] });
+  blizu(tuji(leto(-3), cezLeto(3, -3, 1)), 2);
+  blizu(tuji(leto(-3, 3, -1.5), cezLeto(3, -1.5)), 1.5);
+});
+
 test('XML: posebni znaki, brez ISIN ni elementa, prazna polja izpuščena', () => {
   const k = racun(rocno([posel('nakup', '2025-01-06', 1.5, 10, { oznaka: 'DOLGA OZNAKA', isin: '', ime: 'A & B <d.d.>' }), posel('prodaja', '2026-02-06', 1.5, 12, { oznaka: 'DOLGA OZNAKA', isin: '', ime: 'A & B <d.d.>' })]));
   const x = kdvpXml({ leto: 2026, listi: popisniListi(k, 2026), zavezanec: { davcna: '12345678', ime: 'Vzorec' } });
