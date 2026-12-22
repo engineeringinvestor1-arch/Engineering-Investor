@@ -2,10 +2,11 @@
  * Branje izpiska Interactive Brokers: Activity Statement, jezik English, oblika CSV. Ena datoteka ima lahko več
  * izpiskov zaporedoma. Vrstice se prepoznajo po začetku, stolpci po imenu iz zadnje glave, ker jih IBKR premika.
  *
- * Iz izpiska se vzame samo, kar račun potrebuje. Ime, naslov in cela številka računa se ne shranijo.
+ * Iz izpiska se vzame samo, kar račun potrebuje. Ime, naslov in cela številka računa se ne shranijo. Datoteko je pred
+ * uvozom mogoče urediti v Beležnici ali Excelu in osebne vrstice izbrisati (avtor, 22. 12. 2026).
  */
 
-import { polja, stevilo, vrstice } from './csv.js';
+import { brezOvojaExcela, polja, stevilo, vrstice } from './csv.js';
 import { jeDatum } from './datumi.js';
 
 const MESECI = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -40,8 +41,11 @@ function papirIzOpisa(opis) {
 
 const delnicaAliSklad = (vrsta = '') => vrsta.startsWith('Stocks') || vrsta.startsWith('Mutual Funds');
 
+// V teh razdelkih se stolpci berejo po imenu, zato brez svoje glave niso uporabni.
+const Z_GLAVO = new Set(['Trades', 'Dividends', 'Payment In Lieu Of Dividends', 'Withholding Tax', 'Financial Instrument Information', 'Open Positions', 'Corporate Actions']);
+
 const prazen = () => ({
-  od: null, do: null, racun: '', vzorec: false, valuta: 'EUR', gotovina: null, obresti: 0,
+  od: null, do: null, racun: '', vzorec: false, valuta: '', gotovina: null, obresti: 0,
   posli: [], dividende: [], papirji: [], stanja: [], dogodki: [], drugi: {},
 });
 
@@ -64,19 +68,24 @@ function posel(st) {
  * Vrne { izpiski, napaka }. Napaka je besedilo za uporabnika, kadar datoteka ni pravi izpisek.
  */
 export function preberiIzpiske(besedilo) {
-  // Excel v slovenskih nastavitvah CSV shrani s podpičji in spremeni datume, zato takšna datoteka ni uporabna.
-  if (/^\uFEFF?Statement;/.test(besedilo)) return { izpiski: [], napaka: 'Datoteka je bila shranjena iz Excela. Prenesi jo znova iz IBKR in je pred uvozom ne odpiraj.' };
+  const zavrni = (napaka) => ({ izpiski: [], napaka });
+  // Ob razdelitvi v stolpce Excel iz cene 28.1 naredi datum, izvirnih števil pa ni več mogoče obnoviti.
+  if (/^[A-Z][A-Za-z /&]+;(Header|Data);/m.test(besedilo)) return zavrni('Vrstice so v Excelu razdeljene v stolpce, zato so nekatera števila spremenjena v datume. Izpisek prenesi znova in vrstice samo izbriši, besedila pa ne razdeli.');
   const izpiski = [];
   let iz = null;
   let glava = [];
 
-  for (const vrstica of vrstice(besedilo)) {
+  for (const [n, vrstica] of brezOvojaExcela(vrstice(besedilo)).entries()) {
     if (!vrstica.includes(',')) continue;
     const p = polja(vrstica);
     const [razdelek, vrsta] = p;
     if (razdelek === 'Statement' && vrsta === 'Header') { iz = prazen(); izpiski.push(iz); }
     if (vrsta === 'Header') { glava = p; continue; }
+    // Če je prva vrstica izbrisana, se izpisek začne z obdobjem.
+    if (razdelek === 'Statement' && p[2] === 'Period' && (!iz || iz.od)) { iz = prazen(); izpiski.push(iz); }
     if (!iz || vrsta !== 'Data') continue;
+    if (Z_GLAVO.has(razdelek) && glava[0] !== razdelek) return zavrni(`Manjka vrstica z imeni stolpcev, ki se začne z ${razdelek},Header. Izpisek prenesi znova in te vrstice ne izbriši.`);
+    const spremenjena = () => zavrni(`Ni mogoče prebrati polja datum ali znesek (vrstica ${n + 1}). Verjetno ga je spremenil Excel. Izpisek prenesi znova in vrstice samo izbriši.`);
     const st = (ime, sicer = -1) => { const i = glava.indexOf(ime); return p[i >= 0 ? i : sicer] ?? ''; };
     const vsota = (p[2] ?? '').startsWith('Total');
 
@@ -94,6 +103,7 @@ export function preberiIzpiske(besedilo) {
         break;
       case 'Trades':
         if (p[2] !== 'Order') break;
+        if (st('Date/Time') && !datumInUra(st('Date/Time')).datum) return spremenjena();
         if (delnicaAliSklad(p[3])) iz.posli.push(posel(st));
         else if (!p[3].startsWith('Forex')) iz.drugi[p[3]] = (iz.drugi[p[3]] ?? 0) + 1;
         break;
@@ -105,7 +115,8 @@ export function preberiIzpiske(besedilo) {
         const papir = papirIzOpisa(st('Description', 4));
         const { datum } = datumInUra(st('Date', 3));
         const znesek = stevilo(st('Amount', 5));
-        if (papir.oznaka && datum && Number.isFinite(znesek) && znesek !== 0) {
+        if (papir.oznaka && (!datum || !Number.isFinite(znesek))) return spremenjena();
+        if (papir.oznaka && znesek !== 0) {
           iz.dividende.push({ davek: razdelek === 'Withholding Tax', valuta: p[2], datum, ...papir, znesek });
         }
         break;
@@ -136,7 +147,10 @@ export function preberiIzpiske(besedilo) {
     }
   }
 
+  if (!izpiski.length && [...Z_GLAVO].some((r) => besedilo.includes(`${r},Data,`))) return zavrni('Manjka vrstica z obdobjem izpiska. Vrstic, ki se začnejo s Statement, ne izbriši.');
   if (!izpiski.length) return { izpiski, napaka: 'To ni izpisek IBKR. Potrebna je datoteka Activity Statement v jeziku English in obliki CSV.' };
-  if (izpiski.some((x) => !x.od || !x.do)) return { izpiski: [], napaka: 'Obdobja izpiska ni mogoče prebrati. Izpisek mora biti v jeziku English.' };
+  if (izpiski.some((x) => !x.od || !x.do)) return { izpiski: [], napaka: 'Obdobja izpiska ni mogoče prebrati. Izpisek mora biti v jeziku English, vrstice Statement pa morajo ostati v datoteki.' };
+  // Brez osnovne valute se ne ve, v čem je gotovina.
+  for (const x of izpiski) if (!x.valuta) x.gotovina = null;
   return { izpiski, napaka: null };
 }

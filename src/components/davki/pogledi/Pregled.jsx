@@ -11,7 +11,7 @@ export const Znesek = ({ x }) => <span className={barva(x)}>{eurZnak(x)}</span>;
 // Gotovina iz zadnjih izpiskov, če so računi v isti valuti.
 function gotovina(izpiski) {
   const zadnji = izpiski.reduce((d, iz) => (iz.do > d ? iz.do : d), '');
-  const racuni = [...new Map(izpiski.filter((iz) => iz.do === zadnji && iz.gotovina != null).map((iz) => [iz.racun, iz])).values()];
+  const racuni = [...new Map(izpiski.filter((iz) => iz.do === zadnji && iz.gotovina != null).map((iz) => [iz.racun || JSON.stringify(iz.stanja), iz])).values()];
   if (!racuni.length || new Set(racuni.map((r) => r.valuta)).size > 1) return '';
   return ` Gotovina pri IBKR: ${znesek(racuni.reduce((v, r) => v + r.gotovina, 0))} ${racuni[0].valuta}.`;
 }

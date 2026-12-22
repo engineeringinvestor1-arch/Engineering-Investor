@@ -21,7 +21,7 @@ export function neujemanja(knjiga, izpiski) {
   const zadnji = zadnjiDanIzpiskov(izpiski);
   if (!zadnji) return [];
   const poRacunih = new Map();
-  izpiski.forEach((iz, n) => { if (iz.do === zadnji) poRacunih.set(iz.racun, { iz, n }); });
+  izpiski.forEach((iz, n) => { if (iz.do === zadnji) poRacunih.set(iz.racun || JSON.stringify(iz.stanja), { iz, n }); });
   const priIbkr = new Map();
   for (const { iz, n } of poRacunih.values()) {
     for (const s of iz.stanja) {
@@ -61,7 +61,7 @@ export function preverbe(knjiga, stanje, leto) {
   const napacni = knjiga.posli.filter((p) => p.napaka);
   const podvojenih = knjiga.posli.filter((p) => p.podvojen).length;
   dodaj('branje', 'Branje poslov',
-    napacni.length && `Napačno prebranih vrstic: ${napacni.length} (prva: ${napacni[0].oznaka || 'brez oznake'}${napacni[0].datum ? `, ${slDatum(napacni[0].datum)}` : ''}). Izpisek prenesi znova v obliki CSV in ga ne odpiraj v Excelu.`,
+    napacni.length && `Napačno prebranih vrstic: ${napacni.length} (prva: ${napacni[0].oznaka || 'brez oznake'}${napacni[0].datum ? `, ${slDatum(napacni[0].datum)}` : ''}). Izpisek prenesi znova v obliki CSV. Pri urejanju v Excelu vrstice samo izbriši, besedila ne razdeli v stolpce.`,
     `Prebranih poslov: ${veljavni.length}${podvojenih ? `, podvojeni preskočeni: ${podvojenih}` : ''}.`);
 
   // 3. Pokritje prodaj

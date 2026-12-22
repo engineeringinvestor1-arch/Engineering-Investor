@@ -50,7 +50,7 @@ export default function Pravila() {
       </Card>
       <Card>
         <SectionHeader title="Zasebnost" />
-        <p className="dv-besedilo">Izpiski se berejo v brskalniku. Stran jih ne pošlje nikamor in ji brskalnik povezave z drugimi strežniki za podatke tudi prepove. Iz izpiska se shranijo posli, dividende, papirji, stanje in zadnje štiri številke računa. Ime, naslov in cela številka računa se ne shranijo.</p>
+        <p className="dv-besedilo">Izpiski se berejo v brskalniku. Stran jih ne pošlje nikamor in ji brskalnik povezave z drugimi strežniki za podatke tudi prepove. Iz izpiska se shranijo posli, dividende, papirji, stanje in zadnje štiri številke računa. Ime, naslov in cela številka računa se ne shranijo. Če želiš, jih lahko pred uvozom izbrišeš že iz datoteke, postopek je v zavihku Podatki.</p>
       </Card>
     </>
   );

@@ -11,6 +11,7 @@ import './davki.css';
 import { Button, Card, Notice, PageHeader } from '../sledilnik/ui.jsx';
 import { Okna } from './okna.jsx';
 import { danes as danasnji } from './oblike.js';
+import { izBajtov } from './racun/csv.js';
 import { letoOd } from './racun/datumi.js';
 import { preberiIzpiske } from './racun/ibkr.js';
 import { izracunaj } from './racun/izracunaj.js';
@@ -35,6 +36,17 @@ const POGLEDI = [
 ];
 const izNaslova = () => POGLEDI.find((p) => `#${p.id}` === window.location.hash) ?? POGLEDI[0];
 const OBVESTILO_MS = 6000;
+
+async function preberiDatoteko(d) {
+  let besedilo;
+  try {
+    besedilo = izBajtov(new Uint8Array(await d.arrayBuffer()));
+  } catch {
+    return { izpiski: [], napaka: 'Datoteke ni mogoče odpreti. Če je odprta v Excelu, jo tam zapri in poskusi znova.' };
+  }
+  if (besedilo === null) return { izpiski: [], napaka: 'To je zvezek Excel. V Excelu izberi Shrani kot in vrsto CSV (razmejeno z vejico).' };
+  return preberiIzpiske(besedilo);
+}
 
 // Izbrana tema je skupna z ostalimi stranmi Engineering Investor (ključ theme).
 function Tema() {
@@ -135,7 +147,7 @@ export default function Davki() {
     odpri: setOkno,
     sporoci: (besedilo) => setObvestilo({ besedilo }),
     async uvoziIzpiske(datoteke) {
-      const izidi = await Promise.all(datoteke.map(async (d) => ({ ime: d.name, ...preberiIzpiske(await d.text()) })));
+      const izidi = await Promise.all(datoteke.map(async (d) => ({ ime: d.name, ...await preberiDatoteko(d) })));
       // Napaka ostane na zaslonu, dokler je ne zapreš: manjkajoč izpisek spremeni davek.
       setNapakeUvoza(izidi.filter((x) => x.napaka).map((x) => `${x.ime}: ${x.napaka}`));
       const novi = izidi.flatMap((x) => x.izpiski);

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { brezTecajev, dan, dodajLeta, iso, jeDatum, rokOddaje, slDatum } from './datumi.js';
-import { polja, stevilo } from './csv.js';
+import { izBajtov, polja, stevilo } from './csv.js';
 import { izracunaj } from './izracunaj.js';
 import { preberiIzpiske } from './ibkr.js';
 import { stopnja } from './fifo.js';
@@ -363,4 +363,67 @@ test('dodajanje izpiskov: novejši Year to Date zamenja starega, isti ali krajš
   // Če starejši izpisek pozna posel, ki ga novi nima, ostaneta oba.
   const brez = beri(izpisek({ posli: [['AAA', '2025-10-03, 10:00:00', 1, 20]] }));
   assert.equal(dodajIzpiske(a, brez).izpiski.length, 2);
+});
+
+// Kot shrani Excel v slovenskih nastavitvah (preizkušeno v Excelu 16): vsaka vrstica je v eni celici, vrstica z narekovaji
+// dobi še zunanje, podpičje v kodi pa naredi nov stolpec.
+const izExcela = (besedilo) => besedilo.split('\n').map((v) => {
+  const celice = v.split(';').map((c) => (c.includes('"') ? `"${c.replaceAll('"', '""')}"` : c));
+  return celice.length > 1 ? celice.join(';') : `${celice[0]}${celice[0].startsWith('"') ? '' : ';'}`;
+}).join('\r\n');
+const brezOsebnih = (besedilo) => besedilo.split('\n').filter((v) => !v.startsWith('Account Information') || v.includes('Base Currency')).join('\n');
+const DIVIDENDE = ['Dividends,Header,Currency,Date,Description,Amount', 'Dividends,Data,USD,2025-03-01,BBB(US00000000B2) Cash Dividend USD 1 per Share (Ordinary Dividend),10'];
+
+test('izpisek brez osebnih vrstic, shranjen v Beležnici ali Excelu, da iste posle in dividende', () => {
+  const cel = izpisek({ posli: [['AAA', '2025-02-03, 10:00:00', '1,000', 28.1, 'O;P'], ['BBB', '2025-02-04, 11:00:00', 5, 182.75, 'O', 'USD']], ostalo: DIVIDENDE });
+  // Tisočice v pomočniku ne znajo množiti, zato je znesek vpisan.
+  const pravi = cel.replace(',NaN,', ',-28100,');
+  const [a] = beri(pravi);
+  assert.equal(a.posli[0].kolicina, 1000);
+  assert.equal(a.posli[0].koda, 'O;P');
+  for (const b of [brezOsebnih(pravi), izExcela(brezOsebnih(pravi)), brezOsebnih(pravi).split('\n').slice(1).join('\n')]) {
+    const r = preberiIzpiske(b);
+    assert.equal(r.napaka, null);
+    assert.deepEqual(r.izpiski[0], { ...a, racun: '' });
+  }
+});
+
+test('izpisek brez osnovne valute nima gotovine, ker valute ni mogoče uganiti', () => {
+  const denar = ['Cash Report,Header,Currency Summary,Currency,Total,Securities,Futures,', 'Cash Report,Data,Ending Cash,Base Currency Summary,250,250,0,'];
+  assert.equal(beri(izpisek({ ostalo: denar }))[0].gotovina, 250);
+  const brez = izpisek({ ostalo: denar }).split('\n').filter((v) => !v.startsWith('Account Information')).join('\n');
+  assert.equal(beri(brez)[0].gotovina, null);
+});
+
+test('spremenjena datoteka je zavrnjena in pove razlog, nič ne izpade potihem', () => {
+  const cel = izpisek({ posli: [['AAA', '2025-02-03, 10:00:00', 10, 20]], ostalo: DIVIDENDE });
+  const napaka = (b) => { const r = preberiIzpiske(b); assert.equal(r.izpiski.length, 0); return r.napaka; };
+  // Razdeljeno v stolpce: Excel iz cene 28.1 naredi datum.
+  assert.match(napaka(cel.replaceAll(',', ';')), /stolpce/);
+  assert.match(napaka(cel.split('\n').slice(3).join('\n').replaceAll(',', ';')), /stolpce/);
+  assert.match(napaka(cel.replace('USD,2025-03-01', 'USD,3/1/2025')), /datum ali znesek \(vrstica 12\)/);
+  assert.match(napaka(cel.replace('2025-02-03, 10:00:00', '3. 02. 2025 10:00')), /datum ali znesek \(vrstica 7\)/);
+  assert.match(napaka(cel.split('\n').filter((v) => !v.startsWith('Statement')).join('\n')), /Statement/);
+  assert.match(napaka(cel.split('\n').filter((v) => !v.startsWith('Trades,Header')).join('\n')), /Trades,Header/);
+});
+
+test('datoteka: UTF-8, zapis Windows in Unicode iz Beležnice; zvezek Excel ni besedilo', () => {
+  assert.equal(izBajtov(new TextEncoder().encode('\uFEFFdružba')), 'družba');
+  assert.equal(izBajtov(Uint8Array.from([0x64, 0x72, 0x75, 0x9e, 0x62, 0x61])), 'družba');
+  assert.equal(izBajtov(Uint8Array.from([0xff, 0xfe, 0x7e, 0x01])), 'ž');
+  assert.equal(izBajtov(Uint8Array.from([0x50, 0x4b, 3, 4])), null);
+});
+
+test('izpiska brez številke računa: isti se ne podvoji, različna računa ostaneta oba', () => {
+  const stanja = (oznaka, n) => ['Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code', `Open Positions,Data,Summary,Stocks,EUR,${oznaka},${n},1,1,1,20,1,0,`];
+  const cel = izpisek({ posli: [['AAA', '2025-02-03, 10:00:00', 10, 20]], ostalo: stanja('AAA', 10) });
+  const a = beri(brezOsebnih(cel));
+  assert.equal(dodajIzpiske(a, beri(brezOsebnih(cel))).izpiski.length, 1);
+  assert.equal(dodajIzpiske(beri(cel), a).izpiski.length, 1);
+  const drugi = beri(brezOsebnih(izpisek({ ostalo: stanja('BBB', 5) })));
+  const oba = dodajIzpiske(a, drugi).izpiski;
+  assert.equal(oba.length, 2);
+  const stanje = { ...prazno(), izpiski: oba, rocni: [] };
+  // Stanji obeh računov se seštejeta: pri BBB manjka posel, AAA se ujema.
+  assert.match(preverbe(racun(stanje), stanje, 2025).find((x) => x.id === 'stanje').opis, /BBB/);
 });

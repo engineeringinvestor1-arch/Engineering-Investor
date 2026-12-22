@@ -83,9 +83,12 @@ export function izKopije(zapis) {
 
 const odtis = (iz) => [...iz.posli.map((t) => `T|${t.oznaka}|${t.datum}|${t.ura}|${t.kolicina}`), ...iz.dividende.map((d) => `D|${d.davek}|${d.oznaka}|${d.datum}|${d.znesek}`)];
 
+// Številka računa je lahko pred uvozom izbrisana. Takrat o istem računu ob istem zadnjem dnevu odloči stanje papirjev.
+const istiRacun = (a, b) => (a.racun && b.racun ? a.racun === b.racun : a.do !== b.do || JSON.stringify(a.stanja) === JSON.stringify(b.stanja));
+
 // Izpisek a pove vse, kar pove b: isti račun, daljše ali enako obdobje in vsi njegovi posli in dividende.
 function vsebuje(a, b) {
-  if (a.racun !== b.racun || a.od > b.od || a.do < b.do) return false;
+  if (!istiRacun(a, b) || a.od > b.od || a.do < b.do) return false;
   const vA = new Set(odtis(a));
   return odtis(b).every((x) => vA.has(x));
 }
