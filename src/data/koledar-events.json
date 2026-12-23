@@ -1182,6 +1182,36 @@
       "name": "Visa",
       "estimated": true,
       "estimateSource": "Yahoo Finance"
+    },
+    {
+      "id": "msft-q2-27",
+      "date": "2027-01-27",
+      "ticker": "MSFT",
+      "name": "Microsoft",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 2,
+      "year": 2027
+    },
+    {
+      "id": "meta-q4-26",
+      "date": "2027-01-27",
+      "ticker": "META",
+      "name": "Meta Platforms",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
+    },
+    {
+      "id": "tsla-q4-26",
+      "date": "2027-01-27",
+      "ticker": "TSLA",
+      "name": "Tesla",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
     }
   ]
 }
