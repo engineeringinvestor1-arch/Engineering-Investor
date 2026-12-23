@@ -107,7 +107,7 @@ export const VODNIKI = [
       },
     ],
     napaka: 'Kopija ostane samo na telefonu. Če se telefon izgubi, je izgubljena tudi kopija.',
-    dobro: ['V kopiji so vnosi, računi, kategorije, proračun, cilji, redni stroški, seznam želja in slike računov. Teme in jezika v njej ni, izbereš ju znova v Nastavitvah.'],
+    dobro: ['V kopiji so vnosi, računi, kategorije, proračun, cilji, redni stroški, seznam želja in slike računov. Teme, jezika in gesla v njej ni: temo in jezik znova izbereš v Nastavitvah, geslo pa vpišeš ob prvem odprtju.'],
     sorodni: ['selitev'],
     akcija: { cilj: 'kopija', gumb: 'Shrani kopijo zdaj' },
   },
@@ -139,7 +139,7 @@ export const VODNIKI = [
         naslov: 'Na novem telefonu',
         koraki: [
           {
-            besedilo: 'V brskalniku odpri engineering-investor.com/aplikacija/ in v meniju brskalnika izberi namestitev ali dodajanje na domači zaslon. Nato aplikacijo odpri z njeno ikono.',
+            besedilo: 'V brskalniku odpri engineering-investor.com/aplikacija/ in v meniju brskalnika izberi namestitev ali dodajanje na domači zaslon. Nato aplikacijo odpri z njeno ikono in vpiši geslo, ki ga že uporabljaš.',
             opomba: 'Na iPhonu kopijo uvozi šele v aplikaciji, odprti z ikono. Podatki v Safariju so ločeni od njenih.',
           },
           {

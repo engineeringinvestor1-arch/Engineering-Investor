@@ -15,6 +15,7 @@ import { nastaviJezik } from './jezik.js';
 // Preizkusi angleške različice (prevodi, jezik.js, nasveti) tečejo s temi, da seznam v package.json ostane, kot je.
 import './jezik.test.js';
 import './vodniki.test.js';
+import './vrata.test.js';
 import { fmtDanMesec, fmtDate, fmtEur, kratekMesec, oznakaVrsteRacuna, prevediPrivzeta } from './store.js';
 
 const tx = (over) => ({ id: 't', type: 'expense', date: '2026-10-03', amount: 23.4, accountId: 'trr', categoryId: 'hrana', payee: 'Hofer', ...over });
@@ -678,8 +679,8 @@ test('prava aplikacija ostane brez prototipa, prototip je na svoji strani brez n
   const beri = (pot) => readFileSync(new URL(pot, import.meta.url), 'utf8');
   const prava = beri('../../pages/aplikacija/index.astro');
   const prototip = beri('../../pages/aplikacija/prototip.astro');
-  assert.ok(prava.includes('<MoneyTracker client:only="react" />'), 'prava aplikacija dela na pravih podatkih');
-  assert.ok(prototip.includes('<MoneyTracker client:only="react" prototip />'));
+  assert.ok(prava.includes('<Vrata client:only="react" />'), 'prava aplikacija dela na pravih podatkih');
+  assert.ok(prototip.includes('<Vrata client:only="react" prototip />'));
   assert.ok(!prototip.includes('rel="manifest"') && !prototip.includes('serviceWorker.register'), 'prototip ni za namestitev in ne posega v delo brez povezave');
   assert.ok(prototip.includes('noindex'));
 });

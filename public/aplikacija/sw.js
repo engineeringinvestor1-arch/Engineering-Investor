@@ -6,7 +6,7 @@
 // - Datoteke /_astro/ imajo v imenu zgoščeno oznako in se ne spreminjajo: najprej shranjena kopija.
 // Ob novi različici aplikacije se številka v CACHE poveča in stare kopije se izbrišejo.
 
-const CACHE = 'sledilnik-23';
+const CACHE = 'sledilnik-24';
 const OBMOCJE = '/aplikacija/';
 const STALNE = [OBMOCJE, `${OBMOCJE}manifest.webmanifest`, `${OBMOCJE}manifest-en.webmanifest`, `${OBMOCJE}ikona-v2-192.png`, `${OBMOCJE}ikona-v2-512.png`];
 
@@ -20,9 +20,30 @@ self.addEventListener('install', (event) => {
     // Datoteke so v src, href ali v atributih otoka React (component-url, renderer-url).
     const datoteke = [...new Set([...html.matchAll(/["'(](\/_astro\/[^"')\s]+)/g)].map((m) => m[1]))];
     await shramba.addAll(datoteke);
+    await shraniPovezane(shramba, datoteke);
     await self.skipWaiting();
   })());
 });
+
+// Datoteke, ki jih naložijo druge datoteke. Aplikacija je za geslom in se naloži šele po vpisu (23. 12. 2026), zato je
+// v strani ni; brez tega bi po posodobitvi brez povezave ostala samo vrata. Manjkajoča datoteka namestitve ne ustavi.
+async function shraniPovezane(shramba, zacetne) {
+  const videne = new Set(zacetne);
+  let vrsta = [...zacetne];
+  while (vrsta.length) {
+    const nove = new Set();
+    for (const pot of vrsta) {
+      if (!pot.endsWith('.js')) continue;
+      const koda = await (await shramba.match(pot))?.text();
+      for (const [, ime] of (koda ?? '').matchAll(/["'`](?:\.\/|\/?_astro\/)([\w.-]+\.(?:js|css))["'`]/g)) {
+        const povezana = `/_astro/${ime}`;
+        if (!videne.has(povezana)) { videne.add(povezana); nove.add(povezana); }
+      }
+    }
+    vrsta = [...nove];
+    await Promise.all(vrsta.map((pot) => shramba.add(pot).catch(() => {})));
+  }
+}
 
 // Stran po prvem odprtju sporoči vse datoteke /_astro/, ki jih je naložila, tudi tiste, ki jih React
 // naloži sproti in jih v strani ni. Brez tega bi aplikacija brez povezave delovala šele po drugem odprtju.
@@ -64,7 +85,8 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith(OBMOCJE)) {
     event.respondWith((async () => {
-      const shranjeno = await caches.match(zahteva);
+      // ignoreVary: datoteka je ista ne glede na glave zahteve; s strežnikom, ki pošlje Vary: Origin, je sicer ne najde.
+      const shranjeno = await caches.match(zahteva, { ignoreVary: true });
       if (shranjeno) return shranjeno;
       const odgovor = await fetch(zahteva);
       if (odgovor.ok) (await caches.open(CACHE)).put(zahteva, odgovor.clone());

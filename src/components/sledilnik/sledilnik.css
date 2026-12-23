@@ -647,3 +647,9 @@ button.sl-row[aria-expanded] { transition: background 0.12s; }
 .sl-vod-vrednost { color: var(--sl-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sl-vod [data-ton='slabo'] { color: var(--sl-bad); }
 .sl-vod [data-ton='dobro'] { color: var(--sl-in); }
+
+/* ---------- geslo pred aplikacijo (avtor, 23. 12. 2026) ---------- */
+
+.sl-vrata { max-width: 400px; margin: 0 auto; padding: 18vh 1.1rem 2rem; }
+.sl-vrata .sl-brand { padding: 0 0 1.25rem; }
+.sl-vrata .sl-brand-name { margin: 0; font-size: 1.15rem; color: var(--sl-ink); }

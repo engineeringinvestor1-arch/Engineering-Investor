@@ -2,7 +2,7 @@
  * Navodila za preizkuševalce, zaklenjena s kodo (avtor, 14. 12. 2026: "dostopno na spletni strani eng investorja
  * ampak samo z neko kodo ki bi jim jo dal"). Besedilo je šifrirano (PBKDF2 in AES-GCM), zato ga brez kode ni
  * mogoče prebrati niti iz javne kode strani. Koda ni zapisana nikjer v repozitoriju: avtor jo da preizkuševalcem.
- * To zaklene navodila; aplikacija sama je na /aplikacija/ dostopna vsakomur, ki ima povezavo.
+ * Ista koda od 23. 12. 2026 odpre tudi aplikacijo na /aplikacija/ (vrata.js).
  *
  * Zaklepa scripts/aplikacija/navodila.mjs (ob spremembi besedila), odklepa stran aplikacija/preizkus.
  */

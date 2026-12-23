@@ -8,7 +8,8 @@
 // (src/components/sledilnik/jezik.js, avtor 21. 12. 2026): nov uporabnik dobi angleščino, kdor že ima podatke,
 // ostane pri slovenščini; jezik se zamenja v Nastavitvah. Angleško ime je Finance Tracker (manifest-en).
 import '../../styles/global.css';
-import MoneyTracker from '../../components/sledilnik/MoneyTracker.jsx';
+// Pred aplikacijo je geslo (avtor, 23. 12. 2026), glej src/components/sledilnik/vrata.js.
+import Vrata from '../../components/sledilnik/Vrata.jsx';
 ---
 
 <!doctype html>
@@ -59,7 +60,7 @@ import MoneyTracker from '../../components/sledilnik/MoneyTracker.jsx';
     </script>
   </head>
   <body>
-    <MoneyTracker client:only="react" />
+    <Vrata client:only="react" />
     {import.meta.env.PROD && (
       <script is:inline>
         if ('serviceWorker' in navigator) {

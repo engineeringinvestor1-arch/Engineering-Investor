@@ -4,7 +4,7 @@
 // /aplikacija/, a z nasveti in na kopiji podatkov (ključ ei-tracker-prototip v store.js); prava aplikacija in njeni
 // vnosi ostanejo nedotaknjeni. Ni za namestitev (brez manifesta) in ne registrira dela brez povezave.
 import '../../styles/global.css';
-import MoneyTracker from '../../components/sledilnik/MoneyTracker.jsx';
+import Vrata from '../../components/sledilnik/Vrata.jsx';
 ---
 
 <!doctype html>
@@ -37,6 +37,6 @@ import MoneyTracker from '../../components/sledilnik/MoneyTracker.jsx';
     </script>
   </head>
   <body>
-    <MoneyTracker client:only="react" prototip />
+    <Vrata client:only="react" prototip />
   </body>
 </html>

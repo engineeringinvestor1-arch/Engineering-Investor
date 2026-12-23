@@ -34,6 +34,14 @@ export const EN = {
   'Seznam želja': 'Wishlist',
   'Vpogledi': 'Insights',
   'Vodniki': 'Guides',
+
+  // Vrata.jsx
+  'Geslo': 'Password',
+  'Vpišeš ga enkrat, ta naprava si ga zapomni. Vnosi v aplikaciji ostanejo, kot so.': 'You only enter it once; this device will remember it. Your entries in the app stay as they are.',
+  'Geslo ni pravo. Preveri ga in poskusi znova.': 'That password isn’t right. Check it and try again.',
+  'Odpiram …': 'Opening…',
+  'Odpri aplikacijo': 'Open the app',
+
   'Nastavitve': 'Settings',
   'Slik računov ni bilo mogoče dodati v kopijo. Kopija vsebuje vse vnose brez slik.': 'Receipt photos couldn’t be added to the backup. The backup contains all entries without photos.',
   'Zadnja varnostna kopija: {datum}.': 'Last backup: {datum}.',
