@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { napakeStrani, razlicica, tuje } from './objavi.mjs';
+import { izidObjave, napakeStrani, razlicica, tuje } from './objavi.mjs';
 
 const VREDU = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'"><meta name="robots" content="noindex, nofollow"><astro-island component-url="/_astro/Vrata.abc.js">`;
 
@@ -20,4 +20,13 @@ test('stran mora ostati skrita in zaprta za druge strežnike', () => {
 test('različica strani je ime zgrajene datoteke', () => {
   assert.equal(razlicica(VREDU), '/_astro/Vrata.abc.js');
   assert.equal(razlicica(''), null);
+});
+
+test('konec objave pove GitHub za poslani commit', () => {
+  const zagon = (status, conclusion, path = '.github/workflows/deploy.yml') => ({ path, status, conclusion });
+  assert.equal(izidObjave([]), 'caka');
+  assert.equal(izidObjave([zagon('in_progress', null)]), 'caka');
+  assert.equal(izidObjave([zagon('completed', 'success', '.github/workflows/update-koledar.yml')]), 'caka');
+  assert.equal(izidObjave([zagon('completed', 'success')]), 'uspela');
+  assert.equal(izidObjave([zagon('completed', 'cancelled')]), 'ni uspela');
 });

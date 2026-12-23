@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 
 const VEJA = 'davki/furs';
 const STRAN = 'https://engineering-investor.com';
+const ZAGONI = 'https://api.github.com/repos/engineeringinvestor1-arch/Engineering-Investor/actions/runs';
 const SOAVTOR = 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>';
 const NASE = /^(src\/components\/davki\/|src\/pages\/davki\/|public\/davki\/|scripts\/davki\/|astro\.config\.mjs$|package\.json$)/;
 
@@ -29,7 +30,7 @@ export function napakeStrani(html, zemljevid) {
   ].filter(Boolean);
 }
 
-// Ime zgrajene datoteke z izdelkom. Spremeni se ob vsaki spremembi kode, zato pove, katera različica je živa.
+// Ime zgrajene datoteke z izdelkom.
 export const razlicica = (html) => html.match(/component-url="([^"]+)"/)?.[1] ?? null;
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
@@ -47,13 +48,22 @@ const preveri = (izidi) => {
   }
 };
 
-async function pocakajNaStran(pricakovana) {
+// Izid objave iz seznama zagonov GitHub Actions za poslani commit. Oznaka datoteke z izdelkom za to ni primerna: na
+// GitHubu je drugačna kot v gradnji na tem računalniku (23. 12. 2026), zato je skripta čakala na nekaj, česar ni.
+export function izidObjave(zagoni) {
+  const z = zagoni.find((x) => x.path === '.github/workflows/deploy.yml');
+  if (z?.status !== 'completed') return 'caka';
+  return z.conclusion === 'success' ? 'uspela' : 'ni uspela';
+}
+
+async function pocakajNaObjavo(sha) {
   for (let i = 0; i < 40; i++) {
-    const html = await fetch(`${STRAN}/davki/?${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
-    if (razlicica(html) === pricakovana) return true;
+    const zagoni = await fetch(`${ZAGONI}?head_sha=${sha}`).then((r) => (r.ok ? r.json() : null)).then((r) => r?.workflow_runs ?? []).catch(() => []);
+    const izid = izidObjave(zagoni);
+    if (izid !== 'caka') return izid;
     await new Promise((r) => { setTimeout(r, 15_000); });
   }
-  return false;
+  return 'caka';
 }
 
 async function glavno() {
@@ -94,7 +104,11 @@ async function glavno() {
 
   // 4. Objava. Če je medtem kdo drug objavil, Git potisk zavrne in ukaz se požene znova.
   if (spawnSync('git', ['push', 'origin', 'HEAD:main'], { stdio: 'inherit' }).status) ustavi('Git je potisk zavrnil. Poženi znova.');
-  if (!await pocakajNaStran(razlicica(html))) ustavi('spremembe so na main, nova stran pa po desetih minutah še ni živa. Preveri GitHub Actions.');
+  const izid = await pocakajNaObjavo(git('rev-parse', 'HEAD'));
+  if (izid !== 'uspela') ustavi(izid === 'caka' ? 'spremembe so na main, objava pa po desetih minutah še ni končana. Preveri GitHub Actions.' : 'spremembe so na main, objava strani pa ni uspela. Preveri GitHub Actions.');
+  const ziva = await fetch(`${STRAN}/davki/?${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+  const zivoNarobe = napakeStrani(ziva, '');
+  if (zivoNarobe.length) ustavi(`živa stran: ${zivoNarobe.join(', ')}.`);
   console.log(`OBJAVLJENO: ${STRAN}/davki/`);
 }
 
