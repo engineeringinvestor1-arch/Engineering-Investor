@@ -5,6 +5,7 @@
  * Vgrajeni tečaji so v public/davki/tecaji.json ({ dnevi: [...], valute: { USD: [...] } }), dodatne naloži uporabnik.
  */
 
+import { polja, vrstice } from './csv.js';
 import { dan, iso, jeDatum, zadnjiDanTecajev } from './datumi.js';
 
 // Vgrajeni in dodani tečaji v eno tečajnico. Za isti dan velja vgrajeni.
@@ -97,4 +98,34 @@ export function preberiTecaje(besedilo) {
     if (glava?.[0] === 'Date') for (const v of ostale) glava.forEach((valuta, i) => { if (i > 0) dodaj(valuta, datumEcb(v[0]), v[i]); });
   }
   return izid;
+}
+
+/**
+ * Preprosta preglednica uporabnika, vrstica na tečaj: datum, valuta, enot valute za 1 EUR ("21. 12. 2026;USD;1,0707").
+ * Izid: { tecaji, napake: [številke vrstic] }. Tečaj je podlaga za davek, zato se nejasna vrstica ne ugiba: v zapisu
+ * s podpičji je lahko "18.234" osemnajst ali osemnajst tisoč.
+ */
+export function preberiPreglednicoTecajev(besedilo) {
+  const vse = vrstice(besedilo);
+  const locilo = ['\t', ';', ','].find((l) => vse.some((v) => v.includes(l))) ?? ';';
+  const tecaji = {};
+  const napake = [];
+  let prva = true;
+  vse.forEach((vrstica, i) => {
+    const p = polja(vrstica, locilo);
+    while (p.length && !p.at(-1)) p.pop();
+    if (!p.length) return;
+    const glava = prva && /^(datum|date)$/i.test(p[0]);
+    prva = false;
+    if (glava) return;
+    const [, d, m, l] = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})\.?$/.exec(p[0]) ?? [];
+    const datum = d ? `${l}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : p[0];
+    const valuta = (p[1] ?? '').toUpperCase();
+    const nejasen = locilo !== ',' && /^\d{1,3}\.\d{3}$/.test(p[2] ?? '');
+    const t = /^\d+([.,]\d+)?$/.test(p[2] ?? '') && !nejasen ? Number(p[2].replace(',', '.')) : 0;
+    const prej = tecaji[valuta]?.[datum];
+    if (p.length !== 3 || !jeDatum(datum) || !/^[A-Z]{3}$/.test(valuta) || !(t > 0) || (prej && prej !== t)) napake.push(i + 1);
+    else (tecaji[valuta] ??= {})[datum] = t;
+  });
+  return { tecaji, napake };
 }

@@ -1,32 +1,77 @@
+import { useState } from 'react';
 import { Button, Card, Notice, PageHeader, SectionHeader } from '../../sledilnik/ui.jsx';
 import { prenesi, prenesiExcel } from '../izvoz.js';
 import { cena, sklon } from '../oblike.js';
+import { izBajtov } from '../racun/csv.js';
 import { slDatum } from '../racun/datumi.js';
 import { jePrazno, kopija } from '../racun/shramba.js';
 import { brezTecaja } from '../racun/preverbe.js';
-import { potrebniTecaji, preberiTecaje, tecajnica, zadnjiDan } from '../racun/tecaji.js';
+import { potrebniTecaji, preberiPreglednicoTecajev, preberiTecaje, tecajnica, zadnjiDan } from '../racun/tecaji.js';
 import { IzpiskiPoLetih } from '../izpiski.jsx';
 import { GumbDatoteka, Ikona, Oznaka, Tabela } from '../skupno.jsx';
 
 const SEZNAM_BSI = 'https://www.bsi.si/_data/tecajnice/dtecbs-l.xml';
 
+// Datoteka tečajev v { tecaji } ali { napaka }.
+function izDatoteke(bajti) {
+  const besedilo = izBajtov(bajti);
+  if (besedilo === null) return { napaka: 'To je zvezek Excel. V Excelu izberi Shrani kot in vrsto CSV, nato naloži novo datoteko.' };
+  const seznam = preberiTecaje(besedilo);
+  if (Object.keys(seznam).length) return { tecaji: seznam };
+  const { tecaji, napake } = preberiPreglednicoTecajev(besedilo);
+  if (!Object.keys(tecaji).length) return { napaka: 'V datoteki ni tečajev v znani obliki. Oblike so opisane spodaj, pod Kako do datoteke s tečaji.' };
+  if (napake.length) return { napaka: `Vrstica ${napake[0]} ni jasna${napake.length > 1 ? `, takih vrstic je ${napake.length}` : ''}. Nič ni dodano. Vsaka vrstica potrebuje datum, valuto in tečaj, na primer 21. 12. 2026;USD;1,0707. Tisočic ne ločuj s piko.` };
+  return { tecaji };
+}
+
+function NavodiloTecaji() {
+  return (
+    <details className="dv-podrobno">
+      <summary>Kako do datoteke s tečaji</summary>
+      <ol className="dv-koraki">
+        <li><a className="sl-link" href={SEZNAM_BSI} target="_blank" rel="noreferrer">Seznam tečajev Banke Slovenije</a> klikni z <b>desno tipko</b> in izberi <b>Shrani povezavo kot</b> (Save link as). Ob navadnem kliku brskalnik datoteko samo odpre in je ne shrani.</li>
+        <li>Shrani jo na računalnik. Ime je <b>dtecbs-l.xml</b>, velika je približno 8 MB. Odpirati je ni treba.</li>
+        <li>Tukaj klikni <b>Naloži tečaje</b> in izberi to datoteko.</li>
+      </ol>
+      <p className="dv-besedilo dv-podnaslov">Oblike, ki jih izdelek prebere</p>
+      <ul className="dv-tocke">
+        <li><b>XML Banke Slovenije</b> (dtecbs-l.xml), brez sprememb.</li>
+        <li><b>XML ali CSV Evropske centralne banke</b>, brez sprememb. Datoteko zip prej razširi.</li>
+        <li><b>Tvoja preglednica CSV</b> s tremi stolpci: datum, valuta, tečaj. Tečaj pove, koliko enot valute je vreden 1 EUR. V Excelu jo shrani kot CSV.</li>
+      </ul>
+      <pre className="dv-zgled">{'datum;valuta;tečaj\n21. 12. 2026;USD;1,0707\n22. 12. 2026;USD;1,0712'}</pre>
+      <p className="dv-besedilo">Števila v zgledu so samo za prikaz oblike.</p>
+    </details>
+  );
+}
+
 function Tecaji({ o }) {
+  const [izid, setIzid] = useState(null);
   const dodani = Object.entries(o.stanje.tecaji).flatMap(([valuta, dnevi]) => (Object.keys(dnevi).length ? [{ valuta, dni: Object.keys(dnevi).sort() }] : []));
   const doDne = zadnjiDan(tecajnica(o.vgrajeni));
+  const manjkajo = brezTecaja(o.knjiga);
+  const imaPosle = o.knjiga.papirji.length > 0;
   async function nalozi([datoteka]) {
-    const novi = datoteka ? preberiTecaje(await datoteka.text()) : {};
-    const potrebni = potrebniTecaji(novi, o.vgrajeni, new Set(brezTecaja(o.knjiga).map((x) => x.valuta)));
+    if (!datoteka) return;
+    const { tecaji, napaka } = izDatoteke(new Uint8Array(await datoteka.arrayBuffer()));
+    if (napaka) { setIzid({ ton: 'bad', besedilo: napaka }); return; }
+    const potrebni = potrebniTecaji(tecaji, o.vgrajeni, new Set(manjkajo.map((x) => x.valuta)));
+    setIzid(Object.keys(potrebni).length ? null : { ton: 'info', besedilo: 'Datoteka je prebrana, a ni dodala ničesar: tečaji iz nje so že vgrajeni ali pa jih tvoji posli ne potrebujejo.' });
     if (Object.keys(potrebni).length) o.dodajTecaje(potrebni);
-    else o.sporoci(Object.keys(novi).length ? 'V datoteki ni tečajev, ki bi jih tvoji posli še potrebovali.' : 'V datoteki ni tečajev. Naloži seznam Banke Slovenije (XML) ali ECB (CSV).');
   }
   return (
     <Card>
       <SectionHeader title="Devizni tečaji" subtitle={doDne ? `Vgrajeni so uradni tečaji 13 valut od 2. 1. 2015 do ${slDatum(doDne)}.` : 'Vgrajenih tečajev ni bilo mogoče naložiti.'} />
-      <p className="dv-besedilo">Za novejše ali starejše posle in druge valute prenesi <a className="sl-link" href={SEZNAM_BSI} target="_blank" rel="noreferrer">seznam tečajev Banke Slovenije</a> in datoteko naloži tukaj, ali pa tečaj vpiši ročno.</p>
+      {imaPosle && (manjkajo.length
+        ? <Notice tone="warn">Manjka tečaj {manjkajo[0].valuta} za {slDatum(manjkajo[0].datum)}{manjkajo.length > 1 && ` in še ${manjkajo.length - 1}`}. Naloži datoteko ali ga vpiši.</Notice>
+        : <Notice tone="good">Tvojim poslom ne manjka noben tečaj. Nalagati ni treba ničesar.</Notice>)}
+      <p className="dv-besedilo">Datoteko naloži samo, če tečaj manjka: pri novejših ali starejših poslih in pri drugih valutah.</p>
       <div className="dv-gumbi">
         <GumbDatoteka variant="secondary" sprejmi=".xml,.csv" onDatoteke={nalozi}>Naloži tečaje</GumbDatoteka>
         <Button variant="ghost" onClick={() => o.odpri({ vrsta: 'tecaj' })}>Vpiši tečaj</Button>
       </div>
+      {izid && <div className="dv-izid"><Notice tone={izid.ton} onClose={() => setIzid(null)}>{izid.besedilo}</Notice></div>}
+      <NavodiloTecaji />
       {dodani.length > 0 && (
         <ul className="dv-seznam">
           {dodani.map(({ valuta, dni }) => (

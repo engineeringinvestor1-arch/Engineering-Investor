@@ -14,7 +14,7 @@ import { razcleniDogodek } from './posli.js';
 import { brezTecaja, preverbe } from './preverbe.js';
 import { xirr } from './pregled.js';
 import { dodajIzpiske, izKopije, izbrisiPoskodovano, kopija, nalozi, prazno, shrani, uredi, KLJUC } from './shramba.js';
-import { potrebniTecaji, preberiTecaje, tecajPosla, tecajnica, zadnjiDan } from './tecaji.js';
+import { potrebniTecaji, preberiPreglednicoTecajev, preberiTecaje, tecajPosla, tecajnica, zadnjiDan } from './tecaji.js';
 import { divXml, kdvpXml, vrsticeDiv } from './xml.js';
 
 const VGRAJENI = JSON.parse(readFileSync(new URL('../../../../public/davki/tecaji.json', import.meta.url), 'utf8'));
@@ -90,6 +90,22 @@ test('tečaji iz datotek Banke Slovenije in ECB', () => {
   assert.deepEqual(preberiTecaje('Date,USD,RUB,\n2026-12-21,1.0901,N/A,\n'), { USD: { '2026-12-21': 1.0901 } });
   assert.deepEqual(preberiTecaje('Date, USD, JPY, \n21 December 2026, 1.0707, 173.05, \n'), { USD: { '2026-12-21': 1.0707 }, JPY: { '2026-12-21': 173.05 } }, 'dnevna datoteka ECB');
   assert.deepEqual(preberiTecaje('nekaj drugega'), {});
+});
+
+test('preprosta preglednica tečajev: datum, valuta, tečaj', () => {
+  const prav = { tecaji: { USD: { '2026-12-21': 1.0707 }, TRY: { '2025-06-02': 44.5 } }, napake: [] };
+  assert.deepEqual(preberiPreglednicoTecajev('\uFEFFDatum;Valuta;Tečaj\r\n21. 12. 2026;USD;1,0707\r\n2.6.2025;try;44,5\r\n;;\r\n'), prav, 'slovenski Excel');
+  assert.deepEqual(preberiPreglednicoTecajev('2026-12-21,USD,1.0707\n2025-06-02,TRY,44.5'), prav, 'z vejicami, brez glave');
+  assert.deepEqual(preberiPreglednicoTecajev('21. 12. 2026\tUSD\t1,0707\n2. 6. 2025\tTRY\t44,5'), prav, 's tabulatorji');
+});
+
+test('preglednica z napačno vrstico pove, katera vrstica je napačna', () => {
+  const napake = (b) => preberiPreglednicoTecajev(b).napake;
+  assert.deepEqual(napake('datum;valuta;tečaj\n21. 12. 2026;USD;1,07\n12/21/2026;USD;1,07\n31. 2. 2026;USD;1,07\n21. 12. 2026;dolar;1,07\n21. 12. 2026;USD;0\n21. 12. 2026;USD;1.234,5'), [3, 4, 5, 6, 7]);
+  assert.deepEqual(napake('21. 12. 2026,USD,1,0707'), [1], 'decimalna vejica med vejicami ni enoumna');
+  assert.deepEqual(napake('21. 12. 2026;USD;1,07\n21. 12. 2026;USD;1,08'), [2], 'dva različna tečaja za isti dan');
+  assert.deepEqual(napake('21. 12. 2026;IDR;18.234'), [1], 'pika je lahko ločilo tisočic');
+  assert.deepEqual(preberiPreglednicoTecajev(''), { tecaji: {}, napake: [] });
 });
 
 test('iz naloženega seznama ostanejo samo tečaji, ki jih posli potrebujejo', () => {

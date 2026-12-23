@@ -159,3 +159,6 @@
 /* Vrata z geslom pred izdelkom (Vrata.jsx). */
 .dv-vrata { max-width: 400px; margin: 0 auto; padding: 18vh 1rem 2rem; }
 .dv-vrata form { display: flex; flex-direction: column; gap: 0.9rem; }
+
+.dv-izid { margin-top: 0.9rem; }
+.dv-zgled { margin: 0.6rem 0; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--sl-field); font-size: 0.8rem; line-height: 1.6; overflow-x: auto; width: fit-content; max-width: 100%; }
