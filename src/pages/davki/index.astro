@@ -6,7 +6,7 @@
 // Podatki o naložbah ne smejo zapustiti naprave. Pravilo Content-Security-Policy zato brskalniku prepove
 // vsako povezavo razen s to stranjo (tečaji) in s pisavami Google; velja tudi, če bi se v kodo prikradla napaka.
 import '../../styles/global.css';
-import Davki from '../../components/davki/Davki.jsx';
+import Vrata from '../../components/davki/Vrata.jsx';
 
 const varnost = [
   "default-src 'self'",
@@ -45,7 +45,7 @@ const varnost = [
     </script>
   </head>
   <body>
-    <Davki client:only="react" />
+    <Vrata client:only="react" />
     <noscript>Za ta izdelek mora biti v brskalniku vključen JavaScript.</noscript>
   </body>
 </html>

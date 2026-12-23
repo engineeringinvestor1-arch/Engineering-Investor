@@ -24,6 +24,7 @@ export function napakeStrani(html, zemljevid) {
   return [
     !/<meta name="robots" content="noindex/.test(html) && 'stran ni skrita iskalnikom',
     !/http-equiv="Content-Security-Policy"[^>]*connect-src 'self';/.test(html.replace(/&#39;/g, "'")) && 'pravilo, ki prepove pošiljanje podatkov, manjka',
+    !/component-url="\/_astro\/Vrata\./.test(html) && 'stran ni zaklenjena z geslom',
     zemljevid.includes('/davki/') && 'stran je v zemljevidu strani',
   ].filter(Boolean);
 }

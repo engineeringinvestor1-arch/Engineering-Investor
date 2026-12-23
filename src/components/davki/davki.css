@@ -155,3 +155,7 @@
   .dv-graf li { grid-template-columns: 50px minmax(0, 1fr); }
   .dv-filtri .sl-select { flex: 1; min-width: 130px; }
 }
+
+/* Vrata z geslom pred izdelkom (Vrata.jsx). */
+.dv-vrata { max-width: 400px; margin: 0 auto; padding: 18vh 1rem 2rem; }
+.dv-vrata form { display: flex; flex-direction: column; gap: 0.9rem; }
