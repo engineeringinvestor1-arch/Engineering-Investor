@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, Button, Input, Select, Field, Modal, PageHeader, Empty, Notice, Tag, Krepko } from '../ui.jsx';
 import { CatIcon } from '../ikone.jsx';
-import { blockedRecurring, fmtEur, fmtDate, isoDay, nextOccurrence, redniStroskiNaMesec, todayIso, uid } from '../store.js';
+import { blockedRecurring, danPravila, datumPoPavzi, fmtEur, fmtDate, isoDay, nextOccurrence, redniStroskiNaMesec, todayIso, uid } from '../store.js';
 import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
 import OpomnikiPrenosov from '../OpomnikiPrenosov.jsx';
 import { VodnikPovezava } from '../VodnikiVAplikaciji.jsx';
@@ -73,7 +73,7 @@ export default function Recurring({ state, dispatch }) {
       transferToAccountId: prenos ? editing.transferToAccountId : '',
       nacin: prenos ? editing.nacin || 'opomnik' : undefined,
       // Dan, ki se ga pravilo drži: 31. gre februarja na 28., marca nazaj na 31.
-      anchorDay: Number(editing.nextDate.slice(8, 10)),
+      anchorDay: danPravila(editing),
     };
     if (editing.id) dispatch({ type: 'recurring/update', rule });
     else dispatch({ type: 'recurring/add', rule });
@@ -84,6 +84,13 @@ export default function Recurring({ state, dispatch }) {
     if (!confirm(T('Izbrišem to pravilo? Že vpisane transakcije ostanejo.'))) return;
     dispatch({ type: 'recurring/remove', id });
     setEditing(null);
+  }
+
+  // Kljukica Aktivno. Ko pavzo končaš, se datum takoj premakne na prvega od danes naprej, da ga v obrazcu
+  // vidiš in lahko še spremeniš; vpisi med pavzo se ne nadoknadijo.
+  const bilaPavza = Boolean(editing?.id) && state.recurring.some((r) => r.id === editing.id && !r.active);
+  function preklopiAktivno(active) {
+    setEditing({ ...editing, active, nextDate: active && bilaPavza ? datumPoPavzi(editing, today) : editing.nextDate });
   }
 
   // Preskoči naslednji vpis, na primer ko je mesec brez najemnine. Ne vpiše ničesar.
@@ -239,9 +246,12 @@ export default function Recurring({ state, dispatch }) {
             )}
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.9rem' }}>
               <input type="checkbox" checked={editing.active} style={{ width: 18, height: 18, accentColor: 'var(--sl-accent)' }}
-                onChange={(e) => setEditing({ ...editing, active: e.target.checked })} />
+                onChange={(e) => preklopiAktivno(e.target.checked)} />
               {T('Aktivno (odkljukaj za pavzo)')}
             </label>
+            {bilaPavza && editing.active && editing.nextDate >= today && (
+              <div className="sl-hint" style={{ marginTop: -4 }}>{T('Vpisi med pavzo se preskočijo, pravilo nadaljuje {datum}.', { datum: fmtDate(editing.nextDate) })}</div>
+            )}
             {editing.id && <VodnikPovezava id="redni" vObrazcu />}
             {error && <div role="alert" style={{ color: 'var(--sl-warn)', fontSize: '0.85rem', fontWeight: 600 }}>{error}</div>}
             <div className="sl-form-actions">

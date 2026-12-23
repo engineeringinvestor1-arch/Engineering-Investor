@@ -444,6 +444,7 @@ export const EN = {
   'Dokler na banki nimaš trajnega naloga, izberi opomnik: na dan prenosa te aplikacija spomni, ti pa potrdiš, ko denar preneseš. Ko trajni nalog nastaviš, izberi Vpiše se samo.': 'Until you have a standing order at your bank, choose a reminder: on the transfer day the app reminds you, and you confirm once you’ve moved the money. Once the standing order is set up, choose Added automatically.',
   'Brez': 'None',
   'Aktivno (odkljukaj za pavzo)': 'Active (untick to pause)',
+  'Vpisi med pavzo se preskočijo, pravilo nadaljuje {datum}.': 'Entries during the pause are skipped; the rule resumes on {datum}.',
   'Preskoči naslednji vpis': 'Skip the next entry',
   'Ko dodaš naročnine in druge redne stroške, ti tu pokažem, koliko stanejo na leto.': 'Once you add subscriptions and other recurring payments, I’ll show you here what they cost per year.',
   'Tvoji redni stroški: <b>{mesec} na mesec</b>, kar je <b>{leto} na leto</b>. Odpri naročnino in jo izbriši ali daj na pavzo, če je ne rabiš:': 'Your recurring payments: <b>{mesec} a month</b>, which is <b>{leto} a year</b>. Open a subscription and delete or pause it if you don’t need it:',

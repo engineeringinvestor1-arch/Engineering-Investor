@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  blockedRecurring, cistoIme, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
+  blockedRecurring, cistoIme, danPravila, datumPoPavzi, findPayee, freshState, potrebnaKopija, excelSheets, MAX_CATCH_UP, nextOccurrence, parseAmount, payeesFromTransactions,
   postDueRecurring, rememberPayee, suggestPayees, topPayees, temaZaPrikaz, BARVA_TEME, stanjeIzShrambe, pregledPripomockov, preklopiPripomocek, PRIPOMOCKI, PRIVZETI_PREGLED,
   accountBalance, akcijaNasveta, danPoPlaci, gladkaPot, kamGreDenar, primerjavaDne, koncaNasvet, mesecniStolpci, opomnikiPrenosov, prihranjenoZZeljami, stanjeZelje, dniOpazovanja, ikonaKategorije, mesecnoZaCilj, pripraviPrototip, razdelitev503020, redniStroskiNaMesec, skladZaNujnePrimere, KLJUC_PROTOTIP, mesecevZVnosi, obdobjePorocila, premakniPripomocek, vrstniRedPripomockov, parseStanje, uskladitevStanja, zacetnoZaStanje, kopijaSSlikami, nepotrebneSlike, oznakeSlik, razdeliKopijo, velikostSlike,
   categoryBreakdown, cumulativeSpend, denarniTok, dnevnaPoraba, mesecnaPoraba, stopnjePorabe, tedenskaPoraba, monthName, monthOverview, monthTotals, payeeBreakdown, shiftMonth, upcomingRecurring,
@@ -1022,4 +1022,24 @@ test('angleščina: izvoz v Excel z angleškimi listi in stolpci, zneski ostanej
     assert.ok(d['xl/worksheets/sheet1.xml'].includes('<t>Total</t>'), 'vrstica Total');
     assert.ok(d['xl/worksheets/sheet1.xml'].includes('<c r="C2" s="3"><v>23.4</v></c>'), 'znesek kot število');
   });
+});
+
+// Avtor, 23. 12. 2026: "da, popravi pavzo". Pravilo je ob koncu pavze vpisalo še vse mesece, ko ni bilo aktivno.
+test('konec pavze: vpisi med pavzo se preskočijo, dan v mesecu ostane', () => {
+  const r = (o) => ({ frequency: 'monthly', nextDate: '2026-09-05', anchorDay: 5, active: false, ...o });
+  assert.equal(datumPoPavzi(r(), '2026-12-23'), '2027-01-05');
+  assert.equal(datumPoPavzi(r(), '2026-12-05'), '2026-12-05', 'vpis na današnji dan se ne preskoči');
+  assert.equal(datumPoPavzi(r({ nextDate: '2027-02-05' }), '2026-12-23'), '2027-02-05', 'prihodnji datum ostane');
+  assert.equal(datumPoPavzi(r({ frequency: 'weekly', nextDate: '2026-12-01' }), '2026-12-23'), '2026-12-29');
+  assert.equal(datumPoPavzi(r({ frequency: 'yearly', nextDate: '2025-03-10', anchorDay: 10 }), '2026-12-23'), '2027-03-10');
+  assert.equal(datumPoPavzi(r({ nextDate: '2026-08-31', anchorDay: 31 }), '2027-02-10'), '2027-02-28');
+  assert.equal(datumPoPavzi(r({ nextDate: '2026-08-31', anchorDay: undefined }), '2027-03-10'), '2027-03-31', 'pravilo brez shranjenega dne');
+  assert.equal(datumPoPavzi(r({ nextDate: '' }), '2026-12-23'), '', 'brez datuma ni kaj premakniti');
+});
+
+test('dan pravila ostane 31., tudi ko ga shraniš februarja; nov datum ga zamenja', () => {
+  assert.equal(danPravila({ nextDate: '2027-02-28', anchorDay: 31 }), 31);
+  assert.equal(danPravila({ nextDate: '2027-03-28', anchorDay: 31 }), 28);
+  assert.equal(danPravila({ nextDate: '2027-01-17', anchorDay: 3 }), 17, 'tedensko pravilo, spremenjeno v mesečno');
+  assert.equal(danPravila({ nextDate: '2027-01-17' }), 17);
 });

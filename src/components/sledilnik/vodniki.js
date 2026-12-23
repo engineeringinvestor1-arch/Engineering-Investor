@@ -321,10 +321,9 @@ export const VODNIKI = [
         tocke: [
           'Drug znesek: popravi ga v pravilu. Velja od naslednjega vpisa, stari vnosi ostanejo.',
           'Enkrat ne plačaš: <b>Preskoči naslednji vpis</b>.',
-          'Nekaj časa ne plačuješ: odkljukaj <b>Aktivno (odkljukaj za pavzo)</b>.',
+          'Nekaj časa ne plačuješ: odkljukaj <b>Aktivno (odkljukaj za pavzo)</b>. Ko kljukico vrneš, se vpisi med pavzo preskočijo, pravilo pa nadaljuje s prvim naslednjim datumom.',
           'Nikoli več: <b>Izbriši</b>. Že vpisane transakcije ostanejo.',
         ],
-        opozorilo: 'Ko pavzo končaš, hkrati nastavi <b>Naslednji vpis</b> na prihodnji datum. Sicer se vpišejo tudi vsi meseci, ko je bilo pravilo na pavzi.',
       },
       {
         naslov: 'Reden prenos na varčevanje',

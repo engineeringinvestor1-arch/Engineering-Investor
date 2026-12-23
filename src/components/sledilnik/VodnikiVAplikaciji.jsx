@@ -47,7 +47,6 @@ function Del({ del }) {
       {del.slika && <VodnikSlika kosi={del.slika} />}
       {del.koraki && <ol className="sl-vod-koraki">{del.koraki.map((k, i) => <Korak key={k.besedilo} n={i + 1} korak={k} />)}</ol>}
       {del.tocke && <Tocke tocke={del.tocke} />}
-      {del.opozorilo && <Notice tone="warn"><Krepko besedilo={del.opozorilo} /></Notice>}
     </section>
   );
 }

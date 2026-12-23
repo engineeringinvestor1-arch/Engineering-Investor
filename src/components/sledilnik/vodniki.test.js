@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { EN } from './besedila-en.js';
 import { nastaviJezik, T } from './jezik.js';
 import { NAPISI, VODNIKI, vodnik, vodnikiNaVoljo } from './vodniki.js';
-import { accountBalance, freshState, kopijaSSlikami, monthTotals, nextOccurrence, opomnikiPrenosov, postDueRecurring, potrebnaKopija, USKLADITEV, uskladitevStanja, zacetnoZaStanje } from './store.js';
+import { accountBalance, datumPoPavzi, freshState, kopijaSSlikami, monthTotals, nextOccurrence, opomnikiPrenosov, postDueRecurring, potrebnaKopija, USKLADITEV, uskladitevStanja, zacetnoZaStanje } from './store.js';
 import { reducer } from './reducer.js';
 
 const koda = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -136,7 +136,8 @@ test('vodnik Redni stroški: preteklost, pavza, konec pavze, preskok, nov znesek
   const datumi = (r) => postDueRecurring({ ...s, recurring: [r] }, danes).posted.map((t) => t.date);
   assert.deepEqual(datumi(pravilo), ['2026-10-05', '2026-11-05', '2026-12-05'], 'datum v preteklosti vpiše zamujene z njihovim datumom');
   assert.deepEqual(datumi({ ...pravilo, active: false }), [], 'na pavzi se ne vpisuje');
-  assert.equal(datumi({ ...pravilo, active: true }).length, 3, 'po pavzi se vpišejo vsi vmesni, zato vodnik opozori na datum');
+  assert.deepEqual(datumi({ ...pravilo, nextDate: datumPoPavzi(pravilo, danes) }), [], 'po pavzi se vmesni meseci ne vpišejo');
+  assert.equal(datumPoPavzi(pravilo, danes), '2027-01-05', 'nadaljuje se s prvim naslednjim datumom');
   assert.deepEqual(datumi({ ...pravilo, nextDate: '2027-01-05' }), [], 'prihodnji datum: nič za nazaj');
   assert.equal(nextOccurrence(pravilo, '2027-01-05'), '2027-02-05', 'preskok gre na naslednji mesec');
 

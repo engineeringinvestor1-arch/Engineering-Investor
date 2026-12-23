@@ -510,6 +510,23 @@ export function nextOccurrence(rule, fromIso) {
   return `${ny}-${pad2(nm)}-${pad2(Math.min(anchor, daysInMonth(ny, nm)))}`;
 }
 
+// Dan v mesecu, ki se ga pravilo drži. Shranjeni 31. ostane, tudi ko pravilo urejaš, medtem ko čaka na 28. februar;
+// če je v obrazcu izbran drug datum, velja njegov dan.
+export function danPravila(rule) {
+  const [y, m, d] = rule.nextDate.split('-').map(Number);
+  return rule.anchorDay && Math.min(rule.anchorDay, daysInMonth(y, m)) === d ? rule.anchorDay : d;
+}
+
+// Konec pavze (avtor, 23. 12. 2026): prvi datum pravila od danes naprej. Brez tega bi se ob ponovnem vklopu vpisali še
+// vsi meseci, ko je bilo pravilo na pavzi.
+export function datumPoPavzi(rule, danes) {
+  if (!rule.nextDate) return rule.nextDate;
+  const r = { ...rule, anchorDay: danPravila(rule) };
+  let next = r.nextDate;
+  while (next < danes) next = nextOccurrence(r, next);
+  return next;
+}
+
 // Varovalo pred napačno vpisanim letom: eno pravilo za nazaj vpiše največ toliko transakcij, starejše preskoči.
 // Obrazec dovoli začetek največ leto dni nazaj (tedensko pravilo: 53 vpisov), zato se meja običajno ne doseže.
 export const MAX_CATCH_UP = 60;
