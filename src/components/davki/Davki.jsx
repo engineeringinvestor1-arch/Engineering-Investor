@@ -38,6 +38,8 @@ const POGLEDI = [
 ];
 const izNaslova = () => POGLEDI.find((p) => `#${p.id}` === window.location.hash) ?? POGLEDI[0];
 const OBVESTILO_MS = 6000;
+// Gumb za testne podatke je samo v predogledu na računalniku (avtor, 23. 12. 2026), na objavljeni strani ga ni.
+const NA_RACUNALNIKU = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
 async function preberiDatoteko(d) {
   let besedilo;
@@ -63,6 +65,11 @@ function Tema() {
       {[['light', 'Svetla'], ['dark', 'Temna']].map(([id, ime]) => <button key={id} type="button" aria-pressed={tema === id} onClick={() => izberi(id)}>{ime}</button>)}
     </div>
   );
+}
+
+function TestniPodatki({ o }) {
+  if (!NA_RACUNALNIKU) return null;
+  return <Button size="sm" variant="secondary" onClick={o.vPrimeru ? o.zapriPrimer : o.odpriPrimer}>{o.vPrimeru ? 'Zapri testne podatke' : 'Testni podatki'}</Button>;
 }
 
 function Zacetek({ o }) {
@@ -189,6 +196,7 @@ export default function Davki() {
       setLeto(null);
       window.location.hash = 'pregled';
     },
+    zapriPrimer() { setPrimer(null); setLeto(null); setObvestilo(null); },
   };
 
   const { Pogled } = pogled;
@@ -205,6 +213,7 @@ export default function Davki() {
           <nav aria-label="Glavni meni">
             {POGLEDI.map((p) => <a key={p.id} className="sl-side-link" {...povezava(p)}><Ikona ime={p.id} />{p.ime}{p.obrazec && <span className="dv-obrazec">{p.obrazec}</span>}</a>)}
           </nav>
+          {NA_RACUNALNIKU && <div className="dv-testni"><TestniPodatki o={o} /></div>}
           <div className="dv-noga">
             <Tema />
             <p>Podatki ostanejo v tem brskalniku. Izračun je informativen, davek določi FURS z odločbo.</p>
@@ -213,7 +222,7 @@ export default function Davki() {
         <main className="sl-main">
           <div className="sl-content">
             {primer && (
-              <Notice action={<Button size="sm" variant="secondary" onClick={() => { setPrimer(null); setLeto(null); }}>Zapri primer</Button>}>
+              <Notice action={<Button size="sm" variant="secondary" onClick={o.zapriPrimer}>Zapri primer</Button>}>
                 <strong>Primer.</strong> Papirji in cene so izmišljeni. Tvoji podatki so ostali, kot so bili.
               </Notice>
             )}
@@ -222,7 +231,7 @@ export default function Davki() {
             {napakaTecajev && <Notice tone="bad" action={<Button size="sm" variant="secondary" onClick={naloziTecaje}>Poskusi znova</Button>}>Tečajev ni bilo mogoče naložiti, zato zneski v tujih valutah manjkajo.</Notice>}
             {!vgrajeni && !napakaTecajev ? <p className="dv-besedilo" role="status">Nalagam tečaje …</p>
               : jePrazno(stanje) && !pogled.brezPodatkov ? <Zacetek o={o} /> : <Pogled o={o} />}
-            <div className="dv-tema-telefon"><Tema /></div>
+            <div className="dv-tema-telefon"><TestniPodatki o={o} /><Tema /></div>
           </div>
         </main>
       </div>
