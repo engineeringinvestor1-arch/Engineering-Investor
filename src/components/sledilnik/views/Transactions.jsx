@@ -4,6 +4,7 @@ import { CatIcon } from '../ikone.jsx';
 import { fmtEur, findPayee, todayIso, uid } from '../store.js';
 import QuickAdd from '../QuickAdd.jsx';
 import SlikeRacuna from '../SlikeRacuna.jsx';
+import { VodnikPovezava } from '../VodnikiVAplikaciji.jsx';
 import { T, zaPrevod, mnozina, oblikaDatuma, trenutniJezik } from '../jezik.js';
 
 const slik = (n) => (n === 1 ? T('slika računa') : mnozina(n, ['{n} slika računa', '{n} sliki računa', '{n} slike računa', '{n} slik računa'], ['{n} receipt photo', '{n} receipt photos']));
@@ -196,6 +197,8 @@ export default function Transactions({ state, dispatch, quickAdd = true }) {
                 </button>
               ))}
             </div>
+
+            {editing.type === 'transfer' && <VodnikPovezava id="prenos" vObrazcu />}
 
             <div className="sl-form-2">
               <Field label={T('Znesek (€)')}>

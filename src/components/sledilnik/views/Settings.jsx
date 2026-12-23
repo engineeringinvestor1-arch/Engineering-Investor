@@ -7,6 +7,7 @@ import { obnoviSlike } from '../slike.js';
 import { hasDemo } from '../demo.js';
 import { izbranaTema, nastaviTemo } from '../tema.js';
 import { useNasveti } from '../NasvetiVAplikaciji.jsx';
+import { VodnikPovezava } from '../VodnikiVAplikaciji.jsx';
 import { T, JEZIKI } from '../jezik.js';
 
 function emptyCategory(type = 'expense') {
@@ -14,7 +15,7 @@ function emptyCategory(type = 'expense') {
 }
 
 // Različica aplikacije: ob vsaki objavi enaka številki predpomnilnika v public/aplikacija/sw.js.
-const RAZLICICA = '22 (21. 12. 2026)';
+const RAZLICICA = '23 (23. 12. 2026)';
 
 // Brskalnik, v katerem teče aplikacija. Samsung Internet in Edge se predstavita tudi kot Chrome, zato najprej.
 function brskalnik() {
@@ -161,6 +162,7 @@ export default function Settings({ state, dispatch, onKopija, jezik, onJezik }) 
             : <Button variant="secondary" onClick={() => dispatch({ type: 'demo/load', today: todayIso() })}>{T('Naloži testne podatke')}</Button>}
           <input ref={fileRef} type="file" accept="application/json,.json" onChange={handleImportFile} style={{ display: 'none' }} />
         </div>
+        <div className="sl-vod-povezave"><VodnikPovezava id="kopija" /><VodnikPovezava id="selitev" /></div>
         <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: '6px 16px', fontSize: '0.8rem', color: 'var(--sl-muted)' }}>
           {[[T('Računi'), state.accounts.length], [T('Kategorije'), state.categories.length], [T('Transakcije'), state.transactions.length], [T('Cilji'), state.goals.length], [T('Pravila'), state.recurring.length], [T('Želje'), (state.zelje ?? []).length]].map(([k, v]) => (
             <span key={k}>{k} <strong className="sl-num" style={{ color: 'var(--sl-ink)', fontWeight: 500 }}>{v}</strong></span>

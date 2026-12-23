@@ -4,6 +4,7 @@ import { CatIcon } from '../ikone.jsx';
 import { blockedRecurring, fmtEur, fmtDate, isoDay, nextOccurrence, redniStroskiNaMesec, todayIso, uid } from '../store.js';
 import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
 import OpomnikiPrenosov from '../OpomnikiPrenosov.jsx';
+import { VodnikPovezava } from '../VodnikiVAplikaciji.jsx';
 import { T, zaPrevod, mnozina } from '../jezik.js';
 
 const FREQS = [
@@ -107,6 +108,7 @@ export default function Recurring({ state, dispatch }) {
         subtitle={`${mnozina(state.recurring.length, ['{n} pravilo', '{n} pravili', '{n} pravila', '{n} pravil'], ['{n} rule', '{n} rules'])} · ${T('mesečno neto {znesek}', { znesek: fmtEur(-monthlyTotal) })} · ${T('vpišejo se sami na svoj dan')}`}
         action={<Button size="sm" onClick={() => open(emptyRule(accounts[0]?.id))}>{T('Novo pravilo')}</Button>}
       />
+      <VodnikPovezava id="redni" />
       <OpomnikiPrenosov state={state} dispatch={dispatch} />
       <NasvetRednih recurring={state.recurring} onOdpri={(id) => { const r = state.recurring.find((x) => x.id === id); if (r) open({ ...r, amount: String(r.amount) }); }} />
 
@@ -240,6 +242,7 @@ export default function Recurring({ state, dispatch }) {
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })} />
               {T('Aktivno (odkljukaj za pavzo)')}
             </label>
+            {editing.id && <VodnikPovezava id="redni" vObrazcu />}
             {error && <div role="alert" style={{ color: 'var(--sl-warn)', fontSize: '0.85rem', fontWeight: 600 }}>{error}</div>}
             <div className="sl-form-actions">
               {editing.id ? (

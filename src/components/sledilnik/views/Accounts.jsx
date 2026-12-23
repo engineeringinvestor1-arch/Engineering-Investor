@@ -3,6 +3,7 @@ import { Card, Button, Input, Select, Field, Modal, Notice, PageHeader, Empty, K
 import { Swatches } from '../QuickAdd.jsx';
 import { fmtEur, accountBalance, parseStanje, skladZaNujnePrimere, uskladitevStanja, zacetnoZaStanje, ACCOUNT_TYPES, oznakaVrsteRacuna, PALETTE, uid, todayIso } from '../store.js';
 import { NasvetKartica, useNamen } from '../NasvetiVAplikaciji.jsx';
+import { VodnikPovezava } from '../VodnikiVAplikaciji.jsx';
 import { T, mnozina } from '../jezik.js';
 
 function emptyAccount() {
@@ -185,6 +186,7 @@ export default function Accounts({ state, dispatch }) {
                 </div>
               </Field>
             )}
+            {editing.id && imaVnose(editing.id) && <VodnikPovezava id="uskladitev" vObrazcu />}
             <Field label={T('Barva')}>
               <Swatches value={editing.color} onChange={(color) => setEditing({ ...editing, color })} />
             </Field>

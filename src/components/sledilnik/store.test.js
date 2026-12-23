@@ -14,6 +14,7 @@ import { crc32, xlsx } from './excel.js';
 import { nastaviJezik } from './jezik.js';
 // Preizkusi angleške različice (prevodi, jezik.js, nasveti) tečejo s temi, da seznam v package.json ostane, kot je.
 import './jezik.test.js';
+import './vodniki.test.js';
 import { fmtDanMesec, fmtDate, fmtEur, kratekMesec, oznakaVrsteRacuna, prevediPrivzeta } from './store.js';
 
 const tx = (over) => ({ id: 't', type: 'expense', date: '2026-10-03', amount: 23.4, accountId: 'trr', categoryId: 'hrana', payee: 'Hofer', ...over });

@@ -33,6 +33,7 @@ export const EN = {
   'Cilji': 'Goals',
   'Seznam želja': 'Wishlist',
   'Vpogledi': 'Insights',
+  'Vodniki': 'Guides',
   'Nastavitve': 'Settings',
   'Slik računov ni bilo mogoče dodati v kopijo. Kopija vsebuje vse vnose brez slik.': 'Receipt photos couldn’t be added to the backup. The backup contains all entries without photos.',
   'Zadnja varnostna kopija: {datum}.': 'Last backup: {datum}.',

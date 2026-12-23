@@ -6,6 +6,7 @@ import { reducer } from './reducer.js';
 import { hasDemo } from './demo.js';
 import { Button, Modal, Notice } from './ui.jsx';
 import { VnosList } from './QuickAdd.jsx';
+import NavIcon from './NavIcon.jsx';
 import Analysis from './views/Analysis.jsx';
 import Dashboard from './views/Dashboard.jsx';
 import Transactions from './views/Transactions.jsx';
@@ -17,6 +18,9 @@ import Recurring from './views/Recurring.jsx';
 import Insights from './views/Insights.jsx';
 import Settings from './views/Settings.jsx';
 import Zelje from './views/Zelje.jsx';
+import Vodniki from './views/Vodniki.jsx';
+import { VodnikOkno, VodnikPovezava, VodnikiKontekst } from './VodnikiVAplikaciji.jsx';
+import { vodnikiNaVoljo } from './vodniki.js';
 import { spremljajSistem } from './tema.js';
 import { pocistiSlike, slikeZaKopijo } from './slike.js';
 import { T, zaPrevod, pripraviJezik, izberiJezik, trenutniJezik } from './jezik.js';
@@ -36,37 +40,10 @@ const NAV = [
   { id: 'cilji',       label: zaPrevod('Cilji'),       icon: 'target',    more: true },
   { id: 'zelje',       label: zaPrevod('Seznam želja'), icon: 'heart',    more: true },
   { id: 'vpogledi',    label: zaPrevod('Vpogledi'),    icon: 'lightbulb', more: true },
+  { id: 'vodniki',     label: zaPrevod('Vodniki'),     icon: 'book',      more: true, naVoljo: vodnikiNaVoljo },
   { id: 'nastavitve',  label: zaPrevod('Nastavitve'),  icon: 'settings',  more: true },
 ];
 const TABS = ['pregled', 'transakcije', 'analiza'];
-
-const ICONS = {
-  dashboard: <><rect x="3.5" y="3.5" width="7" height="8.5" rx="1.8" /><rect x="13.5" y="3.5" width="7" height="5" rx="1.8" /><rect x="13.5" y="11.5" width="7" height="9" rx="1.8" /><rect x="3.5" y="15" width="7" height="5.5" rx="1.8" /></>,
-  list:      <><path d="M9 6.5h11" /><path d="M9 12h11" /><path d="M9 17.5h11" /><circle cx="4.75" cy="6.5" r="1.1" /><circle cx="4.75" cy="12" r="1.1" /><circle cx="4.75" cy="17.5" r="1.1" /></>,
-  card:      <><rect x="2.75" y="5.5" width="18.5" height="13" rx="2.5" /><path d="M2.75 10h18.5" /><path d="M6.5 15h3" /></>,
-  budget:    <><circle cx="12" cy="12" r="8.75" /><path d="M12 3.25V12l6.2 6.2" /></>,
-  target:    <><circle cx="12" cy="12" r="8.75" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.25" /></>,
-  chart:     <><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M21 20H3" /></>,
-  repeat:    <><path d="M17 2.5 20.5 6 17 9.5" /><path d="M3.5 11.5V10A4 4 0 0 1 7.5 6h13" /><path d="M7 21.5 3.5 18 7 14.5" /><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13" /></>,
-  lightbulb: <><path d="M9 18h6" /><path d="M10 21.5h4" /><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.8.6 1.3 1.5 1.3 2.5v1.2h5v-1.2c0-1 .5-1.9 1.3-2.5A6.5 6.5 0 0 0 12 2.5z" /></>,
-  settings:  <><path d="M4 6.5h9" /><path d="M17 6.5h3" /><circle cx="15" cy="6.5" r="2" /><path d="M4 12h3" /><path d="M11 12h9" /><circle cx="9" cy="12" r="2" /><path d="M4 17.5h11" /><path d="M19 17.5h1" /><circle cx="17" cy="17.5" r="2" /></>,
-  more:      <><circle cx="6" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="18" cy="12" r="1.4" /></>,
-  calendar:  <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17" /><path d="M8 3v4M16 3v4" /><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17.25h2M11 17.25h2" /></>,
-  plus:      <><path d="M12 5v14" /><path d="M5 12h14" /></>,
-  lock:      <><rect x="5" y="10.5" width="14" height="10" rx="2.2" /><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" /></>,
-  table:     <><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" /><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10" /></>,
-  shield:    <><path d="M12 3 4.75 6v5.5c0 4.5 3.1 8.2 7.25 9.5 4.15-1.3 7.25-5 7.25-9.5V6z" /><path d="m9 12 2.2 2.2L15.5 10" /></>,
-  chevron:   <path d="m9.5 6 6 6-6 6" />,
-  heart:     <path d="M12 20s-7.5-4.5-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.5 12 20 12 20z" />,
-};
-
-function NavIcon({ name, size = 20 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {ICONS[name]}
-    </svg>
-  );
-}
 
 // Aplikacija na telefonu za avtorjev poskusni mesec (18. 10. 2026): brez prijave, podatki samo na napravi.
 // Prijava, sinhronizacija in premium iz stare strani (veja arhiv-2026-10-10) pridejo, ko gre izdelek na trg.
@@ -94,6 +71,7 @@ function MoneyTrackerInner({ prototip }) {
   const [autoPosted, setAutoPosted] = useState([]);
   const [kopija, setKopija] = useState(() => zadnjaKopija());
   const [kopijaOpen, setKopijaOpen] = useState(false);
+  const [odprtVodnik, setOdprtVodnik] = useState(null);
   const [namen, setNamen] = useState(null);
   // Prototip: nasvet, ki je odprl obrazec (korak in stran, s katere je prišel), in korak, ki naj bo odprt v Vpogledih
   // po vrnitvi.
@@ -176,10 +154,12 @@ function MoneyTrackerInner({ prototip }) {
 
 
 
-  const daily = NAV.filter((n) => !n.more);
-  const more = NAV.filter((n) => n.more);
+  // Vodniki so samo v slovenščini, zato jih v angleškem meniju ni (vodniki.js).
+  const nav = NAV.filter((n) => !n.naVoljo || n.naVoljo());
+  const daily = nav.filter((n) => !n.more);
+  const more = nav.filter((n) => n.more);
   const tabs = TABS.map((id) => NAV.find((n) => n.id === id));
-  const vec = NAV.filter((n) => !TABS.includes(n.id));
+  const vec = nav.filter((n) => !TABS.includes(n.id));
   const inMore = !TABS.includes(view);
   const kopijaBesedilo = T('Zadnja varnostna kopija: {datum}.', { datum: kopija ? fmtDate(kopija) : T('še nobene') });
 
@@ -244,6 +224,7 @@ function MoneyTrackerInner({ prototip }) {
       case 'porocila':     return <Reports state={state} />;
       case 'ponavljajoce': return <Recurring state={state} dispatch={dispatchStrani} />;
       case 'vpogledi':     return <Insights onNav={go} />;
+      case 'vodniki':      return <Vodniki />;
       case 'nastavitve':   return <Settings state={state} dispatch={dispatchStrani} onKopija={shraniKopijo} jezik={jezik} onJezik={zamenjajJezik} />;
       default: return null;
     }
@@ -254,8 +235,22 @@ function MoneyTrackerInner({ prototip }) {
     location.reload();
   }
 
+  // Vodnik se odpre v oknu nad trenutno stranjo, da odprt obrazec pod njim ostane. Iz obrazca nima gumba, ki bi
+  // stran zamenjal in vpisano izgubil (vObrazcu).
+  const vodniki = {
+    odpri: (id, vObrazcu = false) => setOdprtVodnik({ id, vObrazcu }),
+    zapri: () => setOdprtVodnik(null),
+    izvedi: (cilj) => {
+      setOdprtVodnik(null);
+      if (cilj === 'kopija') shraniKopijo();
+      else go(cilj);
+    },
+    pogled: view,
+  };
+
   return (
     <NasvetiKontekst.Provider value={nasveti}>
+    <VodnikiKontekst.Provider value={vodniki}>
     <div className="sl" key={jezik}>
       <div className="sl-shell">
         <aside className="sl-side">
@@ -377,8 +372,10 @@ function MoneyTrackerInner({ prototip }) {
         <p className="sl-hint" style={{ margin: '0.75rem 0 0' }}>
           {T('Excel ima liste Po mesecih, Transakcije, Računi, Proračun in Redni stroški. Nazaj v aplikacijo se uvozi samo varnostna kopija.')} {kopijaBesedilo}
         </p>
+        <VodnikPovezava id="kopija" vObrazcu />
       </Modal>
 
+      <VodnikOkno odprt={odprtVodnik} />
       <VnosList open={vnosOpen} state={state} dispatch={dispatch} onClose={() => setVnosOpen(false)} onAdded={setVnos} />
       {vnos && (
         <div key={vnos.id} className="sl-toast" role="status">
@@ -390,6 +387,7 @@ function MoneyTrackerInner({ prototip }) {
         </div>
       )}
     </div>
+    </VodnikiKontekst.Provider>
     </NasvetiKontekst.Provider>
   );
 }
