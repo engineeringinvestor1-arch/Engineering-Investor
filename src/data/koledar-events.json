@@ -1229,6 +1229,16 @@
       "name": "Mastercard",
       "estimated": true,
       "estimateSource": "Yahoo Finance"
+    },
+    {
+      "id": "xom-q4-26",
+      "date": "2027-01-29",
+      "ticker": "XOM",
+      "name": "Exxon Mobil",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
     }
   ]
 }
