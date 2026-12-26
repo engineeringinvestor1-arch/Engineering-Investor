@@ -600,6 +600,8 @@
       "region": "US",
       "importance": "LOW",
       "previous": "3,8 % medletno (okt 2026); jedrni 3,3 %",
+      "forecast": "3,7 % medletno; jedrni 3,3 %",
+      "forecastSource": "CNBC",
       "actual": "PCE 3,8 % medletno; jedrni 3,4 %"
     },
     {
@@ -620,12 +622,51 @@
       "importance": "LOW"
     },
     {
+      "id": "us-fed-zapisnik-dec26",
+      "date": "2026-12-30",
+      "time": "20:00",
+      "title": "Zapisnik decembrske seje Feda",
+      "category": "Centralna banka",
+      "region": "US",
+      "importance": "LOW"
+    },
+    {
       "id": "us-praznik-jan27",
       "date": "2027-01-01",
       "title": "Novo leto: borza v New Yorku zaprta",
       "category": "Praznik",
       "region": "US",
       "importance": "LOW"
+    },
+    {
+      "id": "us-ism-jan27",
+      "date": "2027-01-05",
+      "time": "16:00",
+      "title": "US ISM predelovalne dejavnosti (dec 2026)",
+      "category": "PMI",
+      "region": "US",
+      "importance": "LOW",
+      "previous": "indeks 55,4 (nov 2026)"
+    },
+    {
+      "id": "eu-cpi-dec26",
+      "date": "2027-01-06",
+      "time": "11:00",
+      "title": "EU CPI Flash (dec 2026)",
+      "category": "Inflacija",
+      "region": "EU",
+      "importance": "LOW",
+      "previous": "3,7 % medletno (nov 2026); jedrna 2,4 %"
+    },
+    {
+      "id": "us-nfp-jan27",
+      "date": "2027-01-08",
+      "time": "14:30",
+      "title": "US NFP (dec 2026)",
+      "category": "Trg dela",
+      "region": "US",
+      "importance": "HIGH",
+      "previous": "−6 tisoč delovnih mest (nov 2026); brezposelnost 4,0 %"
     },
     {
       "id": "fomc-jan27",

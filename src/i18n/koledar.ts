@@ -103,6 +103,8 @@ const NATANCNO_EN: Record<string, string> = {
   'Skrajšano trgovanje v New Yorku (božični večer)': 'Early close in New York (Christmas Eve)',
   'Božič: borza v New Yorku zaprta': 'Christmas: New York Stock Exchange closed',
   'Novo leto: borza v New Yorku zaprta': 'New Year’s Day: New York Stock Exchange closed',
+  // Zapisnik seje 8. in 9. 12. 2026, datum po koledarju Feda (federalreserve.gov/newsevents/2026-december.htm).
+  'Zapisnik decembrske seje Feda': 'Minutes of the Fed’s December meeting',
 };
 
 // Zapis števil: 1.234,5 -> 1,234.5 in "3,4 %" -> "3.4%". Datum "30. 9." in razmerje "9:3" ostaneta.
