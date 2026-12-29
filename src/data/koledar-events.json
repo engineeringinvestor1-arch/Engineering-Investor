@@ -1280,6 +1280,16 @@
       "estimateSource": "Yahoo Finance",
       "quarter": 4,
       "year": 2026
+    },
+    {
+      "id": "amd-q4-26",
+      "date": "2027-02-02",
+      "ticker": "AMD",
+      "name": "AMD",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
     }
   ]
 }
