@@ -1290,6 +1290,36 @@
       "estimateSource": "Yahoo Finance",
       "quarter": 4,
       "year": 2026
+    },
+    {
+      "id": "googl-q4-26",
+      "date": "2027-02-03",
+      "ticker": "GOOGL",
+      "name": "Alphabet",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
+    },
+    {
+      "id": "lly-q4-26",
+      "date": "2027-02-03",
+      "ticker": "LLY",
+      "name": "Eli Lilly",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
+    },
+    {
+      "id": "abbv-q4-26",
+      "date": "2027-02-03",
+      "ticker": "ABBV",
+      "name": "AbbVie",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
     }
   ]
 }
