@@ -1320,6 +1320,16 @@
       "estimateSource": "Yahoo Finance",
       "quarter": 4,
       "year": 2026
+    },
+    {
+      "id": "amzn-q4-26",
+      "date": "2027-02-04",
+      "ticker": "AMZN",
+      "name": "Amazon",
+      "estimated": true,
+      "estimateSource": "Yahoo Finance",
+      "quarter": 4,
+      "year": 2026
     }
   ]
 }
