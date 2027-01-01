@@ -656,7 +656,9 @@
       "category": "Inflacija",
       "region": "EU",
       "importance": "LOW",
-      "previous": "3,7 % medletno (nov 2026); jedrna 2,4 %"
+      "previous": "3,7 % medletno (nov 2026); jedrna 2,4 %",
+      "forecast": "3,6 % medletno; jedrna 2,5 %",
+      "forecastSource": "Nasdaq"
     },
     {
       "id": "us-nfp-jan27",
@@ -666,7 +668,9 @@
       "category": "Trg dela",
       "region": "US",
       "importance": "HIGH",
-      "previous": "−6 tisoč delovnih mest (nov 2026); brezposelnost 4,0 %"
+      "previous": "−6 tisoč delovnih mest (nov 2026); brezposelnost 4,0 %",
+      "forecast": "+75.000 delovnih mest; brezposelnost 4,0 %",
+      "forecastSource": "Nasdaq"
     },
     {
       "id": "fomc-jan27",
