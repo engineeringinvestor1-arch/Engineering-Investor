@@ -646,7 +646,9 @@
       "category": "PMI",
       "region": "US",
       "importance": "LOW",
-      "previous": "indeks 55,4 (nov 2026)"
+      "previous": "indeks 55,4 (nov 2026)",
+      "forecast": "indeks 55,1",
+      "forecastSource": "Nasdaq"
     },
     {
       "id": "eu-cpi-dec26",
