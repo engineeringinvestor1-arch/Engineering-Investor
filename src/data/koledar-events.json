@@ -675,6 +675,26 @@
       "forecastSource": "Nasdaq"
     },
     {
+      "id": "us-cpi-jan27",
+      "date": "2027-01-13",
+      "time": "14:30",
+      "title": "US CPI (dec 2026)",
+      "category": "Inflacija",
+      "region": "US",
+      "importance": "HIGH",
+      "previous": "3,7 % medletno (nov 2026); jedrna 2,9 %"
+    },
+    {
+      "id": "us-retail-jan27",
+      "date": "2027-01-15",
+      "time": "14:30",
+      "title": "US maloprodaja (dec 2026)",
+      "category": "Poraba",
+      "region": "US",
+      "importance": "LOW",
+      "previous": "0,0 % mesečno (nov 2026)"
+    },
+    {
       "id": "fomc-jan27",
       "date": "2027-01-27",
       "time": "20:00",
@@ -1253,11 +1273,10 @@
     },
     {
       "id": "tsla-q4-26",
-      "date": "2027-01-27",
+      "date": "2027-01-21",
       "ticker": "TSLA",
       "name": "Tesla",
-      "estimated": true,
-      "estimateSource": "Yahoo Finance",
+      "when": "po zaprtju",
       "quarter": 4,
       "year": 2026
     },
